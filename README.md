@@ -20,8 +20,6 @@ docker compose up --build
 
 Abra http://localhost:3000. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8000/docs.
 
-Para parar, use `docker compose down`. Para apagar também o banco, use `docker compose down -v`.
-
 O painel ainda não tem login, por isso só responde no seu próprio computador. Não publique esta versão na internet.
 
 ## Como desenvolver
@@ -53,6 +51,8 @@ npm run dev
 | `frontend/ui/` e `frontend/lib/` | Componentes, gráficos e formatação |
 
 Se mudar a API, rode `npm run tipos:gerar` no frontend para atualizar o contrato.
+
+Para parar, use `docker compose down`. Para apagar também o banco, use `docker compose down -v`.
 
 ### Testes
 
