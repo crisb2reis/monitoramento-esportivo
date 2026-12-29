@@ -1,5 +1,7 @@
 """Medidas do arquivo FIT. Todos os números são inventados."""
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from garmin_falso import arquivo_fit
 
@@ -123,8 +125,6 @@ def test_pausa_fica_fora_das_curvas():
 
 
 def test_registro_feito_durante_a_pausa_e_ignorado():
-    from datetime import UTC, datetime, timedelta
-
     comeco = datetime(2026, 12, 28, tzinfo=UTC)
 
     def em(s):
@@ -138,6 +138,14 @@ def test_registro_feito_durante_a_pausa_e_ignorado():
     leituras = fit._leituras(registros, eventos)
     assert {x.fc for x in leituras} == {140}
     assert leituras[-1].segundo == 20
+
+
+@pytest.mark.parametrize("errado", [0, 100])
+def test_salto_na_data_do_relogio_nao_gera_curva_absurda(errado):
+    comeco = datetime(2026, 12, 28, tzinfo=UTC)
+    registros = [{"timestamp": comeco + timedelta(seconds=s), "heart_rate": 140} for s in range(3600)]
+    registros[errado]["timestamp"] += timedelta(days=300 if errado else -300)
+    assert fit._leituras(registros, []) == []
 
 
 # Deriva cardíaca

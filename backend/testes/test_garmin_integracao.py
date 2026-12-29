@@ -347,10 +347,10 @@ def test_atividade_com_arquivo_e_gravada_com_voltas(falso, sessao):
     assert a.calculados == ["trecho_m", "trechos", "serie", "deriva_pct"]
     assert marcas == [{"medida": "tempo", "referencia": 1000, "valor": 333}]
     salvas = sessao.scalars(select(Volta).order_by(Volta.numero)).all()
-    # 86 voltas de uma perna são 172 passos.
+    # 86,5 voltas de uma perna são 173 passos.
     assert [(v.numero, v.fc_maxima, v.cadencia_media, v.subida_m) for v in salvas] == [
-        (1, 171, 172, 12),
-        (2, 171, 172, 12),
+        (1, 171, 173, 12),
+        (2, 171, 173, 12),
     ]
 
 

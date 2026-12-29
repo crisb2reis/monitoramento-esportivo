@@ -93,6 +93,7 @@ def arquivo_fit(
                 "avg_heart_rate": 150,
                 "max_heart_rate": 171,
                 "avg_cadence": 86,
+                "avg_fractional_cadence": 0.5,
                 "total_ascent": 12,
             }
         )

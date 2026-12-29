@@ -18,6 +18,8 @@ PEDAL_LONGO_M = 60_000
 VELOCIDADE_MAXIMA = 40
 # Nenhuma corrida tem um quilômetro abaixo disso, em segundos.
 RITMO_MINIMO_S = 100
+# Nenhum treino dura mais que isso, em segundos. É o relógio que mudou de data no meio.
+DURACAO_MAXIMA_S = 48 * 3600
 # O FIT divide a volta inteira da Terra em 2^32 semicírculos.
 GRAUS_POR_SEMICIRCULO = 180 / 2**31
 METROS_POR_GRAU = 111_320
@@ -124,20 +126,18 @@ def _leituras(registros: list[dict], eventos: list[dict]) -> list[Leitura]:
         # Durante a pausa, o tempo não anda, e o registro não faz parte do treino.
         if leituras and segundo <= leituras[-1].segundo:
             continue
-        cadencia = dentro(r.get("cadence"), 0, 250)
         leituras.append(
             Leitura(
                 segundo=segundo,
                 fc=dentro(r.get("heart_rate"), 30, 240),
-                cadencia=None
-                if cadencia is None
-                else cadencia + (dentro(r.get("fractional_cadence"), 0, 1) or 0),
+                cadencia=_cadencia(r.get("cadence"), r.get("fractional_cadence")),
                 altitude_m=dentro(r.get("enhanced_altitude", r.get("altitude")), -450, 9000),
                 potencia=dentro(r.get("power"), 0, 2500),
                 velocidade_m_s=dentro(r.get("enhanced_speed", r.get("speed")), 0, VELOCIDADE_MAXIMA),
             )
         )
-    return leituras
+    # Um salto no relógio deixaria o treino inteiro espremido em um ponto da curva.
+    return leituras if leituras[-1].segundo <= DURACAO_MAXIMA_S else []
 
 
 def _pontos(registros: list[dict], eventos: list[dict]) -> list[Ponto]:
@@ -236,6 +236,12 @@ def _zonas(mensagens: list[dict]) -> list[int] | None:
     return None
 
 
+def _cadencia(valor: Any, fracao: Any) -> float | None:
+    """O FIT guarda a parte inteira e a fração em campos separados."""
+    inteira = dentro(valor, 0, 250)
+    return None if inteira is None else inteira + (dentro(fracao, 0, 1) or 0)
+
+
 def _volta(numero: int, v: dict) -> dict | None:
     distancia, duracao = _numero(v.get("total_distance")), _numero(v.get("total_timer_time"))
     if distancia is None or duracao is None:
@@ -248,7 +254,7 @@ def _volta(numero: int, v: dict) -> dict | None:
         "potencia_media": _numero(v.get("avg_power")),
         "fc_maxima": dentro(v.get("max_heart_rate"), 30, 240),
         # De uma perna só. metricas.voltas passa para passos na corrida.
-        "cadencia_media": dentro(v.get("avg_cadence"), 1, 250),
+        "cadencia_media": _cadencia(v.get("avg_cadence"), v.get("avg_fractional_cadence")),
         "subida_m": dentro(v.get("total_ascent"), 0, 20_000),
     }
 

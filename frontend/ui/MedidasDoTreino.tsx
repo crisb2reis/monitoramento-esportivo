@@ -20,7 +20,7 @@ function grupos(a: Detalhe): [titulo: string, medidas: Medida[]][] {
       ['FC máxima', se(m.fc_maxima, bpm)],
       ['Efeito aeróbico', se(m.efeito_aerobico, decimal), 'De 0 a 5: quanto o treino estimula a resistência.'],
       ['Efeito anaeróbico', se(m.efeito_anaerobico, decimal), 'De 0 a 5: quanto o treino estimula os esforços curtos e fortes.'],
-      ['Deriva cardíaca', se(a.deriva_pct, porcento), `Quanto ${corrida ? 'a velocidade' : 'a potência'} por batimento caiu da primeira para a segunda metade. Até 5% costuma indicar boa resistência para a duração. Calor e subidas também mudam este número.`],
+      ['Deriva cardíaca', se(a.deriva_pct, porcento), `Quanto ${corrida ? 'a velocidade' : 'a potência'} por batimento caiu da primeira para a segunda metade. Negativa quer dizer que você rendeu mais na segunda. Até 5% costuma indicar boa resistência para a duração. Calor e subidas também mudam este número.`],
       ['Calorias', se(m.calorias_kcal, (v) => `${inteiro(v)} kcal`)],
       ['Respiração média', se(m.respiracao_media, (v) => `${inteiro(v)} por min`)],
     ]],
@@ -46,7 +46,7 @@ function grupos(a: Detalhe): [titulo: string, medidas: Medida[]][] {
       ['Descida', se(m.descida_m, metros)],
       ['Altitude máxima', se(m.altitude_maxima_m, metros)],
       [corrida ? 'Ritmo mais rápido' : 'Velocidade máxima', se(m.velocidade_maxima_kmh, corrida ? ritmoDe : kmh)],
-      ['Temperatura média', se(m.temperatura_media_c, graus), 'Medida no pulso, costuma ficar acima da temperatura do ar.'],
+      ['Temperatura média', se(m.temperatura_media_c, graus), 'Com o relógio no pulso, costuma ficar acima da temperatura do ar.'],
     ]],
   ];
 }

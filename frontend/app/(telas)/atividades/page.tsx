@@ -92,7 +92,7 @@ function Painel({ a }: { a: DetalheCompleto }) {
           <p>Sem dado de frequência cardíaca.</p>
         )}
       </div>
-      <Bloco>{() => <Curvas a={a} />}</Bloco>
+      <Bloco>{() => Curvas({ a })}</Bloco>
       <Trechos a={a} />
       <Voltas a={a} />
       <Medidas a={a} />

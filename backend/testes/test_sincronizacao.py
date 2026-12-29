@@ -321,6 +321,9 @@ def test_trocar_o_esporte_no_garmin_desfaz_o_tipo_corrigido(conta, sessao):
     assert rodar(sessao) == "sucesso"
     sessao.expire_all()
     assert (a.modalidade, a.tipo_manual) == ("pedal", None)
+    # O arquivo é lido de novo: rotações no lugar de passos, e nenhum ritmo por km em um pedal.
+    voltas = select(Volta.cadencia_media).where(Volta.atividade_id == a.id)
+    assert (set(sessao.scalars(voltas)), a.trechos) == ({86}, None)
 
 
 def test_medias_esperam_as_atividades_antigas(api, conta, sessao):
