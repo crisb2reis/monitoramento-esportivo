@@ -4,13 +4,13 @@ from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
-from sqlalchemy import func, select
+from sqlalchemy import Date, func, select
 from sqlalchemy.orm import Session
 
 from . import calculos, datas, esquemas
 from .banco import Sessao
 from .datas import relogio_local
-from .modelos import Atividade, Hrv, Mes, Noite, Progresso, ResumoDiario
+from .modelos import Atividade, Hrv, Marca, Mes, Noite, Progresso, ResumoDiario
 
 rotas = APIRouter(prefix="/api")
 
@@ -202,8 +202,24 @@ def evolucao(s: Sessao):
     ano, mes = data.year, data.month
     datas = [date(ano - (mes - i < 1), (mes - i - 1) % 12 + 1, 1) for i in range(11, -1, -1)]
     salvos = {m.mes: m for m in s.scalars(select(Mes).where(Mes.mes >= datas[0]))}
-    campos = ("vo2_corrida", "vo2_pedal", "ritmo_leve_s_km", "potencia_20min")
-    return {"meses": [{"mes": d} | {c: getattr(salvos.get(d), c, None) for c in campos} for d in datas]}
+    calculados = {
+        "ritmo_leve_s_km": calculos.ritmo_leve_por_mes(desde(s, datas[0], data), tipos(s)),
+        "potencia_20min": potencia_por_mes(s, 20 * 60),
+    }
+    meses = []
+    for d in datas:
+        m = salvos.get(d)
+        meses.append({"mes": d, "vo2_corrida": m and m.vo2_corrida, "vo2_pedal": m and m.vo2_pedal})
+        for campo, por_mes in calculados.items():
+            # Só os dados fictícios têm valores prontos, para os meses sem atividades de exemplo.
+            meses[-1][campo] = por_mes.get(d) or getattr(m, campo, None)
+    return {"meses": meses}
+
+
+def potencia_por_mes(s: Session, segundos: int) -> dict[date, int]:
+    mes = func.date_trunc("month", Atividade.data_local).cast(Date)
+    consulta = select(mes, func.max(Marca.valor)).join(Atividade).group_by(mes)
+    return dict(s.execute(consulta.where(Marca.medida == "potencia", Marca.referencia == segundos)).all())
 
 
 @rotas.get("/atividades", response_model=esquemas.ListaDeAtividades)
@@ -301,10 +317,45 @@ def comparar(s: Sessao, a: IdOpcional = None, b: IdOpcional = None):
     for pedido in (a, b):
         if pedido is not None and pedido not in por_id:
             raise HTTPException(404, "Corrida não encontrada")
-    par = calculos.par_para_comparar(corridas)
-    if par is None:
-        return {"opcoes": [resumo(c) for c in corridas], "a": None, "b": None}
-    escolhidas = (por_id[a] if a is not None else par[0], por_id[b] if b is not None else par[1])
     por_tipo = tipos(s)
-    x, y = (detalhe(c, por_tipo[c.id]) for c in escolhidas)
-    return {"opcoes": [resumo(c) for c in corridas], "a": x, "b": y}
+    # Um endereço salvo continua valendo, mesmo que o treino tenha deixado de ser longão.
+    opcoes = [c for c in corridas if por_tipo[c.id] == "longao" or c.id in (a, b)]
+    par = calculos.par_para_comparar(opcoes)
+    if par is None:
+        return {"opcoes": [resumo(c) for c in opcoes], "a": None, "b": None}
+    # Com só um lado no endereço, o outro vem da sugestão, sem repetir o mesmo treino.
+    um = por_id[a] if a is not None else next(c for c in par if c.id != b)
+    outro = por_id[b] if b is not None else next(c for c in reversed(par) if c.id != um.id)
+    x, y = (detalhe(c, por_tipo[c.id]) for c in (um, outro))
+    return {"opcoes": [resumo(c) for c in opcoes], "a": x, "b": y}
+
+
+def marcas_entre(s: Session, medida: str, referencia: int, de: date, ate: date) -> list[dict]:
+    consulta = select(Marca.atividade_id, Atividade.data_local.label("data"), Marca.valor).join(Atividade)
+    filtro = (Marca.medida == medida, Marca.referencia == referencia, Atividade.data_local.between(de, ate))
+    return [dict(m._mapping) for m in s.execute(consulta.where(*filtro))]
+
+
+@rotas.get("/recordes", response_model=esquemas.Recordes)
+def recordes(s: Sessao):
+    hoje = ultimo_dia(s)
+    corrida = []
+    for metros in calculos.TEMPO_MINIMO_S:
+        marcas = marcas_entre(s, "tempo", metros, date(hoje.year, 1, 1), hoje)
+        # No empate fica a primeira vez que a marca foi feita.
+        atual = min(marcas, key=lambda m: (m["valor"], m["data"]), default=None)
+        antes = [m for m in marcas if atual and m["data"] < atual["data"]]
+        anterior = min(antes, key=lambda m: (m["valor"], m["data"]), default=None)
+        recente = anterior is not None and atual["data"] > hoje - timedelta(days=30)
+        corrida.append({"metros": metros, "atual": atual, "anterior": anterior, "recente": recente})
+    potencia = []
+    for segundos in calculos.POTENCIA_MAXIMA_W:
+        maiores = [
+            max((m["valor"] for m in marcas_entre(s, "potencia", segundos, de, ate)), default=None)
+            for de, ate in (
+                (hoje - timedelta(days=89), hoje),
+                (hoje - timedelta(days=179), hoje - timedelta(days=90)),
+            )
+        ]
+        potencia.append({"segundos": segundos, "atual": maiores[0], "anterior": maiores[1]})
+    return {"ano": hoje.year, "corrida": corrida, "potencia": potencia}

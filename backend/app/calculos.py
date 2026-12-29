@@ -1,7 +1,7 @@
 """Fórmulas do painel. Funções puras, usadas por todas as telas."""
 
 from collections import defaultdict, deque
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, timedelta
 from statistics import median
 
@@ -10,6 +10,21 @@ from .modelos import Atividade
 # Limites de carga do dia que separam os níveis 1, 2 e 3 do calendário.
 LIMITES_DE_CARGA = (60, 100)
 
+
+# Recordes. Distância em metros: o menor tempo aceito em segundos, um pouco abaixo dos recordes mundiais.
+TEMPO_MINIMO_S = {1_000: 125, 5_000: 750, 10_000: 1_560, 15_000: 2_420}
+# Duração em segundos: a maior potência média aceita em watts, um pouco acima dos melhores do mundo.
+POTENCIA_MAXIMA_W = {
+    5: 2_500,
+    15: 2_000,
+    30: 1_500,
+    60: 1_100,
+    120: 900,
+    300: 700,
+    600: 620,
+    1_200: 570,
+    3_600: 500,
+}
 
 # Classificação do treino. docs/calculos.md explica a regra.
 TIPOS = {
@@ -148,11 +163,24 @@ def batimentos_por_km(a: Atividade) -> int | None:
     return round(a.fc_media * (a.duracao_s / 60) / (a.distancia_m / 1000))
 
 
+def ritmo_leve_por_mes(atividades: Iterable[Atividade], tipos: Mapping[int, str | None]) -> dict[date, int]:
+    """Tempo total dividido pela distância total das rodagens leves de cada mês."""
+    leves: dict[date, list[Atividade]] = defaultdict(list)
+    for a in atividades:
+        if tipos[a.id] == "rodagem_leve" and a.distancia_m:
+            leves[a.data_local.replace(day=1)].append(a)
+    return {
+        mes: round(sum(a.duracao_s for a in do_mes) / sum(a.distancia_m / 1000 for a in do_mes))
+        for mes, do_mes in leves.items()
+    }
+
+
 def par_para_comparar(corridas: Sequence[Atividade]) -> tuple[Atividade, Atividade] | None:
     """A corrida mais recente e outra de distância parecida, de preferência 28 dias ou mais antes."""
     if len(corridas) < 2:
         return None
-    ordenadas = sorted(corridas, key=lambda a: (a.data_local, a.id))
+    # No mesmo dia vale o horário. Sem horário, vai para o começo do dia.
+    ordenadas = sorted(corridas, key=lambda a: (a.data_local, a.inicio is not None, a.inicio or 0, a.id))
     recente, outras = ordenadas[-1], ordenadas[:-1]
     antigas = [a for a in outras if (recente.data_local - a.data_local).days >= 28] or outras
     return recente, min(antigas, key=lambda a: abs(a.distancia_m - recente.distancia_m))

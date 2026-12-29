@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Bloco, Secao } from '../../../ui/Basicos.tsx';
 import { EscolhaDeTreinos } from '../../../ui/EscolhaDeTreinos.tsx';
 import { Linhas } from '../../../ui/Graficos.tsx';
+import { Ir } from '../../../ui/Ir.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
@@ -37,8 +38,8 @@ export default comDados(async function Comparar({ searchParams }: { searchParams
   const { a, b, opcoes } = await api.comparar(await parametro(searchParams, 'a'), await parametro(searchParams, 'b'));
   if (!a || !b) {
     return (
-      <Moldura titulo="Comparar" sub="São necessárias pelo menos duas corridas para comparar.">
-        <p>Assim que houver duas corridas registradas, elas aparecem aqui lado a lado.</p>
+      <Moldura titulo="Comparar" sub="São necessários dois longões para comparar, e ainda não há essa quantidade.">
+        <p>Esta tela compara longões: corridas de 90 minutos ou mais, ou pelo menos 30% mais longas que o seu costume. Se um treino foi classificado errado, corrija o tipo em <Ir href="/atividades?modalidade=corrida">Atividades</Ir>.</p>
       </Moldura>
     );
   }

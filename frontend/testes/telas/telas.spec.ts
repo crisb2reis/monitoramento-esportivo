@@ -68,6 +68,15 @@ test('Atividades filtra, mostra mais e abre o detalhe', async ({ page }) => {
   await expect(mais).toHaveCount(0);
 });
 
+test('Recordes leva à atividade de cada marca', async ({ page }) => {
+  await page.goto('/recordes');
+  await expect(page.getByRole('row', { name: /^20 min/ })).toContainText('+');
+  const marca = page.getByRole('row', { name: /^10 km/ }).getByRole('link');
+  const data = await marca.innerText();
+  await marca.click();
+  await expect(page.getByRole('region', { name: 'Detalhe da atividade' })).toContainText(data);
+});
+
 test('o tipo do treino pode ser corrigido e desfeito', async ({ page }, info) => {
   // Cada projeto usa uma atividade: os dois rodam ao mesmo tempo, no mesmo banco.
   await page.goto('/atividades?modalidade=corrida');

@@ -522,6 +522,29 @@
         }
       }
     },
+    "/api/recordes": {
+      "get": {
+        "summary": "Recordes",
+        "operationId": "recordes_api_recordes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recordes"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/garmin": {
       "get": {
         "tags": [
@@ -1445,6 +1468,30 @@
         ],
         "title": "ListaDeAtividades"
       },
+      "Marca": {
+        "properties": {
+          "atividade_id": {
+            "type": "integer",
+            "title": "Atividade Id"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "valor": {
+            "type": "integer",
+            "title": "Valor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "atividade_id",
+          "data",
+          "valor"
+        ],
+        "title": "Marca"
+      },
       "MesDeEvolucao": {
         "properties": {
           "mes": {
@@ -1656,6 +1703,112 @@
           "senha"
         ],
         "title": "NovaConta"
+      },
+      "PotenciaPorDuracao": {
+        "properties": {
+          "segundos": {
+            "type": "integer",
+            "title": "Segundos"
+          },
+          "atual": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atual"
+          },
+          "anterior": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anterior"
+          }
+        },
+        "type": "object",
+        "required": [
+          "segundos",
+          "atual",
+          "anterior"
+        ],
+        "title": "PotenciaPorDuracao"
+      },
+      "RecordeDeCorrida": {
+        "properties": {
+          "metros": {
+            "type": "integer",
+            "title": "Metros"
+          },
+          "atual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Marca"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "anterior": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Marca"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recente": {
+            "type": "boolean",
+            "title": "Recente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metros",
+          "atual",
+          "anterior",
+          "recente"
+        ],
+        "title": "RecordeDeCorrida"
+      },
+      "Recordes": {
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "corrida": {
+            "items": {
+              "$ref": "#/components/schemas/RecordeDeCorrida"
+            },
+            "type": "array",
+            "title": "Corrida"
+          },
+          "potencia": {
+            "items": {
+              "$ref": "#/components/schemas/PotenciaPorDuracao"
+            },
+            "type": "array",
+            "title": "Potencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ano",
+          "corrida",
+          "potencia"
+        ],
+        "title": "Recordes"
       },
       "Resumo": {
         "properties": {

@@ -380,8 +380,10 @@ def test_arquivo_que_o_banco_recusa_nao_trava_os_outros(conta, sessao, monkeypat
     original = sincronizar.leitura.detalhes
 
     def estranho(g, a):
-        colunas, voltas = original(g, a)
-        return colunas, [v | {"duracao_s": 10**12} for v in voltas] if a["id_origem"] == "1" else voltas
+        colunas, voltas, marcas = original(g, a)
+        if a["id_origem"] == "1":
+            voltas = [v | {"duracao_s": 10**12} for v in voltas]
+        return colunas, voltas, marcas
 
     monkeypatch.setattr(sincronizar.leitura, "detalhes", estranho)
     assert rodar(sessao) == "parcial"

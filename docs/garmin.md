@@ -8,6 +8,7 @@ O painel lê a [API Personal](https://developer.garmin.com/gc-developer-program/
 | `erros.py` | Tipos de falha |
 | `conversao.py` | Passa cada resposta para as colunas do banco |
 | `fit.py` | Lê o arquivo de cada atividade |
+| `marcas.py` | Acha os melhores trechos de cada atividade |
 | `leitura.py` | Junta tudo e entrega linhas com as colunas do banco |
 | `sincronizar.py` | Busca os períodos que faltam e grava no banco |
 | `campos.py` | Mostra quais dados a conta tem, sem valores |

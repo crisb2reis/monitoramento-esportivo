@@ -5,7 +5,7 @@ import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { escala } from '../../../lib/escala.ts';
-import { decimal, inteiro, mesCurto, mesLongo, ou, ritmo, ritmoPorKm, watts } from '../../../lib/formato.ts';
+import { decimal, inteiro, mesCurto, mesLongo, ou, ritmo, ritmoPorKm, segundosPorKm, watts } from '../../../lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Evolução' };
 
@@ -19,13 +19,28 @@ function extremos(meses: { mes: string }[], valores: (number | null)[]) {
 }
 type Extremos = ReturnType<typeof extremos>;
 
+const umMes = (e: NonNullable<Extremos>) => e.inicio.mes === e.fim.mes;
+
 const variacao = (e: NonNullable<Extremos>) => {
+  if (umMes(e)) return `está em ${vo2(e.fim.valor)}`;
   const n = Math.round((e.fim.valor - e.inicio.valor) * 10) / 10;
   return n === 0 ? 'ficou estável' : `${n > 0 ? 'subiu' : 'caiu'} ${vo2(Math.abs(n))} ${Math.abs(n) === 1 ? 'ponto' : 'pontos'}`;
 };
 
-function titulo(corrida: Extremos, pedal: Extremos): string {
-  if (!corrida && !pedal) return 'Ainda não há VO2 máx. neste período';
+function titulo(corrida: Extremos, pedal: Extremos, leve: Extremos, potencia: Extremos): string {
+  if (!corrida && !pedal) {
+    if (leve && !umMes(leve)) {
+      // O ritmo está negativo: subir é ficar mais rápido.
+      const d = leve.fim.valor - leve.inicio.valor;
+      return d === 0 ? 'Seu ritmo leve ficou estável' : `Seu ritmo leve ficou ${segundosPorKm(Math.abs(d))} mais ${d > 0 ? 'rápido' : 'lento'}`;
+    }
+    if (potencia && !umMes(potencia)) {
+      const d = potencia.fim.valor - potencia.inicio.valor;
+      return d === 0 ? 'Sua potência em 20 min ficou estável' : `Sua potência em 20 min ${d > 0 ? 'subiu' : 'caiu'} ${watts(Math.abs(d))}`;
+    }
+    if (leve || potencia) return 'Só há um mês de dados até agora';
+    return 'Ainda não há dados para mostrar a evolução';
+  }
   if (corrida && pedal) {
     const [c, p] = [variacao(corrida), variacao(pedal)];
     return c === p ? `Seu VO2 máx. ${c} na corrida e no pedal` : `Seu VO2 máx. ${c} na corrida e ${p} no pedal`;
@@ -45,39 +60,43 @@ export default comDados(async function Evolucao() {
   const leve = extremos(meses, ritmos);
   const potencia = extremos(meses, potencias);
   const rotulos = [quando(meses[0].mes), quando(meses.at(-1)!.mes)];
-  const desde = (e: Extremos) => (e ? `era ${vo2(e.inicio.valor)} em ${mesLongo(e.inicio.mes)}` : 'no período');
+  const desde = (e: Extremos) => (e && umMes(e) ? `em ${mesLongo(e.fim.mes)}` : e ? `era ${vo2(e.inicio.valor)} em ${mesLongo(e.inicio.mes)}` : 'no período');
   const todos = [...vc, ...vp].filter((v) => v !== null);
 
   return (
     <Moldura
-      titulo={titulo(corrida, pedal)}
-      sub={`De ${rotulos[0]} a ${rotulos[1]}, segundo a estimativa do Garmin.`}
+      titulo={titulo(corrida, pedal, leve, potencia)}
+      sub={`De ${rotulos[0]} a ${rotulos[1]}${corrida || pedal ? ', segundo a estimativa do Garmin' : ''}.`}
       faixa={
-        <>
-          <div className="numeros" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 220px))' }}>
-            <Numero rotulo="Corrida" valor={ou(corrida && corrida.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(corrida)} />
-            <Numero rotulo="Pedal" valor={ou(pedal && pedal.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(pedal)} />
-          </div>
-          <div style={{ margin: '22px 0 18px' }}>
-            <Legenda traco itens={[['var(--corrida-escuro)', 'Corrida'], ['var(--pedal-escuro)', 'Pedal']]} />
-          </div>
-          <Bloco>
-            {() => <Linhas
-              descricao="VO2 máximo por mês, na corrida e no pedal"
-              eixo={escala(todos.flatMap((v) => [v - 1, v + 1]), 2)}
-              altura={270}
-              pontas={false}
-              alinhado
-              rotulos={meses.map((m) => mesCurto(m.mes))}
-              series={[{ valores: vp, cor: 'var(--pedal-escuro)' }, { valores: vc, cor: 'var(--corrida-escuro)' }]}
-              dicas={meses.map((m) => `${quando(m.mes)}\nCorrida: ${ou(m.vo2_corrida, vo2)}\nPedal: ${ou(m.vo2_pedal, vo2)}`)}
-            />}
-          </Bloco>
-        </>
+        !corrida && !pedal ? (
+          <p style={{ marginTop: 26 }}>O Garmin não informou o VO2 máx. neste período. Nem todo relógio ou conta traz esse dado.</p>
+        ) : (
+          <>
+            <div className="numeros" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 220px))' }}>
+              <Numero rotulo="Corrida" valor={ou(corrida && corrida.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(corrida)} />
+              <Numero rotulo="Pedal" valor={ou(pedal && pedal.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(pedal)} />
+            </div>
+            <div style={{ margin: '22px 0 18px' }}>
+              <Legenda traco itens={[['var(--corrida-escuro)', 'Corrida'], ['var(--pedal-escuro)', 'Pedal']]} />
+            </div>
+            <Bloco>
+              {() => <Linhas
+                descricao="VO2 máximo por mês, na corrida e no pedal"
+                eixo={escala(todos.flatMap((v) => [v - 1, v + 1]), 2)}
+                altura={270}
+                pontas={false}
+                alinhado
+                rotulos={meses.map((m) => mesCurto(m.mes))}
+                series={[{ valores: vp, cor: 'var(--pedal-escuro)' }, { valores: vc, cor: 'var(--corrida-escuro)' }]}
+                dicas={meses.map((m) => `${quando(m.mes)}\nCorrida: ${ou(m.vo2_corrida, vo2)}\nPedal: ${ou(m.vo2_pedal, vo2)}`)}
+              />}
+            </Bloco>
+          </>
+        )
       }
     >
       <div className="grade" style={{ ['--min' as string]: '420px' }}>
-        <Secao titulo={leve ? `Corrida: ritmo leve de ${ritmoPorKm(-leve.fim.valor)}` : 'Corrida: ritmo leve'} nota="Média das rodagens leves. Mais alto no gráfico é mais rápido">
+        <Secao titulo={leve ? `Corrida: ritmo leve de ${ritmoPorKm(-leve.fim.valor)}` : 'Corrida: ritmo leve'} nota="Média das rodagens leves: corridas de duração comum, com menos de 25% do tempo em Z4 e Z5. Mais alto no gráfico é mais rápido">
           {() => leve ? (
             <Linhas
               descricao="Ritmo médio leve por mês"
@@ -103,7 +122,7 @@ export default comDados(async function Evolucao() {
               dicas={meses.map((m) => `${quando(m.mes)}\n${ou(m.potencia_20min, watts)}`)}
             />
           ) : (
-            <p>Nenhum pedal com medidor de potência no período.</p>
+            <p>Nenhum pedal de 20 minutos ou mais com potência no período. Ela exige um medidor de potência na bicicleta.</p>
           )}
         </Secao>
       </div>

@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable
 from datetime import date, timedelta
 
-from . import conversao, fit
+from . import conversao, fit, marcas
 from .cliente import Garmin
 from .erros import FormatoInesperado
 
@@ -79,13 +79,13 @@ def atividades(g: Garmin, de: date, ate: date) -> list[dict]:
     return converter(g, conversao.atividade, g.atividades(de, ate))
 
 
-def detalhes(g: Garmin, atividade: dict) -> tuple[dict, list[dict]]:
-    """As colunas que vêm do arquivo FIT e as voltas. Um pedido por atividade."""
+def detalhes(g: Garmin, atividade: dict) -> tuple[dict, list[dict], list[dict]]:
+    """As colunas que vêm do arquivo FIT, as voltas e as melhores marcas. Um pedido por atividade."""
     arquivo = fit.ler(fit.abrir_zip(g.arquivo(atividade["id_origem"])))
     colunas = fit.trechos(atividade["modalidade"], arquivo.pontos)
     colunas["calculados"] = ["trecho_m", "trechos"]
     colunas["zonas_s"] = atividade["zonas_s"] or arquivo.zonas_s
-    return colunas, arquivo.voltas
+    return colunas, arquivo.voltas, marcas.melhores(atividade["modalidade"], arquivo)
 
 
 def vo2(g: Garmin, de: date, ate: date) -> list[tuple[str, date, float]]:

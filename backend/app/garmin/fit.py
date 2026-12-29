@@ -29,6 +29,8 @@ class Ponto:
     segundo: float
     distancia_m: float
     potencia: int | None
+    # Segundos desde o começo, com as pausas
+    relogio: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,8 @@ class Arquivo:
     voltas: list[dict]
     zonas_s: list[int] | None
     pontos: list[Ponto]
+    # Segundos desde o começo, com as pausas, e watts. Existe mesmo sem distância, como no rolo
+    potencias: list[tuple[float, int | None]]
 
 
 def abrir_zip(conteudo: bytes) -> bytes:
@@ -85,7 +89,8 @@ def _pontos(registros: list[dict], eventos: list[dict]) -> list[Ponto]:
             continue
         agora = r["timestamp"]
         parado = sum(max(0.0, (min(fim, agora) - max(de, comeco)).total_seconds()) for de, fim in pausas)
-        ponto = Ponto((agora - comeco).total_seconds() - parado, distancia, _numero(r.get("power")))
+        relogio = (agora - comeco).total_seconds()
+        ponto = Ponto(relogio - parado, distancia, _numero(r.get("power")), relogio)
         tempo, avanco = ponto.segundo - pontos[-1].segundo, ponto.distancia_m - pontos[-1].distancia_m
         # Um registro no mesmo segundo do anterior ainda pode avançar um pouco.
         if tempo >= 0 and 0 <= avanco <= VELOCIDADE_MAXIMA * max(tempo, 1):
@@ -94,6 +99,16 @@ def _pontos(registros: list[dict], eventos: list[dict]) -> list[Ponto]:
             # O começo não foi registrado, então nenhum trecho ficaria no lugar certo.
             return []
     return pontos if len(pontos) > 1 else []
+
+
+def _potencias(registros: list[dict]) -> list[tuple[float, int | None]]:
+    serie: list[tuple[float, int | None]] = []
+    com_hora = [r for r in registros if r.get("timestamp")]
+    for r in com_hora:
+        segundo = (r["timestamp"] - com_hora[0]["timestamp"]).total_seconds()
+        if not serie or segundo > serie[-1][0]:
+            serie.append((segundo, _numero(r.get("power"))))
+    return serie
 
 
 def _zonas(mensagens: list[dict]) -> list[int] | None:
@@ -134,6 +149,7 @@ def ler(conteudo: bytes) -> Arquivo:
             voltas=[v for v in voltas if v],
             zonas_s=_zonas(m.get("time_in_zone_mesgs", [])),
             pontos=_pontos(m.get("record_mesgs", []), m.get("event_mesgs", [])),
+            potencias=_potencias(m.get("record_mesgs", [])),
         )
     except ArquivoInvalido:
         raise

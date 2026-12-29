@@ -26,6 +26,7 @@ from ..modelos import (
     ConexaoGarmin,
     Hrv,
     Importado,
+    Marca,
     Mes,
     Noite,
     Progresso,
@@ -330,9 +331,9 @@ class Execucao:
             return
         lida = {"id_origem": a.id_origem, "modalidade": a.modalidade, "zonas_s": a.zonas_s}
         self.s.commit()
-        colunas, voltas = {"trecho_m": None, "trechos": None}, []
+        colunas, voltas, marcas = {"trecho_m": None, "trechos": None}, [], []
         try:
-            colunas, voltas = leitura.detalhes(self.g, lida)
+            colunas, voltas, marcas = leitura.detalhes(self.g, lida)
         except ArquivoInvalido as erro:
             registro.warning("Uma atividade ficou sem detalhes: %s", erro)
         except ConsultaRecusada as erro:
@@ -347,8 +348,9 @@ class Execucao:
             .returning(Atividade.id)
         ).all()
         if mudou:
-            self.s.execute(delete(Volta).where(Volta.atividade_id == id_))
-            gravar(self.s, Volta, [v | {"atividade_id": id_} for v in voltas])
+            for tabela, linhas in ((Volta, voltas), (Marca, marcas)):
+                self.s.execute(delete(tabela).where(tabela.atividade_id == id_))
+                gravar(self.s, tabela, [x | {"atividade_id": id_} for x in linhas])
         self.confirmar(len(mudou))
 
     def tudo(self) -> None:

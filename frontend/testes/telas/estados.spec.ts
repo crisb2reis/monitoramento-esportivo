@@ -160,6 +160,44 @@ test('o calendário soma os treinos do dia e mostra a carga sem depender da cor'
   await expect(page.locator('a.dia')).toHaveCount(28);
 });
 
+test('sem VO2 máx., a frase de Evolução usa outro indicador', async ({ page }) => {
+  // Só o primeiro e o último mês têm ritmo.
+  const meses = (primeiro: number | null, ultimo: number | null) =>
+    Array.from({ length: 12 }, (_, i) => ({
+      mes: `2026-${String(i + 1).padStart(2, '0')}-01`, vo2_corrida: null, vo2_pedal: null, potencia_20min: null,
+      ritmo_leve_s_km: i === 0 ? primeiro : i === 11 ? ultimo : null,
+    }));
+  await desviar(page, { '/api/evolucao': { corpo: { meses: meses(345, 330) } } });
+  await page.goto('/evolucao');
+  await expect(h1(page)).toHaveText('Seu ritmo leve ficou 15 s/km mais rápido');
+  await expect(page.getByText('O Garmin não informou o VO2 máx. neste período.')).toBeVisible();
+  await expect(page.getByText('Ela exige um medidor de potência na bicicleta.')).toBeVisible();
+  await desviar(page, { '/api/evolucao': { corpo: { meses: meses(null, 330) } } });
+  await page.goto('/evolucao');
+  await expect(h1(page)).toHaveText('Só há um mês de dados até agora');
+  await desviar(page, { '/api/evolucao': { corpo: { meses: meses(null, null) } } });
+  await page.goto('/evolucao');
+  await expect(h1(page)).toHaveText('Ainda não há dados para mostrar a evolução');
+});
+
+test('com menos de dois longões, Comparar explica o que falta', async ({ page }) => {
+  await desviar(page, { '/api/comparar': { corpo: { opcoes: [], a: null, b: null } } });
+  await page.goto('/comparar');
+  await expect(page.getByText('São necessários dois longões para comparar')).toBeVisible();
+});
+
+test('Recordes sem dados explica por que está vazio', async ({ page }) => {
+  const potencia = [5, 1200].map((segundos) => ({ segundos, atual: null, anterior: null }));
+  const corrida = [1000, 5000].map((metros) => ({ metros, atual: null, anterior: null, recente: false }));
+  await desviar(page, { '/api/recordes': { corpo: { corrida, potencia } } });
+  await page.goto('/recordes');
+  await expect(h1(page)).toHaveText('Ainda não há recordes para mostrar');
+  await expect(page.getByText('A curva exige um medidor de potência na bicicleta.')).toBeVisible();
+  await desviar(page, { '/api/recordes': { corpo: { corrida, potencia: potencia.map((p) => ({ ...p, atual: 300 })) } } });
+  await page.goto('/recordes');
+  await expect(page.getByText('Ainda não há pedais com potência nos 90 dias anteriores para comparar.')).toBeVisible();
+});
+
 test('enquanto os dados não chegam, a tela mostra que está carregando', async ({ page }) => {
   await desviar(page, { '/api/treino': { espera: 2_000 } });
   await menu(page).getByRole('link', { name: 'Treino' }).click();

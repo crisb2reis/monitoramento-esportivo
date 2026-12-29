@@ -34,6 +34,9 @@ export const mesCurto = (d: string) => MESES[indiceMes(d)];
 export const mesLongo = (d: string) => MESES_LONGOS[indiceMes(d)];
 export const nomesDosDias = DIAS;
 
+/** ["5 km", "10 km", "15 km"] → "5 km, 10 km e 15 km" */
+export const listar = (itens: string[]) => (itens.length < 2 ? itens.join('') : `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}`);
+
 /** 444 → "7 h 24 min" */
 export function duracao(minutos: number): string {
   const m = Math.round(minutos);
@@ -45,6 +48,16 @@ export function ritmo(segundos: number): string {
   const s = Math.round(segundos);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/** Tempo de prova: 754 → "12:34" e 4100 → "1:08:20" */
+export function tempo(segundos: number): string {
+  const s = Math.round(segundos);
+  const resto = `${String(Math.floor((s % 3600) / 60)).padStart(s >= 3600 ? 2 : 1, '0')}:${String(s % 60).padStart(2, '0')}`;
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${resto}` : resto;
+}
+
+/** Duração de um esforço: 30 → "30 s" e 1200 → "20 min" */
+export const esforco = (segundos: number) => (segundos < 60 ? `${segundos} s` : `${inteiro(segundos / 60)} min`);
 
 /** 324 → "5:24 /km" */
 export const ritmoPorKm = (segundos: number) => `${ritmo(segundos)} /km`;
