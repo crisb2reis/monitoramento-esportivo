@@ -28,8 +28,8 @@ const SEGREDO = 'segredo-de-teste';
 const DO_GOOGLE = {
   GOOGLE_CLIENT_ID: CLIENTE,
   GOOGLE_CLIENT_SECRET: SEGREDO,
-  GOOGLE_URL_DE_ENTRADA: `http://localhost:${GOOGLE}/entrada`,
-  GOOGLE_URL_DO_TOKEN: `http://localhost:${GOOGLE}/token`,
+  GOOGLE_URL_DE_ENTRADA: `http://127.0.0.1:${GOOGLE}/entrada`,
+  GOOGLE_URL_DO_TOKEN: `http://127.0.0.1:${GOOGLE}/token`,
   ENDERECO_DO_PAINEL: `http://localhost:${FRONTEND}`,
 };
 

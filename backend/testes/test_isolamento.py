@@ -12,11 +12,12 @@ from fastapi.testclient import TestClient
 from garmin_falso import ATIVIDADES, CHAVE, DIA, corrida, treino_fit
 from google_falso import entrar_com_google
 from pydantic import SecretStr
-from sqlalchemy import delete, event, inspect, select, text
+from sqlalchemy import delete, event, func, inspect, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from app import acesso, banco, cofre, datas
+from app import acesso, banco, cofre, conta, datas
+from app import google as app_google
 from app.banco import identificar, motor
 from app.config import config
 from app.conta import TENTATIVAS, resumir_nome
@@ -264,6 +265,7 @@ def test_ninguem_trava_com_a_sincronizacao_nem_com_a_entrada(ana, acao):
     with ThreadPoolExecutor(1) as fora, livre.connect() as c, Session(motor) as s:
         if acao == "apagar durante uma entrada":
             s.execute(delete(TentativaDeEntrada))
+            com_a_conta = select(Usuario.id).where(Usuario.id == ANA).with_for_update(nowait=True)
             nova = SessaoDeAcesso(token_hash="x" * 64, usuario_id=ANA, expira_em=datetime.now(UTC))
         else:
             identificar(s, ANA)
@@ -275,6 +277,9 @@ def test_ninguem_trava_com_a_sincronizacao_nem_com_a_entrada(ana, acao):
         while not c.scalar(esperando):
             assert time.monotonic() < limite and not resposta.done()
             time.sleep(0.02)
+        if acao == "apagar durante uma entrada":
+            # Quem espera pelas tentativas ainda não pode ter bloqueado a conta.
+            assert s.scalar(com_a_conta) == ANA
         s.add(nova)
         s.commit()
         assert resposta.result(10).status_code == (201 if acao == "enviar" else 204)
@@ -433,6 +438,36 @@ def test_ligar_ao_google_e_recuperar_como_a_api(ana, bia, como_a_api, google):
     assert ana.get("/api/hoje").status_code == 401
     assert bia.get("/api/hoje").status_code == 200
     assert guardado(BIA) == antes
+
+
+def test_ligar_durante_a_conferencia_da_senha_nao_deixa_sessao(ana, como_a_api, google, monkeypatch):
+    conferir = conta.cifra.verify
+
+    class LigaNoMeio:
+        def verify(self, *valores):
+            conferir(*valores)
+            assert entrar_com_google(ana, google).status_code == 201
+
+    monkeypatch.setattr(conta, "cifra", LigaNoMeio())
+    r = TestClient(app).post("/api/sessoes", json={"usuario": "ana", "senha": SENHA})
+    assert r.status_code == 401
+    with Session(motor) as s:
+        assert s.scalar(select(func.count()).select_from(SessaoDeAcesso)) == 1
+
+
+@pytest.mark.parametrize(("no_meio", "esperado"), [("sub-1", 201), ("sub-2", 403)])
+def test_duas_ligacoes_ao_mesmo_tempo(ana, como_a_api, google, monkeypatch, no_meio, esperado):
+    ler, vezes = app_google.sessao_valida, []
+
+    def outra_liga_antes(s, credencial):
+        sessao = ler(s, credencial)
+        vezes.append(1)
+        if len(vezes) == 1:
+            assert entrar_com_google(ana, google, no_meio).status_code == 201
+        return sessao
+
+    monkeypatch.setattr(app_google, "sessao_valida", outra_liga_antes)
+    assert entrar_com_google(ana, google, "sub-1").status_code == esperado
 
 
 def test_sem_senha_a_api_nao_e_liberada(migrado, monkeypatch, capsys):

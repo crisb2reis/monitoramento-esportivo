@@ -69,6 +69,8 @@ npm install
 npm run dev
 ```
 
+O painel abre em http://localhost:3003, a mesma porta do Docker, porque é para lá que o Google devolve você. Preencha antes o cliente do Google no `.env`, como em [docs/google.md](docs/google.md).
+
 | Pasta | O que tem |
 | --- | --- |
 | `backend/app/calculos.py` | Fórmulas usadas por todas as telas, explicadas em [docs/calculos.md](docs/calculos.md) |

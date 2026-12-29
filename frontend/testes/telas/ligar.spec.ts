@@ -21,7 +21,7 @@ async function semFalhasNosDoisTemas(page: Page) {
   }
 }
 
-test('uma conta com senha é ligada ao Google e perde a senha', async ({ page }) => {
+test('uma conta com senha é ligada ao Google e perde a senha', async ({ page, browser }) => {
   const usuario = definirSenha();
   await page.goto('/entrar');
   await expect(page.getByRole('link', { name: 'Entrar com o Google' })).toHaveCount(0);
@@ -42,12 +42,25 @@ test('uma conta com senha é ligada ao Google e perde a senha', async ({ page })
   await cancelarNoGoogle(page);
   await expect(page).toHaveURL('/ligar?aviso=cancelado');
   await expect(page.getByText('A entrada com o Google foi cancelada.')).toBeVisible();
+  await page.getByRole('link', { name: 'Agora não' }).click();
+  await expect(page).toHaveURL('/');
+  await page.goto('/ligar');
+  const [antigo] = await page.context().cookies();
   await continuar.click();
   await page.getByRole('link', { name: 'Outra pessoa' }).click();
   await expect(page).toHaveURL('/');
   // Já ligada, esta etapa não aparece mais.
   await page.goto('/ligar');
   await expect(page).toHaveURL('/');
+
+  // Outro navegador, com o cookie da sessão que terminou, também vê o aviso.
+  const contexto = await browser.newContext();
+  await contexto.addCookies([antigo]);
+  const outro = await contexto.newPage();
+  await outro.goto('/entrar/google');
+  await cancelarNoGoogle(outro);
+  await expect(outro.getByText('A entrada com o Google foi cancelada.')).toBeVisible();
+  await contexto.close();
 
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL('/entrar');

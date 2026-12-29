@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { api } from '../../lib/api.ts';
 import { parametro, type Busca } from '../../lib/endereco.ts';
@@ -20,6 +21,8 @@ export default async function Ligar({ searchParams }: { searchParams: Busca }) {
         <p>A senha está certa. Escolha agora a conta Google que vai abrir este painel. Seus dados continuam aqui.</p>
         <p>Depois disso, o usuário e a senha antigos são apagados, e a entrada passa a ser só pelo Google.</p>
         <EntrarComGoogle configurado={conta.google} aviso={textoDoAviso(await parametro(searchParams, 'aviso'))} texto="Continuar com o Google" />
+        {/* Se o cliente do Google estiver errado, a senha ainda abre o painel. */}
+        <p><Link href="/">Agora não</Link></p>
       </div>
     </main>
   );

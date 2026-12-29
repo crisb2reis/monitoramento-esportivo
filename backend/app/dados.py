@@ -94,6 +94,9 @@ def exportar(s: Instante, da_entrada: Sessao) -> DadosExportados:
 def apagar_tudo(s: Sessao, _: Confirmacao) -> Response:
     """Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup não mudam."""
     eu = conta_atual(s)
+    nome = s.scalar(select(Usuario.nome).where(Usuario.id == eu))
+    if nome is not None:
+        conta.esquecer_tentativas(s, nome)
     # Bloqueada, para uma chave que está sendo cadastrada agora não entrar no banco já vazio.
     # key_share: a sincronização e uma entrada em andamento terminam, em vez de travar com esta.
     bloqueada = select(Usuario).where(Usuario.id == eu).with_for_update(key_share=True)
@@ -102,9 +105,6 @@ def apagar_tudo(s: Sessao, _: Confirmacao) -> Response:
     s.execute(delete(ConexaoGarmin))
     # Um treino pode estar sendo excluído agora, em outra janela.
     travar_atividades(s)
-    # Antes da conta, na mesma ordem de quem está entrando.
-    if usuario.nome is not None:
-        conta.esquecer_tentativas(s, usuario.nome)
     # O restante sai junto com a conta, pelas chaves estrangeiras.
     s.execute(delete(Usuario).where(Usuario.id == usuario.id))
     s.commit()

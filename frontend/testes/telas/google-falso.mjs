@@ -1,4 +1,5 @@
 // Google de mentira para os testes: a tela de escolher a conta e a troca do código pela identidade.
+// Fica em 127.0.0.1, que para o navegador é outro site: os cookies precisam voltar como na vida real.
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -33,4 +34,4 @@ createServer(async (pedido, resposta) => {
     return;
   }
   resposta.writeHead(404).end();
-}).listen(Number(process.env.PORT), 'localhost');
+}).listen(Number(process.env.PORT), '127.0.0.1');

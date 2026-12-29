@@ -37,10 +37,10 @@ def redefinir(s: Session, senha: str, nome: str | None = None) -> str:
         raise ValueError(f"A senha precisa ter de {SENHA_MINIMA} a {SENHA_MAXIMA} caracteres.")
     # Antes de identificar a conta, a API não pode mudar o nome nem a ligação com o Google.
     identificar(s, usuario.id)
-    usuario.nome, usuario.senha_hash, usuario.google_sub = nome_de(usuario), cifra.hash(senha), None
+    nome = nome_de(usuario)
+    esquecer_tentativas(s, nome)
+    usuario.nome, usuario.senha_hash, usuario.google_sub = nome, cifra.hash(senha), None
     s.execute(delete(SessaoDeAcesso).where(SessaoDeAcesso.usuario_id == usuario.id))
-    esquecer_tentativas(s, usuario.nome)
-    nome = usuario.nome
     s.commit()
     return nome
 

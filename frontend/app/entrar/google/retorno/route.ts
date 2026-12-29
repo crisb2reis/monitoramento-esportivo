@@ -1,13 +1,15 @@
-import { enviar } from '../../../../lib/api.ts';
+import { api, enviar, sessaoAberta } from '../../../../lib/api.ts';
 import type { components } from '../../../../lib/contrato';
 import { avisoDaResposta, irPara, type Aviso } from '../../../../lib/google.ts';
-import { apagarPedido, guardarToken, lerPedido, lerToken } from '../../../../lib/sessao.ts';
+import { apagarPedido, guardarToken, lerPedido } from '../../../../lib/sessao.ts';
 
 /** O Google devolve a pessoa para cá, com um código que só o backend consegue usar. */
 export async function GET(volta: Request) {
   // Quem já entrou com a senha está ligando a conta, e volta para essa etapa.
-  const tela = (await lerToken()) ? '/ligar' : '/entrar';
-  const falhou = (aviso: Aviso) => irPara(tela, aviso);
+  const falhou = async (aviso: Aviso) => {
+    const ligando = await sessaoAberta().then(async (aberta) => aberta && (await api.conta()).com_senha).catch(() => false);
+    return irPara(ligando ? '/ligar' : '/entrar', aviso);
+  };
 
   const pedido = await lerPedido();
   // Vale uma vez, dê certo ou não.

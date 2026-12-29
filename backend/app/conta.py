@@ -133,9 +133,11 @@ def registrar_tentativa(s: Session, nome: str) -> None:
 
 
 def esquecer_tentativas(s: Session, nome: str) -> None:
+    """Chame antes de bloquear ou mudar a conta: todos seguem esta ordem, para ninguém travar."""
     s.execute(delete(TentativaDeEntrada).where(TentativaDeEntrada.nome_hash == resumir_nome(nome)))
 
 
+SENHA_ERRADA = HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário ou senha incorretos")
 rotas = APIRouter(prefix="/api", tags=["conta"])
 
 
@@ -161,8 +163,12 @@ def entrar(s: Sessao, dados: Entrada) -> Acesso:
     except VerifyMismatchError:
         usuario = None
     if usuario is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário ou senha incorretos")
+        raise SENHA_ERRADA
     esquecer_tentativas(s, usuario.nome)
+    # A conta pode ter sido ligada ao Google, ou a senha trocada, durante a conferência.
+    agora = select(Usuario.senha_hash).where(Usuario.id == usuario.id).with_for_update(key_share=True)
+    if s.scalar(agora) != usuario.senha_hash:
+        raise SENHA_ERRADA
     if cifra.check_needs_rehash(usuario.senha_hash):
         usuario.senha_hash = cifra.hash(senha)
     return abrir_acesso(s, usuario.id)

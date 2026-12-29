@@ -177,34 +177,30 @@ def ligar(s: Session, usuario_id: int, sub: str) -> Acesso:
     """Troca o usuário e a senha pela conta Google. As sessões abertas com a senha terminam."""
     identificar(s, usuario_id)
     nome = s.scalar(select(Usuario.nome).where(Usuario.id == usuario_id))
-    if nome is None:
-        # A conta já é de outra conta Google.
-        raise OUTRA_CONTA
-    # Antes da conta, na mesma ordem de quem está entrando com a senha.
-    esquecer_tentativas(s, nome)
+    if nome is not None:
+        esquecer_tentativas(s, nome)
     usuario = s.scalars(select(Usuario).where(Usuario.id == usuario_id).with_for_update()).one_or_none()
-    if usuario is None or usuario.google_sub is not None:
+    # Outro pedido pode ter ligado a mesma conta Google agora há pouco. Nesse caso, é só entrar.
+    if usuario is None or usuario.google_sub not in (None, sub):
         raise OUTRA_CONTA
-    usuario.google_sub, usuario.nome, usuario.senha_hash = sub, None, None
-    s.execute(delete(SessaoDeAcesso).where(SessaoDeAcesso.usuario_id == usuario_id))
+    if usuario.google_sub is None:
+        usuario.google_sub, usuario.nome, usuario.senha_hash = sub, None, None
+        s.execute(delete(SessaoDeAcesso).where(SessaoDeAcesso.usuario_id == usuario_id))
     s.commit()
     identificar(s, None)
     return abrir_acesso(s, usuario_id)
 
 
-def exigir_painel_sem_conta(s: Session) -> None:
-    if s.scalar(select(Usuario.id).limit(1)) is None:
-        return
-    com_senha = s.scalar(select(Usuario.id).where(Usuario.google_sub.is_(None)).limit(1))
-    raise OUTRA_CONTA if com_senha is None else FALTA_LIGAR
-
-
 def criar(s: Session, sub: str) -> Acesso:
     """O cadastro só abre a primeira conta."""
-    exigir_painel_sem_conta(s)
     # Uma por vez: de dois pedidos ao mesmo tempo, só o primeiro cria a conta.
     s.execute(select(func.pg_advisory_xact_lock(func.hashtext("criar_conta"))))
-    exigir_painel_sem_conta(s)
+    contas = s.execute(select(Usuario.id, Usuario.google_sub)).all()
+    for conta in contas:
+        if conta.google_sub == sub:  # Criada pelo outro pedido, da mesma pessoa
+            return abrir_acesso(s, conta.id)
+    if contas:
+        raise FALTA_LIGAR if any(c.google_sub is None for c in contas) else OUTRA_CONTA
     nova = Usuario(google_sub=sub)
     s.add(nova)
     s.flush()
