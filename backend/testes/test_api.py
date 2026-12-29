@@ -10,7 +10,7 @@ from app import datas
 from app.ficticios.carregar import carregar
 from app.garmin.fit import metros_entre
 from app.main import app
-from app.modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
+from app.modelos import Atividade, Hrv, Mes, Noite, ResumoDiario, Volta
 
 
 def test_carregar_duas_vezes_nao_duplica(com_dados):
@@ -98,6 +98,42 @@ def test_percurso_so_no_detalhe_e_com_a_distancia_do_treino(api, com_dados):
     com_dados.execute(update(Atividade).values(percurso=None))
     com_dados.expire_all()
     assert api.get(f"/api/atividades/{a['id']}").json()["percurso"] == []
+
+
+def test_medidas_curvas_e_voltas_no_detalhe(api, com_dados):
+    a = api.get("/api/atividades", params={"modalidade": "corrida"}).json()["itens"][0]
+    assert "metricas" not in a
+    d = api.get(f"/api/atividades/{a['id']}").json()
+    assert 160 < d["metricas"]["cadencia_media"] < 185
+    # Corrida sem medidor de potência: vazio, não zero.
+    assert d["metricas"]["tss"] is None
+    assert (d["serie"]["potencia"], d["serie"]["velocidade_kmh"]) == ([], [])
+    assert len(d["serie"]["fc"]) == len(d["serie"]["altitude_m"]) <= 120
+    assert [v["numero"] for v in d["voltas"]] == list(range(1, len(d["trechos"]) + 1))
+    assert [v["ritmo_s_km"] for v in d["voltas"]] == d["trechos"]
+    comparado = api.get("/api/comparar").json()["a"]
+    assert comparado["metricas"]["subida_m"] >= 0 and "serie" not in comparado
+    pedal = api.get("/api/atividades", params={"modalidade": "pedal"}).json()["itens"][0]
+    d = api.get(f"/api/atividades/{pedal['id']}").json()
+    assert 70 < d["metricas"]["cadencia_media"] < 100
+    assert d["voltas"][0]["ritmo_s_km"] is None and d["voltas"][0]["velocidade_kmh"] > 0
+
+
+def test_detalhe_sem_o_arquivo_do_relogio(api, com_dados):
+    com_dados.execute(update(Atividade).values(metricas=None, serie=None, deriva_pct=None))
+    com_dados.execute(delete(Volta))
+    com_dados.expire_all()
+    a = api.get("/api/atividades").json()["itens"][0]
+    d = api.get(f"/api/atividades/{a['id']}").json()
+    assert set(d["metricas"].values()) == {None}
+    assert (d["serie"], d["voltas"], d["deriva_pct"]) == (None, [], None)
+
+
+def test_deriva_nao_aparece_em_intervalado(api, com_dados):
+    a = api.get("/api/atividades", params={"modalidade": "corrida"}).json()["itens"][0]
+    assert api.get(f"/api/atividades/{a['id']}").json()["deriva_pct"] is not None
+    r = api.put(f"/api/atividades/{a['id']}/tipo", json={"tipo": "intervalado"})
+    assert r.json()["deriva_pct"] is None
 
 
 def test_calendario(api, com_dados):

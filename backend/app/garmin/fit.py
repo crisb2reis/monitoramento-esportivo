@@ -1,4 +1,4 @@
-"""Lê o arquivo FIT de uma atividade: voltas, zonas, percurso e ritmo ou potência por distância."""
+"""Lê o arquivo FIT de uma atividade: resumo, voltas, zonas, percurso, leituras e trechos por distância."""
 
 import math
 from dataclasses import dataclass
@@ -18,6 +18,8 @@ PEDAL_LONGO_M = 60_000
 VELOCIDADE_MAXIMA = 40
 # Nenhuma corrida tem um quilômetro abaixo disso, em segundos.
 RITMO_MINIMO_S = 100
+# Nenhum treino dura mais que isso, em segundos. É o relógio que mudou de data no meio.
+DURACAO_MAXIMA_S = 48 * 3600
 # O FIT divide a volta inteira da Terra em 2^32 semicírculos.
 GRAUS_POR_SEMICIRCULO = 180 / 2**31
 METROS_POR_GRAU = 111_320
@@ -40,6 +42,20 @@ class Ponto:
 
 
 @dataclass(frozen=True)
+class Leitura:
+    """Um registro do relógio. O que falta ou é impossível fica vazio."""
+
+    # Segundos de atividade, sem contar as pausas
+    segundo: float
+    fc: float | None = None
+    # Voltas por minuto de uma perna só, também na corrida
+    cadencia: float | None = None
+    altitude_m: float | None = None
+    potencia: float | None = None
+    velocidade_m_s: float | None = None
+
+
+@dataclass(frozen=True)
 class Arquivo:
     voltas: list[dict]
     zonas_s: list[int] | None
@@ -48,6 +64,9 @@ class Arquivo:
     potencias: list[tuple[float, int | None]]
     # Latitude e longitude em graus. Vazio sem GPS, como na esteira
     percurso: list[tuple[float, float]]
+    # O resumo da atividade como veio no arquivo. Vazio se houver mais de um, como em um triatlo
+    sessao: dict
+    leituras: list[Leitura]
 
 
 def abrir_zip(conteudo: bytes) -> bytes:
@@ -71,6 +90,12 @@ def _numero(valor: Any) -> float | None:
     return valor if isinstance(valor, int | float) else None
 
 
+def dentro(valor: Any, minimo: float, maximo: float) -> float | None:
+    """O número, se for possível. Um sensor com falha manda valores absurdos."""
+    numero = _numero(valor)
+    return numero if numero is not None and minimo <= numero <= maximo else None
+
+
 def _pausas(eventos: list[dict]) -> list[tuple[datetime, datetime]]:
     pausas, parou = [], None
     for e in eventos:
@@ -82,6 +107,37 @@ def _pausas(eventos: list[dict]) -> list[tuple[datetime, datetime]]:
             pausas.append((parou, e["timestamp"]))
             parou = None
     return pausas
+
+
+def _parado(agora: datetime, comeco: datetime, pausas: list[tuple[datetime, datetime]]) -> float:
+    """Segundos de pausa entre o começo e agora."""
+    return sum(max(0.0, (min(fim, agora) - max(de, comeco)).total_seconds()) for de, fim in pausas)
+
+
+def _leituras(registros: list[dict], eventos: list[dict]) -> list[Leitura]:
+    com_hora = [r for r in registros if r.get("timestamp")]
+    if not com_hora:
+        return []
+    comeco, pausas = com_hora[0]["timestamp"], _pausas(eventos)
+    leituras: list[Leitura] = []
+    for r in com_hora:
+        agora = r["timestamp"]
+        segundo = (agora - comeco).total_seconds() - _parado(agora, comeco, pausas)
+        # Durante a pausa, o tempo não anda, e o registro não faz parte do treino.
+        if leituras and segundo <= leituras[-1].segundo:
+            continue
+        leituras.append(
+            Leitura(
+                segundo=segundo,
+                fc=dentro(r.get("heart_rate"), 30, 240),
+                cadencia=_cadencia(r.get("cadence"), r.get("fractional_cadence")),
+                altitude_m=dentro(r.get("enhanced_altitude", r.get("altitude")), -450, 9000),
+                potencia=dentro(r.get("power"), 0, 2500),
+                velocidade_m_s=dentro(r.get("enhanced_speed", r.get("speed")), 0, VELOCIDADE_MAXIMA),
+            )
+        )
+    # Um salto no relógio deixaria o treino inteiro espremido em um ponto da curva.
+    return leituras if leituras[-1].segundo <= DURACAO_MAXIMA_S else []
 
 
 def _pontos(registros: list[dict], eventos: list[dict]) -> list[Ponto]:
@@ -96,9 +152,8 @@ def _pontos(registros: list[dict], eventos: list[dict]) -> list[Ponto]:
         if distancia is None:
             continue
         agora = r["timestamp"]
-        parado = sum(max(0.0, (min(fim, agora) - max(de, comeco)).total_seconds()) for de, fim in pausas)
         relogio = (agora - comeco).total_seconds()
-        ponto = Ponto(relogio - parado, distancia, _numero(r.get("power")), relogio)
+        ponto = Ponto(relogio - _parado(agora, comeco, pausas), distancia, _numero(r.get("power")), relogio)
         tempo, avanco = ponto.segundo - pontos[-1].segundo, ponto.distancia_m - pontos[-1].distancia_m
         # Um registro no mesmo segundo do anterior ainda pode avançar um pouco.
         if tempo >= 0 and 0 <= avanco <= VELOCIDADE_MAXIMA * max(tempo, 1):
@@ -181,6 +236,12 @@ def _zonas(mensagens: list[dict]) -> list[int] | None:
     return None
 
 
+def _cadencia(valor: Any, fracao: Any) -> float | None:
+    """O FIT guarda a parte inteira e a fração em campos separados."""
+    inteira = dentro(valor, 0, 250)
+    return None if inteira is None else inteira + (dentro(fracao, 0, 1) or 0)
+
+
 def _volta(numero: int, v: dict) -> dict | None:
     distancia, duracao = _numero(v.get("total_distance")), _numero(v.get("total_timer_time"))
     if distancia is None or duracao is None:
@@ -191,6 +252,10 @@ def _volta(numero: int, v: dict) -> dict | None:
         "duracao_s": round(duracao),
         "fc_media": _numero(v.get("avg_heart_rate")),
         "potencia_media": _numero(v.get("avg_power")),
+        "fc_maxima": dentro(v.get("max_heart_rate"), 30, 240),
+        # De uma perna só. metricas.voltas passa para passos na corrida.
+        "cadencia_media": _cadencia(v.get("avg_cadence"), v.get("avg_fractional_cadence")),
+        "subida_m": dentro(v.get("total_ascent"), 0, 20_000),
     }
 
 
@@ -201,6 +266,7 @@ def ler(conteudo: bytes) -> Arquivo:
             raise ArquivoInvalido("O arquivo da atividade não é um FIT")
         # Um arquivo cortado ainda pode trazer dados bons antes do erro.
         m, _ = decodificador.read()
+        sessoes = m.get("session_mesgs", [])
         voltas = (_volta(i, v) for i, v in enumerate(m.get("lap_mesgs", []), 1))
         return Arquivo(
             voltas=[v for v in voltas if v],
@@ -208,6 +274,8 @@ def ler(conteudo: bytes) -> Arquivo:
             pontos=_pontos(m.get("record_mesgs", []), m.get("event_mesgs", [])),
             potencias=_potencias(m.get("record_mesgs", [])),
             percurso=reduzir(_sem_saltos(m.get("record_mesgs", []))),
+            sessao=sessoes[0] if len(sessoes) == 1 else {},
+            leituras=_leituras(m.get("record_mesgs", []), m.get("event_mesgs", [])),
         )
     except ArquivoInvalido:
         raise

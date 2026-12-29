@@ -68,7 +68,7 @@ def cheio(outro_banco, cofre_aberto):
                 Prova(**NOVA_PROVA, tempo_desejado_s=7200),
                 Meta(ano=2027, medida="distancia_corrida", alvo=1_000_000),
                 TreinoPlanejado(data=hoje(), modalidade="corrida", nome="Rodagem", observacoes="a\nb"),
-                Volta(atividade_id=id_, numero=1, distancia_m=1000, duracao_s=300),
+                Volta(atividade_id=id_, numero=99, distancia_m=1000, duracao_s=300),
                 SessaoDeAcesso(token_hash="x", expira_em=datetime.now(UTC) + timedelta(days=1)),
             ]
         )

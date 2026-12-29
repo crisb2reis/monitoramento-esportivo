@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { diaDaSemana, diasEntre, somarDias } from '../lib/datas.ts';
 import { endereco, parametro } from '../lib/endereco.ts';
 import { lerNumero, lerTempo } from '../lib/entrada.ts';
-import { escala } from '../lib/escala.ts';
+import { escala, passoRedondo } from '../lib/escala.ts';
 import { modeloDaPlanilha } from '../lib/modelo.ts';
 import { cabecalhos, recusar } from '../lib/protecao.ts';
 import { bpm, comSinal, decimal, diaMes, diaMesAno, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
@@ -66,6 +66,15 @@ test('escala cobre os valores, inclusive negativos, iguais e ausentes', () => {
   assert.deepEqual(escala([-348, null, -324], 15), { min: -360, max: -315, marcas: [-360, -345, -330, -315] });
   assert.deepEqual(escala([10, 10], 10).marcas, [10, 20]);
   assert.deepEqual(escala([null], 5).marcas, [0, 5]);
+});
+
+test('o passo do eixo é redondo e divide os valores em até quatro partes', () => {
+  assert.equal(passoRedondo([140, 141]), 5);
+  assert.equal(passoRedondo([108, null, 153]), 20);
+  assert.equal(passoRedondo([0, 725]), 200);
+  assert.equal(passoRedondo([0, 1900]), 500);
+  assert.equal(passoRedondo([-12, 30]), 20);
+  assert.equal(passoRedondo([null]), 5);
 });
 
 test('endereço guarda só o que foi escolhido', async () => {

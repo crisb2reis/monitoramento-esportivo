@@ -687,9 +687,12 @@ export interface components {
             trecho_km: number | null;
             /** Trechos */
             trechos: number[];
+            metricas: components["schemas"]["Metricas"];
+            /** Deriva Pct */
+            deriva_pct: number | null;
         };
-        /** DetalheComPercurso */
-        DetalheComPercurso: {
+        /** DetalheCompleto */
+        DetalheCompleto: {
             /** Id */
             id: number;
             /**
@@ -730,11 +733,17 @@ export interface components {
             trecho_km: number | null;
             /** Trechos */
             trechos: number[];
+            metricas: components["schemas"]["Metricas"];
+            /** Deriva Pct */
+            deriva_pct: number | null;
             /** Percurso */
             percurso: [
                 number,
                 number
             ][];
+            serie: components["schemas"]["Serie"] | null;
+            /** Voltas */
+            voltas: components["schemas"]["Volta"][];
         };
         /** DiaDaPlanilha */
         DiaDaPlanilha: {
@@ -1006,6 +1015,56 @@ export interface components {
             /** Longoes */
             longoes: components["schemas"]["Longao"][];
         };
+        /**
+         * Metricas
+         * @description O resumo gravado pelo relógio. Vazio no que ele não mediu.
+         */
+        Metricas: {
+            /** Fc Maxima */
+            fc_maxima: number | null;
+            /** Efeito Aerobico */
+            efeito_aerobico: number | null;
+            /** Efeito Anaerobico */
+            efeito_anaerobico: number | null;
+            /** Calorias Kcal */
+            calorias_kcal: number | null;
+            /** Respiracao Media */
+            respiracao_media: number | null;
+            /** Cadencia Media */
+            cadencia_media: number | null;
+            /** Cadencia Maxima */
+            cadencia_maxima: number | null;
+            /** Passada Mm */
+            passada_mm: number | null;
+            /** Contato Solo Ms */
+            contato_solo_ms: number | null;
+            /** Oscilacao Vertical Mm */
+            oscilacao_vertical_mm: number | null;
+            /** Razao Vertical Pct */
+            razao_vertical_pct: number | null;
+            /** Subida M */
+            subida_m: number | null;
+            /** Descida M */
+            descida_m: number | null;
+            /** Altitude Maxima M */
+            altitude_maxima_m: number | null;
+            /** Velocidade Maxima Kmh */
+            velocidade_maxima_kmh: number | null;
+            /** Temperatura Media C */
+            temperatura_media_c: number | null;
+            /** Potencia Media */
+            potencia_media: number | null;
+            /** Potencia Maxima */
+            potencia_maxima: number | null;
+            /** Potencia Normalizada */
+            potencia_normalizada: number | null;
+            /** Limiar Potencia */
+            limiar_potencia: number | null;
+            /** Intensidade */
+            intensidade: number | null;
+            /** Tss */
+            tss: number | null;
+        };
         /** Noite */
         Noite: {
             /** Sono Min */
@@ -1200,6 +1259,24 @@ export interface components {
             corrida: components["schemas"]["Volume"];
             pedal: components["schemas"]["Volume"];
         };
+        /**
+         * Serie
+         * @description Curvas do treino, com um valor a cada passo_s segundos, sem contar as pausas.
+         */
+        Serie: {
+            /** Passo S */
+            passo_s: number;
+            /** Fc */
+            fc: (number | null)[];
+            /** Altitude M */
+            altitude_m: (number | null)[];
+            /** Cadencia */
+            cadencia: (number | null)[];
+            /** Potencia */
+            potencia: (number | null)[];
+            /** Velocidade Kmh */
+            velocidade_kmh: (number | null)[];
+        };
         /** Situacao */
         Situacao: {
             /** Origem */
@@ -1304,6 +1381,29 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** Volta */
+        Volta: {
+            /** Numero */
+            numero: number;
+            /** Km */
+            km: number;
+            /** Segundos */
+            segundos: number;
+            /** Ritmo S Km */
+            ritmo_s_km: number | null;
+            /** Velocidade Kmh */
+            velocidade_kmh: number | null;
+            /** Fc Media */
+            fc_media: number | null;
+            /** Fc Maxima */
+            fc_maxima: number | null;
+            /** Cadencia Media */
+            cadencia_media: number | null;
+            /** Potencia Media */
+            potencia_media: number | null;
+            /** Subida M */
+            subida_m: number | null;
         };
         /** Volume */
         Volume: {
@@ -1555,7 +1655,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DetalheComPercurso"];
+                    "application/json": components["schemas"]["DetalheCompleto"];
                 };
             };
             /** @description Validation Error */
