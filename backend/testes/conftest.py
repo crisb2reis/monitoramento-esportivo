@@ -37,7 +37,9 @@ from app.main import app  # noqa: E402
 from app.modelos import Usuario  # noqa: E402
 
 SENHA = "senha-de-teste-123"
-SENHA_DO_BANCO = "painel-local"
+# A mesma regra do docker-compose.yml. O usuário da API vale para o servidor inteiro: com outra senha,
+# os testes tirariam o acesso de um painel que use o mesmo servidor.
+SENHA_DO_BANCO = config.postgres_password_api.get_secret_value() or motor.url.password
 SENHA_CIFRADA = cifra.hash(SENHA)
 
 assert motor.url.database and motor.url.database.endswith("_teste"), "Use um banco terminado em _teste"

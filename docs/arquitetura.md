@@ -58,7 +58,7 @@ A API e a sincronização entram no banco como `painel_api`, que não é adminis
 
 - **Sem conta identificada**, o banco recusa qualquer consulta aos dados das pessoas, inclusive em SQL escrito à mão. Chame `identificar` antes de tudo.
 - **Quem trabalha sem conta identificada:** a criação da conta, a entrada, a conferência da sessão, as migrações, o backup, a lista de contas a sincronizar e os comandos de terminal `redefinir_senha`, `ficticios.carregar` e os do Garmin, até escolherem a conta.
-- **Quem entra como administrador (`painel`):** só o serviço `migracao`, que cria as tabelas e define a senha do `painel_api` (`backend/app/acesso.py`), e o backup, que precisa ler e recriar tudo. As migrações `0013` e `0014` criam o papel e o usuário, então quem as roda precisa poder criar papéis.
+- **Quem entra como administrador (`painel`):** só o serviço `migracao`, que cria as tabelas e define a senha do `painel_api` (`backend/app/acesso.py`), e o backup, que precisa ler e recriar tudo. As migrações `0013` e `0014` criam o papel e o usuário, então quem as roda, e também o `app.acesso`, precisa ser superusuário. O PostgreSQL precisa ser o 16 ou mais novo.
 - **Fora do Docker:** a `DATABASE_URL` padrão usa o administrador para tudo. A separação das contas continua valendo depois de identificar a conta, mas a proteção de antes disso só existe com o `painel_api`. Os testes usam os dois, como no Docker.
 - **Tabela nova com dados da pessoa:** herde de `PorConta` e, na migração, ligue a RLS e dê acesso ao papel, como na `0013`. Um teste falha se faltar algo.
 - **Sincronização:** uma conta por vez, cada uma com a própria trava. O problema de uma não para as outras.

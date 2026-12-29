@@ -36,7 +36,7 @@ def upgrade() -> None:
         EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
         END $$
     """)
-    op.execute(f"GRANT {PAPEL} TO {USUARIO_DA_API}")
+    op.execute(f"GRANT {PAPEL} TO {USUARIO_DA_API} WITH INHERIT FALSE, SET TRUE")
     op.execute(f"GRANT USAGE ON SCHEMA public TO {USUARIO_DA_API}")
     op.execute(f"GRANT USAGE ON SEQUENCE {CONTADORES} TO {USUARIO_DA_API}")
     for tabela, acoes in NA_ENTRADA.items():
