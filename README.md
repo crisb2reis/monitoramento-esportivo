@@ -1,1 +1,83 @@
 # Monitoramento esportivo
+
+Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal registrados em um relógio Garmin.
+
+**Stack:** FastAPI no backend, Next.js no frontend e PostgreSQL no banco.
+
+## Sequência das tarefas
+
+Siga as tarefas na ordem numerada. Cada uma só aparece depois daquelas de que depende. Os detalhes e os critérios de aceite estão em cada [issue](https://github.com/crisb2reis/monitoramento-esportivo/issues), e o andamento é acompanhado por lá.
+
+```mermaid
+flowchart LR
+  A[Fase 1: Base] --> B[Fase 2: Dados do Garmin] --> C[Fase 3: Cálculos e estrutura] --> D[Fase 4: Telas] --> E[Fase 5: Verificação final]
+```
+
+### Fase 1. Base do projeto
+
+O projeto sobe com um comando, com banco, entrada protegida e testes automáticos. A [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17) começa aqui e só fecha quando todas as rotas estiverem prontas.
+
+| Ordem | Tarefa | Depende de |
+| --- | --- | --- |
+| 1 | [#1 RNF01: Arquitetura com FastAPI, Next.js e PostgreSQL](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) | nenhuma |
+| 2 | [#23 RNF08: Testes automatizados e integração contínua](https://github.com/crisb2reis/monitoramento-esportivo/issues/23) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
+| 3 | [#24 RNF09: Idioma, unidades, datas e fuso horário](https://github.com/crisb2reis/monitoramento-esportivo/issues/24) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
+| 4 | [#5 RF04: Armazenamento dos dados no PostgreSQL](https://github.com/crisb2reis/monitoramento-esportivo/issues/5) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
+| 5 | [#2 RF01: Acesso ao painel por um único usuário](https://github.com/crisb2reis/monitoramento-esportivo/issues/2) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
+| 6 | [#17 RNF02: Segurança da chave, da sessão e da API](https://github.com/crisb2reis/monitoramento-esportivo/issues/17) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
+
+### Fase 2. Dados do Garmin
+
+Os dados chegam ao banco e se atualizam sozinhos. Na [#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4), valide primeiro quais campos a API entrega, principalmente o VO2 máx., porque a tela Evolução depende disso.
+
+| Ordem | Tarefa | Depende de |
+| --- | --- | --- |
+| 7 | [#3 RF02: Cadastro da chave do Garmin e aviso de vencimento](https://github.com/crisb2reis/monitoramento-esportivo/issues/3) | [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2) |
+| 8 | [#4 RF03: Integração com a API Garmin Personal](https://github.com/crisb2reis/monitoramento-esportivo/issues/4) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1), [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3) |
+| 9 | [#6 RF05: Sincronização dos dados do Garmin](https://github.com/crisb2reis/monitoramento-esportivo/issues/6) | [#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4), [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5) |
+| 10 | [#22 RNF07: Confiabilidade, registros e backup](https://github.com/crisb2reis/monitoramento-esportivo/issues/22) | [#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6) |
+
+### Fase 3. Cálculos e estrutura das telas
+
+Os indicadores e a navegação ficam prontos para todas as telas. As duas podem ser feitas em paralelo, e a [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) pode começar logo depois da [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2).
+
+| Ordem | Tarefa | Depende de |
+| --- | --- | --- |
+| 11 | [#7 RF06: Cálculo dos indicadores de treino](https://github.com/crisb2reis/monitoramento-esportivo/issues/7) | [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5), [#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6) |
+| 12 | [#8 RF07: Navegação, cabeçalho e estados comuns das telas](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1), [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2) |
+
+### Fase 4. Telas
+
+Entregue uma tela por vez. Hoje e Atividades vêm primeiro porque permitem conferir os dados importados. Recordes vem antes de Metas porque as duas usam a busca do melhor 10 km.
+
+| Ordem | Tarefa | Depende de |
+| --- | --- | --- |
+| 13 | [#9 RF08: Tela Hoje: sono e recuperação](https://github.com/crisb2reis/monitoramento-esportivo/issues/9) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 14 | [#12 RF11: Tela Atividades: lista e detalhe](https://github.com/crisb2reis/monitoramento-esportivo/issues/12) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 15 | [#10 RF09: Tela Treino: volume, zonas e carga](https://github.com/crisb2reis/monitoramento-esportivo/issues/10) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 16 | [#13 RF12: Tela Calendário: carga e treinos do mês](https://github.com/crisb2reis/monitoramento-esportivo/issues/13) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 17 | [#11 RF10: Tela Evolução: VO2 máx., ritmo e potência](https://github.com/crisb2reis/monitoramento-esportivo/issues/11) | [#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4), [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 18 | [#15 RF14: Tela Comparar: dois treinos lado a lado](https://github.com/crisb2reis/monitoramento-esportivo/issues/15) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 19 | [#16 RF15: Tela Recordes: melhores marcas e curva de potência](https://github.com/crisb2reis/monitoramento-esportivo/issues/16) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 20 | [#14 RF13: Tela Metas: prova e objetivos do ano](https://github.com/crisb2reis/monitoramento-esportivo/issues/14) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+
+### Fase 5. Verificação final
+
+Medições e testes com as oito telas prontas. Siga esses requisitos desde a primeira tela: esta fase serve para conferir e fechar as issues.
+
+| Ordem | Tarefa | Depende de |
+| --- | --- | --- |
+| 21 | [#19 RNF04: Desempenho das telas e da API](https://github.com/crisb2reis/monitoramento-esportivo/issues/19) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
+| 22 | [#20 RNF05: Acessibilidade das telas e dos gráficos](https://github.com/crisb2reis/monitoramento-esportivo/issues/20) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 23 | [#21 RNF06: Uso no celular e em diferentes navegadores](https://github.com/crisb2reis/monitoramento-esportivo/issues/21) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 24 | [#18 RNF03: Privacidade e regras de uso dos dados do Garmin](https://github.com/crisb2reis/monitoramento-esportivo/issues/18) | [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3), [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5) |
+
+## Como trabalhar em cada tarefa
+
+1. Confira se as tarefas das quais ela depende estão fechadas.
+2. Crie uma branch e abra um pull request com `Closes #número` na descrição.
+3. Feche a issue somente com todos os critérios de aceite atendidos.
+
+Enquanto a integração com o Garmin não estiver pronta, é possível adiantar as telas com dados fictícios. Nesse caso, a issue só fecha depois da conferência com dados reais.
+
+> **Atenção:** este repositório é público. Nunca envie a chave do Garmin, dados de saúde ou exportações pessoais, nem em testes, imagens ou issues.
