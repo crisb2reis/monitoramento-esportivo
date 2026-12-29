@@ -31,7 +31,7 @@ const autorizacao = async (): Promise<Record<string, string>> => {
 };
 
 /** Envia uma ação de conta. Quem chama decide o que fazer com cada resposta. */
-export async function enviar(metodo: 'POST' | 'DELETE', rota: string, corpo?: object, limiteMs = TEMPO_LIMITE_MS): Promise<Response> {
+export async function enviar(metodo: 'POST' | 'PUT' | 'DELETE', rota: string, corpo?: object, limiteMs = TEMPO_LIMITE_MS): Promise<Response> {
   return fetch(new URL(rota, BACKEND), {
     method: metodo,
     headers: { ...(await autorizacao()), 'Content-Type': 'application/json' },

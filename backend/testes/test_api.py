@@ -3,7 +3,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app.ficticios.carregar import carregar
 from app.main import app
@@ -97,6 +97,51 @@ def test_comparar(api, com_dados):
 )
 def test_pedidos_invalidos(api, com_dados, rota, codigo):
     assert api.get(rota).status_code == codigo
+
+
+def test_tipo_de_treino_corrigido_e_desfeito(api, com_dados):
+    lista = api.get("/api/atividades", params={"modalidade": "corrida", "limite": 200}).json()["itens"]
+    por_nome = {a["nome"]: api.get(f"/api/atividades/{a['id']}").json() for a in reversed(lista)}
+    assert {n: a["tipo"] for n, a in por_nome.items()} == {
+        "Longão": "longao",
+        "Rodagem leve": "rodagem_leve",
+        "Intervalado 6 × 800 m": "intervalado",
+    }
+    rota = f"/api/atividades/{por_nome['Longão']['id']}"
+    r = api.put(f"{rota}/tipo", json={"tipo": "intervalado"}).json()
+    assert (r["tipo"], r["tipo_corrigido"]) == ("intervalado", True)
+    # Importar de novo não desfaz a correção.
+    carregar(com_dados)
+    com_dados.expire_all()
+    assert api.get(rota).json()["tipo"] == "intervalado"
+    assert api.put(f"{rota}/tipo", json={"tipo": "pedal_longo"}).status_code == 422
+    assert api.put(f"{rota}/tipo", json={"tipo": "outro"}).status_code == 422
+    r = api.put(f"{rota}/tipo", json={"tipo": None}).json()
+    assert (r["tipo"], r["tipo_corrigido"]) == ("longao", False)
+    assert api.put("/api/atividades/999999/tipo", json={"tipo": None}).status_code == 404
+
+
+def test_historico_curto_e_sinalizado(api, com_dados):
+    comeco = date(2026, 12, 15)
+    com_dados.execute(delete(Atividade).where(Atividade.data_local < comeco))
+    for tabela in (Noite, Hrv, ResumoDiario):
+        com_dados.execute(delete(tabela).where(tabela.data < comeco))
+    r = api.get("/api/treino").json()
+    assert r["media_anterior_min"] is None and r["diferenca_carga_pct"] is None
+    assert r["carga"][-1]["curta"] is not None and r["carga"][-1]["longa"] is None
+
+
+def test_o_mesmo_indicador_tem_o_mesmo_valor_em_todas_as_telas(api, com_dados):
+    hoje = api.get("/api/hoje").json()["ultimo_treino"]
+    lista = api.get("/api/atividades").json()["itens"][0]
+    dias = {d["data"]: d for d in api.get("/api/calendario").json()["dias"]}
+    detalhe = api.get(f"/api/atividades/{hoje['id']}").json()
+    assert hoje == lista == next(t for t in dias[hoje["data"]]["treinos"] if t["id"] == hoje["id"])
+    assert hoje.items() <= detalhe.items()
+    # A carga dos 7 dias da tela Treino é a mesma soma do calendário.
+    treino = api.get("/api/treino").json()
+    semana = [d["carga"] for d in dias.values() if "2026-12-22" <= d["data"] <= "2026-12-28"]
+    assert treino["carga"][-1]["curta"] == pytest.approx(sum(semana) / 7)
 
 
 def test_banco_vazio(api):

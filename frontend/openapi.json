@@ -343,6 +343,62 @@
         }
       }
     },
+    "/api/atividades/{id}/tipo": {
+      "put": {
+        "summary": "Corrigir Tipo",
+        "operationId": "corrigir_tipo_api_atividades__id__tipo_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolhaDeTipo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detalhe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/calendario": {
       "get": {
         "summary": "Calendario",
@@ -737,11 +793,25 @@
             "title": "Data"
           },
           "curta": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Curta"
           },
           "longa": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Longa"
           }
         },
@@ -884,6 +954,28 @@
             ],
             "title": "Potencia"
           },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "longao",
+                  "rodagem_leve",
+                  "intervalado",
+                  "pedal_longo",
+                  "pedal_resistencia"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "tipo_corrigido": {
+            "type": "boolean",
+            "title": "Tipo Corrigido"
+          },
           "batimentos_por_km": {
             "anyOf": [
               {
@@ -941,6 +1033,8 @@
           "fc_media",
           "carga",
           "potencia",
+          "tipo",
+          "tipo_corrigido",
           "batimentos_por_km",
           "zonas_min",
           "trecho_km",
@@ -1080,6 +1174,34 @@
           "senha"
         ],
         "title": "Entrada"
+      },
+      "EscolhaDeTipo": {
+        "properties": {
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "longao",
+                  "rodagem_leve",
+                  "intervalado",
+                  "pedal_longo",
+                  "pedal_resistencia"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo"
+        ],
+        "title": "EscolhaDeTipo",
+        "description": "Sem tipo, volta a valer a regra do painel."
       },
       "Evolucao": {
         "properties": {
@@ -1834,7 +1956,14 @@
             "title": "Total Ultima Min"
           },
           "media_anterior_min": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Media Anterior Min"
           },
           "zonas_min": {

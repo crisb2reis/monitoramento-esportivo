@@ -6,7 +6,7 @@ import { ZONAS } from '../../ui/zonas.ts';
 import { api } from '../../lib/api.ts';
 import { parametro, type Busca } from '../../lib/endereco.ts';
 import { escala } from '../../lib/escala.ts';
-import { decimal, diaMes, duracao, horas, inteiro, km } from '../../lib/formato.ts';
+import { decimal, diaMes, duracao, horas, inteiro, km, ou } from '../../lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Treino' };
 
@@ -15,7 +15,8 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
   const t = await api.treino();
   const ultima = t.semanas.at(-1)!;
   const agora = t.carga.at(-1)!;
-  const diferenca = t.total_ultima_min - t.media_anterior_min;
+  const media = t.media_anterior_min;
+  const diferenca = media === null ? null : t.total_ultima_min - media;
   const totalZonas = t.zonas_min.reduce((a, b) => a + b, 0);
   const maiorZona = Math.max(...t.zonas_min, 1);
   const dc = t.diferenca_carga_pct;
@@ -23,10 +24,10 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
   return (
     <Moldura
       titulo={
-        `${duracao(t.total_ultima_min)} de treino, ` +
-        (diferenca === 0 ? 'igual à sua média' : `${duracao(Math.abs(diferenca))} ${diferenca > 0 ? 'acima' : 'abaixo'} da sua média`)
+        `${duracao(t.total_ultima_min)} de treino` +
+        (diferenca === null ? ' na última semana' : diferenca === 0 ? ', igual à sua média' : `, ${duracao(Math.abs(diferenca))} ${diferenca > 0 ? 'acima' : 'abaixo'} da sua média`)
       }
-      sub={`Semana de ${diaMes(ultima.inicio)} a ${diaMes(ultima.fim)}, comparada às quatro anteriores.`}
+      sub={`Semana de ${diaMes(ultima.inicio)} a ${diaMes(ultima.fim)}, ${media === null ? 'ainda sem quatro semanas anteriores para comparar' : 'comparada às quatro anteriores'}.`}
       faixa={
         <>
           <div className="linha" style={{ margin: '26px 0 22px' }}>
@@ -53,7 +54,7 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
             <Numero rotulo="Corrida" valor={decimal(ultima.corrida.km)} unidade="km" obs={duracao(ultima.corrida.minutos)} />
             <Numero rotulo="Pedal" valor={decimal(ultima.pedal.km)} unidade="km" obs={duracao(ultima.pedal.minutos)} />
             <Numero rotulo="Atividades" valor={inteiro(ultima.quantidade)} obs="na última semana completa" />
-            <Numero rotulo="Média anterior" valor={duracao(t.media_anterior_min).replace(' min', '')} unidade="min" obs="nas 4 semanas antes desta" />
+            <Numero rotulo="Média anterior" valor={ou(media, (m) => duracao(m).replace(' min', ''))} unidade={media === null ? undefined : 'min'} obs={media === null ? 'precisa de 4 semanas antes desta' : 'nas 4 semanas antes desta'} />
           </div>
         </>
       }
@@ -75,12 +76,14 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
         <Secao
           titulo="Carga de treino"
           nota={
-            dc === null
+            agora.longa === null
+              ? 'Média diária. A comparação aparece quando houver 42 dias de histórico'
+              : dc === null
               ? 'Média diária. Sem carga registrada nos últimos 42 dias'
               : `Média diária. A de 7 dias está ${dc === 0 ? 'igual à' : `${Math.abs(dc)}% ${dc > 0 ? 'acima' : 'abaixo'} da`} de 42 dias`
           }
         >
-          <Legenda traco itens={[['#6a4ce2', `7 dias: ${inteiro(agora.curta)}`], ['#7b8794', `42 dias: ${inteiro(agora.longa)}`]]} />
+          <Legenda traco itens={[['#6a4ce2', `7 dias: ${ou(agora.curta, inteiro)}`], ['#7b8794', `42 dias: ${ou(agora.longa, inteiro)}`]]} />
           <Linhas
             descricao="Carga média diária de 7 e de 42 dias"
             eixo={escala([0, ...t.carga.flatMap((c) => [c.curta, c.longa])], 25)}
@@ -90,7 +93,7 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
               { valores: t.carga.map((c) => c.longa), cor: '#7b8794' },
               { valores: t.carga.map((c) => c.curta), cor: '#6a4ce2' },
             ]}
-            dicas={t.carga.map((c) => `${diaMes(c.data)}\n7 dias: ${inteiro(c.curta)}\n42 dias: ${inteiro(c.longa)}`)}
+            dicas={t.carga.map((c) => `${diaMes(c.data)}\n7 dias: ${ou(c.curta, inteiro)}\n42 dias: ${ou(c.longa, inteiro)}`)}
           />
         </Secao>
       </div>

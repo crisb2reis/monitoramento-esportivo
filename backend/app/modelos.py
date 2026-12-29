@@ -39,6 +39,12 @@ class Atividade(Importado, Base):
         CheckConstraint("modalidade IN ('corrida', 'pedal')", name="ck_atividades_modalidade"),
         CheckConstraint("cardinality(zonas_s) = 5", name="ck_atividades_cinco_zonas"),
         CheckConstraint(
+            "(modalidade = 'corrida' AND tipo_manual IN ('longao', 'rodagem_leve', 'intervalado'))"
+            " OR (modalidade = 'pedal' AND tipo_manual IN ('pedal_longo', 'pedal_resistencia'))"
+            " OR tipo_manual IS NULL",
+            name="ck_atividades_tipo_manual",
+        ),
+        CheckConstraint(
             "(inicio IS NULL) = (desvio_utc_min IS NULL)", name="ck_atividades_inicio_com_desvio"
         ),
         dia_confere("inicio", "data_local", "ck_atividades_data_local"),
@@ -66,6 +72,8 @@ class Atividade(Importado, Base):
     # Corrida: segundos por km. Pedal: watts. Um valor a cada trecho_m metros.
     trecho_m: Mapped[int | None]
     trechos: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
+    # Tipo de treino escolhido pela pessoa. A sincronização nunca mexe aqui.
+    tipo_manual: Mapped[str | None]
     # Quando o arquivo do relógio foi lido. Vazio: ainda falta buscar.
     arquivo_lido_em: Mapped[Instante | None]
     # Quantas vezes a leitura falhou. As que falham vão para o fim da fila.

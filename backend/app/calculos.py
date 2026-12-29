@@ -1,13 +1,26 @@
 """Fórmulas do painel. Funções puras, usadas por todas as telas."""
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Iterable, Sequence
 from datetime import date, timedelta
+from statistics import median
 
 from .modelos import Atividade
 
 # Limites de carga do dia que separam os níveis 1, 2 e 3 do calendário.
 LIMITES_DE_CARGA = (60, 100)
+
+
+# Classificação do treino. docs/calculos.md explica a regra.
+TIPOS = {
+    "corrida": ("longao", "rodagem_leve", "intervalado"),
+    "pedal": ("pedal_longo", "pedal_resistencia"),
+}
+PARTE_INTENSA = 0.25
+SEMPRE_LONGO_S = {"corrida": 90 * 60, "pedal": 150 * 60}
+MAIS_LONGO_QUE_O_COSTUME = 1.3
+DIAS_DO_COSTUME = 42
+TREINOS_PARA_TER_COSTUME = 5
 
 
 def media(valores: Iterable[float | None]) -> float | None:
@@ -51,17 +64,59 @@ def minutos_por_zona(atividades: Iterable[Atividade]) -> list[float]:
     return totais
 
 
-def carga_diaria(atividades: Iterable[Atividade], hoje: date, n: int) -> list[dict]:
-    """Média diária de carga em 7 e 42 dias, para cada um dos últimos n dias. Dia sem treino conta zero."""
+def carga_diaria(atividades: Iterable[Atividade], hoje: date, n: int, inicio: date) -> list[dict]:
+    """Média diária de carga em 7 e 42 dias, para cada um dos últimos n dias. Dia sem treino conta zero.
+
+    A janela que começa antes de `inicio`, o primeiro dia com dados, fica vazia: ela pareceria mais leve.
+    """
     por_dia: dict[date, float] = defaultdict(float)
     for a in atividades:
         por_dia[a.data_local] += a.carga or 0
 
-    def janela(dia: date, tamanho: int) -> float:
+    def janela(dia: date, tamanho: int) -> float | None:
+        if dia - timedelta(days=tamanho - 1) < inicio:
+            return None
         return sum(por_dia.get(dia - timedelta(days=i), 0) for i in range(tamanho)) / tamanho
 
     dias = [hoje - timedelta(days=i) for i in range(n - 1, -1, -1)]
     return [{"data": d, "curta": janela(d, 7), "longa": janela(d, 42)} for d in dias]
+
+
+def tipos_de_treino(atividades: Iterable[Atividade]) -> dict[int, str | None]:
+    """O tipo de cada atividade, pelo id. A escolha da pessoa vale mais que a regra.
+
+    Precisa receber o histórico inteiro, porque "longo" depende do que era costume antes de cada treino.
+    """
+    tipos: dict[int, str | None] = {}
+    anteriores: dict[str, deque[tuple[date, int]]] = {m: deque() for m in TIPOS}
+    do_dia: dict[str, list[tuple[date, int]]] = {m: [] for m in TIPOS}
+    for a in sorted(atividades, key=lambda a: (a.data_local, a.id)):
+        antes, hoje = anteriores[a.modalidade], do_dia[a.modalidade]
+        # Treinos do mesmo dia não contam um para o outro.
+        if hoje and hoje[0][0] < a.data_local:
+            antes.extend(hoje)
+            hoje.clear()
+        while antes and (a.data_local - antes[0][0]).days > DIAS_DO_COSTUME:
+            antes.popleft()
+        tipos[a.id] = a.tipo_manual or _classificar(a, [duracao for _, duracao in antes])
+        hoje.append((a.data_local, a.duracao_s))
+    return tipos
+
+
+def _classificar(a: Atividade, duracoes_anteriores: list[int]) -> str | None:
+    zonas = a.zonas_s if a.zonas_s and sum(a.zonas_s) else None
+    if a.modalidade == "corrida" and zonas and sum(zonas[3:]) / sum(zonas) >= PARTE_INTENSA:
+        return "intervalado"
+    longo = a.duracao_s >= SEMPRE_LONGO_S[a.modalidade] or (
+        len(duracoes_anteriores) >= TREINOS_PARA_TER_COSTUME
+        and a.duracao_s >= MAIS_LONGO_QUE_O_COSTUME * median(duracoes_anteriores)
+    )
+    if a.modalidade == "pedal":
+        return "pedal_longo" if longo else "pedal_resistencia"
+    if longo:
+        return "longao"
+    # Sem frequência cardíaca não dá para saber se a corrida foi leve.
+    return "rodagem_leve" if zonas else None
 
 
 def nivel_de_carga(carga: float) -> int:

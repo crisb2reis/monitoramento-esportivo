@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 Modalidade = Literal["corrida", "pedal"]
+TipoDeTreino = Literal["longao", "rodagem_leve", "intervalado", "pedal_longo", "pedal_resistencia"]
 NomeFase = Literal["acordado", "rem", "leve", "profundo"]
 
 
@@ -29,10 +30,20 @@ class Resumo(BaseModel):
 
 
 class Detalhe(Resumo):
+    # Vazio quando faltam dados para classificar
+    tipo: TipoDeTreino | None
+    # Verdadeiro quando a pessoa escolheu o tipo
+    tipo_corrigido: bool
     batimentos_por_km: int | None
     zonas_min: list[float] | None
     trecho_km: float | None
     trechos: list[int]
+
+
+class EscolhaDeTipo(BaseModel):
+    """Sem tipo, volta a valer a regra do painel."""
+
+    tipo: TipoDeTreino | None
 
 
 class Fase(BaseModel):
@@ -92,14 +103,16 @@ class Semana(BaseModel):
 
 class CargaDoDia(BaseModel):
     data: date
-    curta: float
-    longa: float
+    # Vazias enquanto não há 7 ou 42 dias de histórico
+    curta: float | None
+    longa: float | None
 
 
 class Treino(BaseModel):
     semanas: list[Semana]
     total_ultima_min: int
-    media_anterior_min: int
+    # Vazia sem quatro semanas inteiras de histórico antes da última
+    media_anterior_min: int | None
     zonas_min: list[float]
     percentual_leve: int | None
     atividades_sem_fc: int

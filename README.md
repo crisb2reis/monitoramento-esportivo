@@ -52,7 +52,7 @@ npm run dev
 
 | Pasta | O que tem |
 | --- | --- |
-| `backend/app/calculos.py` | Fórmulas usadas por todas as telas |
+| `backend/app/calculos.py` | Fórmulas usadas por todas as telas, explicadas em [docs/calculos.md](docs/calculos.md) |
 | `backend/app/rotas.py` | API do painel |
 | `backend/app/conta.py` | Conta única, entrada e saída |
 | `backend/app/modelos.py` e `backend/migracoes/` | Tabelas e migrações do banco |

@@ -298,6 +298,44 @@ def test_atividade_corrigida_apagada_e_sem_distancia(conta, sessao):
     assert [p[0] for p in conta.pedidos if p[0].startswith(ARQUIVO)] == [f"{ARQUIVO}/1"]
 
 
+def test_tipo_corrigido_pela_pessoa_sobrevive_a_sincronizacao(conta, sessao):
+    rodar(sessao)
+    a = sessao.scalars(select(Atividade).where(Atividade.id_origem == "1")).one()
+    a.tipo_manual = "longao"
+    sessao.commit()
+    # Mesmo que a atividade tenha mudado no Garmin.
+    conta.treinos[0]["distance"] = 9000.0
+    rodar(sessao)
+    sessao.expire_all()
+    assert (a.distancia_m, a.tipo_manual) == (9000, "longao")
+
+
+def test_trocar_o_esporte_no_garmin_desfaz_o_tipo_corrigido(conta, sessao):
+    rodar(sessao)
+    a = sessao.scalars(select(Atividade).where(Atividade.id_origem == "1")).one()
+    a.tipo_manual = "longao"
+    sessao.commit()
+    conta.treinos[0]["activityType"] = {"typeKey": "cycling"}
+    assert rodar(sessao) == "sucesso"
+    sessao.expire_all()
+    assert (a.modalidade, a.tipo_manual) == ("pedal", None)
+
+
+def test_medias_esperam_as_atividades_antigas(api, conta, sessao):
+    rodar(sessao)
+    assert api.get("/api/treino").json()["media_anterior_min"] is not None
+    p = sessao.get(Progresso, "atividades")
+    p.de = DIA - timedelta(days=10)
+    sessao.commit()
+    r = api.get("/api/treino").json()
+    assert r["media_anterior_min"] is None and r["carga"][-1]["longa"] is None
+    assert r["carga"][-1]["curta"] is not None
+    # Nenhuma busca de atividades deu certo ainda.
+    sessao.delete(p)
+    sessao.commit()
+    assert api.get("/api/treino").json()["carga"][-1]["curta"] is None
+
+
 def test_lista_vazia_do_garmin_nao_apaga_as_atividades(conta, sessao):
     rodar(sessao)
     conta.treinos.clear()
