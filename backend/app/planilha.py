@@ -112,13 +112,15 @@ def atividades_chegaram(s: Session) -> Callable[[date], bool]:
     """Se a falta de atividade em um dia quer dizer que o treino não foi feito."""
     dados_ate = ultima_data(s)
     lidas = s.get(Progresso, "atividades")
+    # Sem nenhuma sincronização, os dados são os fictícios, que chegam todos juntos.
+    sincronizado = s.scalar(select(func.count()).select_from(Progresso)) > 0
 
     def chegaram(dia: date) -> bool:
         # Um dado mais novo mostra que o relógio já enviou aquele dia. O próprio dia ainda pode estar no meio.
         if dados_ate is None or dia >= dados_ate:
             return False
         # O sono pode chegar antes das atividades, então elas têm a própria conta.
-        return lidas is None or lidas.de <= dia < lidas.ate
+        return lidas.de <= dia < lidas.ate if lidas else not sincronizado
 
     return chegaram
 

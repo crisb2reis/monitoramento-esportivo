@@ -96,7 +96,7 @@ def test_le_o_excel_com_titulo_antes_abas_e_tipos_do_excel(api):
             dois | {"duracao_s": 7200, "observacoes": None},
         ],
         "recusadas": [],
-        "avisos": ["Colunas não usadas: Pace"],
+        "avisos": ["Abas não lidas, por falta de cabeçalho: Sheet", "Colunas não usadas: Pace"],
         "descansos": 1,
     }
     assert ver(api)["total"] == 0
@@ -278,11 +278,13 @@ def test_le_todas_as_abas_visiveis_com_treinos(api):
         aba.append([f"0{i + 1}/02/2027", nome])
     livro["Oculta"].sheet_state = "hidden"
     livro["Fev"].append(["31/02/2027", "x"])
+    livro["Fev"].append(["01/02/2027", "Jan"])
     saida = io.BytesIO()
     livro.save(saida)
     r = enviar(api, saida.getvalue()).json()
     assert [t["nome"] for t in r["treinos"]] == ["Jan", "Fev"]
-    assert r["avisos"][0] == "Abas lidas: Jan, Fev"
+    assert r["avisos"][:2] == ["Abas lidas: Jan, Fev", "Abas não lidas, por falta de cabeçalho: Resumo"]
+    assert r["avisos"][-1].endswith("uma vez só: 1")
     assert [(x["aba"], x["linha"]) for x in r["recusadas"]] == [("Fev", 3)]
 
 
@@ -298,7 +300,7 @@ def test_escolhe_a_melhor_coluna_e_entende_a_unidade_do_cabecalho(api):
 def test_sem_a_coluna_modalidade_outro_esporte_nao_vira_corrida(api):
     r = enviar(
         api,
-        "Data;Atividade;Distância\n05/01/2027;Pedal leve;40\n06/01/2027;Natação;2\n07/01/2027;Longão;16\n",
+        "Data;Atividade;Km;Obs\n05/01/2027;Pedal leve;40\n06/01/2027;Natação;2\n07/01/2027;Longão;9;Sem bike",
     ).json()
     assert [t["modalidade"] for t in r["treinos"]] == ["pedal", "corrida"]
     assert [x["linha"] for x in r["recusadas"]] == [3]
@@ -317,6 +319,24 @@ def test_linhas_vazias_nao_contam_e_quebras_na_celula_sao_aceitas(api):
 def test_virgula_decimal_sem_aspas_nao_troca_os_valores_de_coluna(api):
     r = enviar(api, "Data,Treino,Distância,Duração\n05/01/2027,Leve,10,5,50\n").json()
     assert r["treinos"] == [] and "mais colunas" in r["recusadas"][0]["motivo"]
+
+
+def test_uma_celula_em_uma_linha_absurda_nao_prende_a_leitura(api):
+    original = excel(["Data", "Treino"], ["05/01/2027", "x"])
+    saida = io.BytesIO()
+    with ZipFile(io.BytesIO(original)) as de, ZipFile(saida, "w") as para:
+        for nome in de.namelist():
+            conteudo = de.read(nome)
+            if nome.endswith("sheet1.xml"):
+                longe = b'<row r="1000000000000"><c r="A1000000000000"><v>1</v></c></row></sheetData>'
+                conteudo = conteudo.replace(b"</sheetData>", longe)
+            para.writestr(nome, conteudo)
+    assert len(enviar(api, saida.getvalue()).json()["treinos"]) == 1
+
+
+def test_observacoes_com_muitas_linhas_em_um_csv_com_virgulas(api):
+    linhas = "".join('05/01/2027,Leve,"a\nb\nc\nd"\n' for _ in range(700))
+    assert len(enviar(api, "Data,Treino,Obs\n" + linhas).json()["treinos"]) == 700
 
 
 # Importação
@@ -432,6 +452,11 @@ def test_o_sono_chegar_antes_das_atividades_nao_vira_treino_nao_feito(api, sessa
         return treinos(api)[0]["estado"]
 
     assert estado() == "sem_dados"
+    # A primeira sincronização trouxe o sono e ainda não chegou às atividades.
+    lidas.tipo = "sono"
+    sessao.flush()
+    assert estado() == "sem_dados"
+    lidas.tipo = "atividades"
     lidas.ate = HOJE
     sessao.flush()
     assert estado() == "nao_feito"

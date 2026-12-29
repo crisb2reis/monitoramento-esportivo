@@ -7,6 +7,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
+from itertools import islice
 from typing import NamedTuple
 from zipfile import BadZipFile, ZipFile
 
@@ -20,6 +21,9 @@ MAIOR_ABERTO = 8 * 1024 * 1024
 # Linhas com treino. As vazias, só com formatação, não contam.
 MAXIMO_DE_LINHAS = 2000
 MAXIMO_DE_COLUNAS = 50
+MAXIMO_DE_ABAS = 30
+# O máximo do Excel. Sem ele, uma célula em uma linha absurda prenderia a leitura.
+ULTIMA_LINHA = 1_048_576
 # O título e os dados do atleta costumam vir antes do cabeçalho.
 LINHAS_ATE_O_CABECALHO = 20
 
@@ -84,12 +88,13 @@ def simples(valor: object) -> str:
 
 def com_conteudo(linhas: Iterable[Iterable]) -> list[tuple[int, list]]:
     cheias = []
-    for numero, linha in enumerate(linhas, start=1):
+    for numero, linha in enumerate(islice(linhas, ULTIMA_LINHA), start=1):
         celulas = list(linha)
         if any(c is not None and str(c).strip() for c in celulas):
             cheias.append((numero, celulas))
         if len(cheias) > MAXIMO_DE_LINHAS + LINHAS_ATE_O_CABECALHO:
-            raise ArquivoRecusado(GRANDE_DEMAIS)
+            # Uma a mais já basta para recusar depois, se esta for a tabela escolhida.
+            break
     return cheias
 
 
@@ -115,10 +120,11 @@ def do_excel(conteudo: bytes) -> list[Aba]:
     try:
         # data_only: o último valor calculado pelo Excel, no lugar da fórmula.
         livro = load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True, keep_links=False)
+        visiveis = [aba for aba in livro.worksheets if aba.sheet_state == "visible"]
+        if len(visiveis) > MAXIMO_DE_ABAS:
+            raise ArquivoRecusado(f"A planilha passa de {MAXIMO_DE_ABAS} abas. Deixe só as que têm treinos")
         abas = []
-        for aba in livro.worksheets:
-            if aba.sheet_state != "visible":
-                continue
+        for aba in visiveis:
             # O tamanho anotado no arquivo pode estar errado.
             aba.reset_dimensions()
             linhas = aba.iter_rows(max_col=MAXIMO_DE_COLUNAS, values_only=True)
@@ -161,6 +167,8 @@ class Cabecalho(NamedTuple):
     colunas: dict[str, tuple[int, str]]
     sobras: list[str]
     largura: int
+    # Colunas que dizem que treino é: a do nome e as parecidas, como Tipo
+    do_nome: list[int]
 
 
 def nome_e_unidade(celula: object) -> tuple[str, str]:
@@ -184,7 +192,8 @@ def ler_cabecalho(linha: list) -> Cabecalho:
             colunas[campo] = (i, unidade)
     usadas = {i for i, _ in colunas.values()}
     sobras = [" ".join(str(linha[i]).split())[:40] for i, *_ in vistas if i not in usadas]
-    return Cabecalho(colunas, sobras, len(linha))
+    do_nome = [i for i, nome, _ in vistas if nome in COLUNAS["nome"]]
+    return Cabecalho(colunas, sobras, len(linha), do_nome)
 
 
 def achar_cabecalho(aba: Aba) -> tuple[int, Cabecalho] | None:
@@ -333,23 +342,34 @@ def ler(conteudo: bytes) -> Lido:
     if not achadas[0][0].nome:
         # No CSV, o separador certo é o que separa mais colunas.
         achadas = [max(achadas, key=lambda a: len(a[2].colunas))]
+        abas = [achadas[0][0]]
     avisos = []
     if len(achadas) > 1:
         avisos.append(f"Abas lidas: {', '.join(aba.nome for aba, *_ in achadas)}")
+    if fora := [a.nome for a in abas if a.linhas and all(a is not lida for lida, *_ in achadas)]:
+        avisos.append(f"Abas não lidas, por falta de cabeçalho: {', '.join(fora)}")
     if any("modalidade" not in c.colunas for *_, c in achadas):
         avisos.append("Sem a coluna Modalidade, só entra como pedal o treino que diz pedal, bike ou ciclismo")
     if sobras := list(dict.fromkeys(s for *_, c in achadas for s in c.sobras)):
         avisos.append(f"Colunas não usadas: {', '.join(sobras)}")
-    linhas, descansos = [], 0
+    linhas, descansos, repetidas = [], 0, 0
     for aba, inicio, cabecalho in achadas:
+        if len(aba.linhas) - inicio - 1 > MAXIMO_DE_LINHAS:
+            raise ArquivoRecusado(GRANDE_DEMAIS)
+        # Um resumo costuma repetir os treinos das outras abas.
+        antes = [x.campos for x in linhas if not x.erros]
         for numero, celulas in aba.linhas[inicio + 1 :]:
             lida = ler_linha(cabecalho, celulas, cortada=not aba.nome)
             if lida is None:
                 descansos += 1
+            elif lida and not lida[1] and lida[0] in antes:
+                repetidas += 1
             elif lida:
                 linhas.append(Linha(aba.nome if len(achadas) > 1 else "", numero, *lida))
     if len(linhas) > MAXIMO_DE_LINHAS:
         raise ArquivoRecusado(GRANDE_DEMAIS)
+    if repetidas:
+        avisos.append(f"Treinos iguais em mais de uma aba, que entram uma vez só: {repetidas}")
     return Lido(linhas, avisos, descansos)
 
 
@@ -378,14 +398,14 @@ def ler_linha(
     # Em um CSV com vírgulas, 10,5 sem aspas empurra o resto da linha para a coluna seguinte.
     if cortada and any(str(c).strip() for c in celulas[cabecalho.largura :]):
         erros.append(
-            "A linha tem mais colunas que o cabeçalho. Salve o CSV com ponto e vírgula ou como .xlsx"
+            "A linha tem mais colunas que o cabeçalho. Confira as vírgulas dos números ou salve como .xlsx"
         )
     leitores = {
         "data": lambda: ler_data(celula("data")),
         "modalidade": lambda: (
             ler_modalidade(celula("modalidade"))
             if "modalidade" in colunas
-            else deduzir_modalidade([simples(c) for c in celulas if isinstance(c, str)])
+            else deduzir_modalidade([simples(celulas[i]) for i in cabecalho.do_nome if i < len(celulas)])
         ),
         "distancia_m": lambda: ler_distancia(celula("distancia"), colunas.get("distancia", (0, ""))[1]),
         "duracao_s": lambda: ler_duracao(celula("duracao"), colunas.get("duracao", (0, ""))[1]),
