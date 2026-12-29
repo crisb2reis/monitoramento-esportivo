@@ -5,6 +5,127 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/conta": {
+      "get": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Situacao Da Conta",
+        "description": "Diz só se a configuração inicial já foi feita.",
+        "operationId": "situacao_da_conta_api_conta_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDaConta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Criar Conta",
+        "operationId": "criar_conta_api_conta_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaConta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acesso"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessoes": {
+      "post": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Entrar",
+        "operationId": "entrar_api_sessoes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Entrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acesso"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessoes/atual": {
+      "delete": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Sair",
+        "operationId": "sair_api_sessoes_atual_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/situacao": {
       "get": {
         "summary": "Situacao",
@@ -20,7 +141,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/hoje": {
@@ -38,7 +164,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/treino": {
@@ -56,7 +187,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/evolucao": {
@@ -74,13 +210,23 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/atividades": {
       "get": {
         "summary": "Atividades",
         "operationId": "atividades_api_atividades_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "modalidade",
@@ -154,6 +300,11 @@
       "get": {
         "summary": "Atividade",
         "operationId": "atividade_api_atividades__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
@@ -193,6 +344,11 @@
       "get": {
         "summary": "Calendario",
         "operationId": "calendario_api_calendario_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "mes",
@@ -240,6 +396,11 @@
       "get": {
         "summary": "Comparar",
         "operationId": "comparar_api_comparar_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "a",
@@ -327,6 +488,25 @@
   },
   "components": {
     "schemas": {
+      "Acesso": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expira Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "expira_em"
+        ],
+        "title": "Acesso"
+      },
       "Calendario": {
         "properties": {
           "mes": {
@@ -694,6 +874,28 @@
         ],
         "title": "DiaDoCalendario"
       },
+      "Entrada": {
+        "properties": {
+          "usuario": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Usuario"
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 1000,
+            "format": "password",
+            "title": "Senha",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "usuario",
+          "senha"
+        ],
+        "title": "Entrada"
+      },
       "Evolucao": {
         "properties": {
           "meses": {
@@ -1054,6 +1256,30 @@
         ],
         "title": "Noite"
       },
+      "NovaConta": {
+        "properties": {
+          "usuario": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Usuario"
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 10,
+            "format": "password",
+            "title": "Senha",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "usuario",
+          "senha"
+        ],
+        "title": "NovaConta"
+      },
       "Resumo": {
         "properties": {
           "id": {
@@ -1227,6 +1453,19 @@
         ],
         "title": "Situacao"
       },
+      "SituacaoDaConta": {
+        "properties": {
+          "configurada": {
+            "type": "boolean",
+            "title": "Configurada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "configurada"
+        ],
+        "title": "SituacaoDaConta"
+      },
       "Treino": {
         "properties": {
           "semanas": {
@@ -1355,6 +1594,12 @@
           "minutos"
         ],
         "title": "Volume"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

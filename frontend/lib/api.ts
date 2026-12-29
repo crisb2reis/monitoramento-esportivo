@@ -1,7 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import type { paths } from './contrato';
+import { lerToken } from './sessao.ts';
 
 const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:8000';
 const TEMPO_LIMITE_MS = 10_000;
@@ -16,14 +17,32 @@ async function consultar<R extends Rota>(rota: R, parametros: Parametros = {}, i
   for (const [nome, valor] of Object.entries(parametros)) {
     if (valor !== undefined) url.searchParams.set(nome, String(valor));
   }
-  const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+  const r = await fetch(url, { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+  if (r.status === 401) redirect('/entrar');
   // 404: não existe. 422: endereço com valor inválido. Os dois levam à página "não encontrado".
   if (r.status === 404 || r.status === 422) notFound();
   if (!r.ok) throw new Error(`O backend respondeu ${r.status} em ${rota}`);
   return r.json();
 }
 
+const autorizacao = async (): Promise<Record<string, string>> => {
+  const token = await lerToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+/** Envia uma ação de conta. Quem chama decide o que fazer com cada resposta. */
+export async function enviar(metodo: 'POST' | 'DELETE', rota: string, corpo?: object): Promise<Response> {
+  return fetch(new URL(rota, BACKEND), {
+    method: metodo,
+    headers: { ...(await autorizacao()), 'Content-Type': 'application/json' },
+    body: corpo && JSON.stringify(corpo),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
+  });
+}
+
 export const api = {
+  conta: () => consultar('/api/conta'),
   // cache() evita repetir a consulta dentro da mesma página.
   situacao: cache(() => consultar('/api/situacao')),
   hoje: () => consultar('/api/hoje'),

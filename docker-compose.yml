@@ -1,5 +1,5 @@
 # Sobe tudo com: docker compose up --build
-# As portas ficam só neste computador (127.0.0.1), porque o painel ainda não tem login.
+# As portas ficam só neste computador (127.0.0.1), porque ainda faltam as proteções da issue #17.
 name: monitoramento-esportivo
 
 services:
