@@ -60,7 +60,7 @@ npm run dev
 | `backend/app/ficticios/` | Dados fictícios |
 | `backend/app/chave.py` | Cadastro da chave do Garmin e aviso de vencimento |
 | `backend/app/garmin/` | Acesso ao Garmin, desligado sem chave |
-| `frontend/app/` | Uma pasta por tela |
+| `frontend/app/(telas)/` | Uma pasta por tela do menu |
 | `frontend/ui/` e `frontend/lib/` | Componentes, gráficos e formatação |
 
 Se mudar a API, rode `npm run tipos:gerar` no frontend para atualizar o contrato.

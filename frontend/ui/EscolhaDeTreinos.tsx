@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
+import { Carregando } from './Ir.tsx';
 import { endereco } from '../lib/endereco.ts';
 
 interface Props {
@@ -33,6 +34,7 @@ export function EscolhaDeTreinos({ a, b, cores, opcoes }: Props) {
     <div aria-busy={carregando} style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 24px', maxWidth: 720, margin: '26px 0 30px' }}>
       {campo('a', a)}
       {campo('b', b)}
+      {carregando && <Carregando />}
     </div>
   );
 }

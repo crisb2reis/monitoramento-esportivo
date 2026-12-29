@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
+import { unstable_rethrow } from 'next/navigation';
 import { endereco } from '../lib/endereco.ts';
-import { bpm, duracao, inteiro, km, kmh, ou, ritmoPorKm, watts } from '../lib/formato.ts';
+import { bpm, duracao, inteiro, km, kmh, ou, ritmoPorKm, SEM_DADO, watts } from '../lib/formato.ts';
 import type { Modalidade, Resumo } from '../lib/tipos.ts';
+import { Ir } from './Ir.tsx';
 
 export const COR: Record<Modalidade, string> = { corrida: 'var(--corrida)', pedal: 'var(--pedal)' };
 export const NOME: Record<Modalidade, string> = { corrida: 'Corrida', pedal: 'Pedal' };
@@ -13,7 +14,7 @@ export function Numero({ rotulo, valor, unidade, obs }: { rotulo: string; valor:
       <div className="rotulo">{rotulo}</div>
       <div className="valor">
         {valor}
-        {unidade && <small> {unidade}</small>}
+        {unidade && valor !== SEM_DADO && <small> {unidade}</small>}
       </div>
       <div className="obs">{obs}</div>
     </div>
@@ -33,14 +34,30 @@ export function Minis({ itens }: { itens: [string, ReactNode][] }) {
   );
 }
 
-export function Secao({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode }) {
+/** Monta o bloco. Um dado inesperado mostra o aviso só aqui, e o restante da tela continua. */
+function montar(conteudo: () => ReactNode): ReactNode {
+  try {
+    return conteudo();
+  } catch (erro) {
+    unstable_rethrow(erro);
+    console.error(erro);
+    return <FalhaNoBloco />;
+  }
+}
+
+/** Uma parte da tela fora de uma Secao, como o gráfico do topo. */
+export const Bloco = ({ children }: { children: () => ReactNode }) => montar(children);
+
+export const FalhaNoBloco = () => <p role="alert">Não deu para mostrar esta parte. Recarregue a página para tentar de novo.</p>;
+
+export function Secao({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode | (() => ReactNode) }) {
   return (
     <section className="secao">
       <div>
         <h2>{titulo}</h2>
         {nota && <p className="nota">{nota}</p>}
       </div>
-      {children}
+      {typeof children === 'function' ? montar(children) : children}
     </section>
   );
 }
@@ -54,9 +71,9 @@ export function FiltroModalidade({ valor, rota }: { valor: Filtro; rota: string 
   return (
     <nav className="filtro" aria-label="Modalidade">
       {opcoes.map(([f, nome]) => (
-        <Link key={f} className="botao" scroll={false} aria-current={f === valor ? 'true' : undefined} href={endereco(rota, { modalidade: f === 'tudo' ? undefined : f })}>
+        <Ir key={f} className="botao" scroll={false} aria-current={f === valor ? 'true' : undefined} href={endereco(rota, { modalidade: f === 'tudo' ? undefined : f })}>
           {nome}
-        </Link>
+        </Ir>
       ))}
     </nav>
   );

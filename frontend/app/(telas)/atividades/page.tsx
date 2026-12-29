@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { COR, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino } from '../../ui/Basicos.tsx';
-import { BarrasH } from '../../ui/Graficos.tsx';
-import { Moldura } from '../../ui/Moldura.tsx';
-import { TipoDoTreino } from '../../ui/TipoDoTreino.tsx';
-import { ZONAS } from '../../ui/zonas.ts';
-import { corrigirTipo } from '../../lib/acoes.ts';
-import { api } from '../../lib/api.ts';
-import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
-import { duracao, inteiro, km, ou, plural, ritmo, semanaDiaMes, trecho, watts } from '../../lib/formato.ts';
-import type { Detalhe } from '../../lib/tipos.ts';
+import { COR, FalhaNoBloco, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino } from '../../../ui/Basicos.tsx';
+import { BarrasH } from '../../../ui/Graficos.tsx';
+import { Moldura } from '../../../ui/Moldura.tsx';
+import { TipoDoTreino } from '../../../ui/TipoDoTreino.tsx';
+import { ZONAS } from '../../../ui/zonas.ts';
+import { corrigirTipo } from '../../../lib/acoes.ts';
+import { comDados } from '../../../ui/Tela.tsx';
+import { api } from '../../../lib/api.ts';
+import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
+import { tentar } from '../../../lib/tentar.ts';
+import { duracao, inteiro, km, ou, plural, ritmo, semanaDiaMes, trecho, watts } from '../../../lib/formato.ts';
+import type { Detalhe } from '../../../lib/tipos.ts';
+import { Ir } from '../../../ui/Ir.tsx';
 
 export const metadata: Metadata = { title: 'Atividades' };
 
@@ -74,7 +76,7 @@ function Painel({ a }: { a: Detalhe }) {
   );
 }
 
-export default async function Atividades({ searchParams }: { searchParams: Busca }) {
+export default comDados(async function Atividades({ searchParams }: { searchParams: Busca }) {
   const filtro = lerFiltro(await parametro(searchParams, 'modalidade'));
   const modalidade = filtro === 'tudo' ? undefined : filtro;
   const pedido = Number(await parametro(searchParams, 'limite'));
@@ -83,12 +85,13 @@ export default async function Atividades({ searchParams }: { searchParams: Busca
 
   const lista = await api.atividades({ modalidade, limite });
   const escolhido = Number.isInteger(id) && id > 0 ? id : lista.itens[0]?.id;
-  const atual = escolhido === undefined ? null : await api.atividade(escolhido);
+  // O detalhe que falha não derruba a lista.
+  const atual = escolhido === undefined ? null : await tentar(api.atividade(escolhido));
   const ir = (p: { id?: number; limite?: number }) =>
     endereco('/atividades', { modalidade, limite: limite === POR_VEZ ? undefined : limite, ...p });
 
   return (
-    <Moldura titulo="Atividades" sub={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas. Escolha um para ver os detalhes.`}>
+    <Moldura titulo={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas`} sub="Escolha um treino para ver os detalhes.">
       <div className="lado">
         <div className="secao">
           <FiltroModalidade valor={filtro} rota="/atividades" />
@@ -106,10 +109,10 @@ export default async function Atividades({ searchParams }: { searchParams: Busca
                 {lista.itens.map((a) => (
                   <tr key={a.id} className={a.id === escolhido ? 'escolhida' : undefined}>
                     <th scope="row">
-                      <Link className="abrir" scroll={false} prefetch={false} aria-current={a.id === escolhido ? 'true' : undefined} href={ir({ id: a.id })}>
+                      <Ir className="abrir" scroll={false} prefetch={false} aria-current={a.id === escolhido ? 'true' : undefined} href={ir({ id: a.id })}>
                         <i className="cor" style={{ background: COR[a.modalidade] }} />
                         {a.nome}
-                      </Link>
+                      </Ir>
                     </th>
                     <td>{semanaDiaMes(a.data)}</td>
                     <td>{ou(a.km, km)}</td>
@@ -122,12 +125,12 @@ export default async function Atividades({ searchParams }: { searchParams: Busca
           </div>
           {lista.total > limite && limite < MAXIMO && (
             <div>
-              <Link className="botao" scroll={false} prefetch={false} href={ir({ id: escolhido, limite: limite + POR_VEZ })}>Mostrar mais</Link>
+              <Ir className="botao" scroll={false} prefetch={false} href={ir({ id: escolhido, limite: limite + POR_VEZ })}>Mostrar mais</Ir>
             </div>
           )}
         </div>
-        {atual && <Painel a={atual} />}
+        {atual ? <Painel a={atual} /> : escolhido !== undefined && <section className="painel" aria-label="Detalhe da atividade"><FalhaNoBloco /></section>}
       </div>
     </Moldura>
   );
-}
+});

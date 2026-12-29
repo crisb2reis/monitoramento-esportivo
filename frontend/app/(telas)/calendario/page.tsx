@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { COR, Legenda, Minis, NOME } from '../../ui/Basicos.tsx';
-import { Moldura } from '../../ui/Moldura.tsx';
-import { api } from '../../lib/api.ts';
-import { diaDaSemana } from '../../lib/datas.ts';
-import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
-import { bpm, decimal, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos } from '../../lib/formato.ts';
+import { COR, Legenda, Minis, NOME } from '../../../ui/Basicos.tsx';
+import { Moldura } from '../../../ui/Moldura.tsx';
+import { comDados } from '../../../ui/Tela.tsx';
+import { api } from '../../../lib/api.ts';
+import { diaDaSemana } from '../../../lib/datas.ts';
+import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
+import { bpm, decimal, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos } from '../../../lib/formato.ts';
+import { Ir } from '../../../ui/Ir.tsx';
 
 export const metadata: Metadata = { title: 'Calendário' };
 
@@ -16,7 +17,7 @@ const NIVEIS = [
   { cor: '#5fa5ef', nome: 'carga alta' },
 ];
 
-export default async function Calendario({ searchParams }: { searchParams: Busca }) {
+export default comDados(async function Calendario({ searchParams }: { searchParams: Busca }) {
   const c = await api.calendario(await parametro(searchParams, 'mes'));
   const pedido = await parametro(searchParams, 'dia');
   const passados = c.dias.filter((d) => !d.futuro);
@@ -32,9 +33,9 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
         <div className="linha" style={{ marginTop: 26 }}>
           <nav className="filtro" aria-label="Mês">
             {c.meses.map((m) => (
-              <Link key={m} className="botao" scroll={false} aria-current={m === c.mes ? 'true' : undefined} href={endereco('/calendario', { mes: m })}>
+              <Ir key={m} className="botao" scroll={false} aria-current={m === c.mes ? 'true' : undefined} href={endereco('/calendario', { mes: m })}>
                 {nomeDoMes(m)}
-              </Link>
+              </Ir>
             ))}
           </nav>
           <div className="aviso">{plural(c.dias_sem_treino, 'dia')} sem treino no mês</div>
@@ -56,7 +57,7 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
               const nivel = NIVEIS[d.nivel];
               const treinos = d.treinos.length ? `${d.treinos.map((a) => a.nome).join(', ')}, ${nivel.nome}` : 'sem treino';
               return (
-                <Link
+                <Ir
                   key={d.data}
                   className="dia"
                   scroll={false}
@@ -75,7 +76,7 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
                       </span>
                     ))}
                   </span>
-                </Link>
+                </Ir>
               );
             })}
           </div>
@@ -90,7 +91,7 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
             <div className="item" key={a.id}>
               <i className="cor" style={{ background: COR[a.modalidade] }} />
               <div>
-                <Link style={{ fontWeight: 600, fontSize: 17 }} href={`/atividades?id=${a.id}`}>{a.nome}</Link>
+                <Ir style={{ fontWeight: 600, fontSize: 17 }} href={`/atividades?id=${a.id}`}>{a.nome}</Ir>
                 <div className="nota">
                   {NOME[a.modalidade]}: {ou(a.km, km)} em {duracao(a.minutos)}
                   {a.fc_media !== null && `, ${bpm(a.fc_media)}`}
@@ -109,4 +110,4 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
       </div>
     </Moldura>
   );
-}
+});

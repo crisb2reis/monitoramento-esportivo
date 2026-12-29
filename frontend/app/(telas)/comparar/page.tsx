@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
-import { Secao } from '../../ui/Basicos.tsx';
-import { EscolhaDeTreinos } from '../../ui/EscolhaDeTreinos.tsx';
-import { Linhas } from '../../ui/Graficos.tsx';
-import { Moldura } from '../../ui/Moldura.tsx';
-import { api } from '../../lib/api.ts';
-import { parametro, type Busca } from '../../lib/endereco.ts';
-import { escala } from '../../lib/escala.ts';
-import { bpm, comSinal, diaMes, duracao, inteiro, km, ou, ritmo, ritmoPorKm, segundosPorKm } from '../../lib/formato.ts';
-import type { Detalhe } from '../../lib/tipos.ts';
+import { Bloco, Secao } from '../../../ui/Basicos.tsx';
+import { EscolhaDeTreinos } from '../../../ui/EscolhaDeTreinos.tsx';
+import { Linhas } from '../../../ui/Graficos.tsx';
+import { Moldura } from '../../../ui/Moldura.tsx';
+import { comDados } from '../../../ui/Tela.tsx';
+import { api } from '../../../lib/api.ts';
+import { parametro, type Busca } from '../../../lib/endereco.ts';
+import { escala } from '../../../lib/escala.ts';
+import { bpm, comSinal, diaMes, duracao, inteiro, km, ou, ritmo, ritmoPorKm, segundosPorKm } from '../../../lib/formato.ts';
+import type { Detalhe } from '../../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Comparar' };
 
@@ -32,7 +33,7 @@ const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v
   { nome: 'Batimentos por km', valor: (t) => t.batimentos_por_km, formatar: inteiro },
 ];
 
-export default async function Comparar({ searchParams }: { searchParams: Busca }) {
+export default comDados(async function Comparar({ searchParams }: { searchParams: Busca }) {
   const { a, b, opcoes } = await api.comparar(await parametro(searchParams, 'a'), await parametro(searchParams, 'b'));
   if (!a || !b) {
     return (
@@ -55,16 +56,18 @@ export default async function Comparar({ searchParams }: { searchParams: Busca }
         <>
           <EscolhaDeTreinos a={a.id} b={b.id} cores={CORES} opcoes={opcoes.map((o) => ({ id: o.id, nome: `${diaMes(o.data)}: ${o.nome}, ${ou(o.km, km)}` }))} />
           {n > 0 && (
-            <Linhas
-              descricao="Ritmo por quilômetro dos dois treinos"
-              eixo={escala([...linha(a), ...linha(b)], 10)}
-              formatar={(v) => ritmo(-v)}
-              altura={270}
-              pontas={false}
-              rotulos={['km 1', 'Ritmo por quilômetro. Mais alto é mais rápido', `km ${n}`]}
-              series={[{ valores: linha(b), cor: CORES.b }, { valores: linha(a), cor: CORES.a }]}
-              dicas={Array.from({ length: n }, (_, i) => `km ${i + 1}\nA: ${noKm(a, i)}\nB: ${noKm(b, i)}`)}
-            />
+            <Bloco>
+              {() => <Linhas
+                descricao="Ritmo por quilômetro dos dois treinos"
+                eixo={escala([...linha(a), ...linha(b)], 10)}
+                formatar={(v) => ritmo(-v)}
+                altura={270}
+                pontas={false}
+                rotulos={['km 1', 'Ritmo por quilômetro. Mais alto é mais rápido', `km ${n}`]}
+                series={[{ valores: linha(b), cor: CORES.b }, { valores: linha(a), cor: CORES.a }]}
+                dicas={Array.from({ length: n }, (_, i) => `km ${i + 1}\nA: ${noKm(a, i)}\nB: ${noKm(b, i)}`)}
+              />}
+            </Bloco>
           )}
         </>
       }
@@ -98,4 +101,4 @@ export default async function Comparar({ searchParams }: { searchParams: Busca }
       </Secao>
     </Moldura>
   );
-}
+});

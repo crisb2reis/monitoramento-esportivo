@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { desconectarGarmin, salvarChave } from '../../lib/acoes.ts';
-import { api } from '../../lib/api.ts';
-import { diaMesAno, SEM_DADO } from '../../lib/formato.ts';
-import { Minis, Secao } from '../../ui/Basicos.tsx';
-import { NOME_DO_ESTADO } from '../../ui/estadoDoGarmin.ts';
-import { DesconectarGarmin, FormularioDaChave } from '../../ui/FormulariosDoGarmin.tsx';
-import { Moldura } from '../../ui/Moldura.tsx';
+import { desconectarGarmin, salvarChave } from '../../../lib/acoes.ts';
+import { api } from '../../../lib/api.ts';
+import { diaMesAno, SEM_DADO } from '../../../lib/formato.ts';
+import { Minis, Secao } from '../../../ui/Basicos.tsx';
+import { NOME_DO_ESTADO } from '../../../ui/estadoDoGarmin.ts';
+import { DesconectarGarmin, FormularioDaChave } from '../../../ui/FormulariosDoGarmin.tsx';
+import { Moldura } from '../../../ui/Moldura.tsx';
 
 export const metadata: Metadata = { title: 'Garmin' };
 
