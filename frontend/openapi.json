@@ -1098,6 +1098,307 @@
         }
       }
     },
+    "/api/planilha": {
+      "get": {
+        "tags": [
+          "planilha"
+        ],
+        "summary": "Planilha",
+        "description": "A semana que contém o dia pedido, ou a atual.",
+        "operationId": "planilha_api_planilha_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "semana",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Semana"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Planilha"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "planilha"
+        ],
+        "summary": "Excluir Tudo",
+        "description": "Só a planilha. As atividades ficam.",
+        "operationId": "excluir_tudo_api_planilha_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/planilha/treinos": {
+      "post": {
+        "tags": [
+          "planilha"
+        ],
+        "summary": "Criar",
+        "operationId": "criar_api_planilha_treinos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoTreino"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/planilha/treinos/{id}": {
+      "put": {
+        "tags": [
+          "planilha"
+        ],
+        "summary": "Editar",
+        "operationId": "editar_api_planilha_treinos__id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDoTreino"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "planilha"
+        ],
+        "summary": "Excluir",
+        "operationId": "excluir_api_planilha_treinos__id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/planilha/leitura": {
+      "post": {
+        "tags": [
+          "planilha"
+        ],
+        "summary": "Ler Arquivo",
+        "description": "Mostra o que seria importado. Não grava nada.",
+        "operationId": "ler_arquivo_api_planilha_leitura_post",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Conteudo",
+                "default": ""
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leitura"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/planilha/importar": {
+      "post": {
+        "tags": [
+          "planilha"
+        ],
+        "summary": "Importar",
+        "description": "Recebe os treinos já conferidos na prévia e confere de novo.",
+        "operationId": "importar_api_planilha_importar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Importacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Importados"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/sincronizacao": {
       "get": {
         "tags": [
@@ -1430,6 +1731,67 @@
           "tempo_desejado_s"
         ],
         "title": "DadosDaProva"
+      },
+      "DadosDoTreino": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "corrida",
+              "pedal"
+            ],
+            "title": "Modalidade"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "distancia_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distancia M"
+          },
+          "duracao_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracao S"
+          },
+          "observacoes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "modalidade",
+          "nome"
+        ],
+        "title": "DadosDoTreino"
       },
       "DadosExportados": {
         "properties": {
@@ -1905,6 +2267,28 @@
         ],
         "title": "DetalheCompleto"
       },
+      "DiaDaPlanilha": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "treinos": {
+            "items": {
+              "$ref": "#/components/schemas/TreinoNaPlanilha"
+            },
+            "type": "array",
+            "title": "Treinos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "treinos"
+        ],
+        "title": "DiaDaPlanilha"
+      },
       "DiaDeSaude": {
         "properties": {
           "data": {
@@ -2324,6 +2708,119 @@
           "ultimo_treino"
         ],
         "title": "Hoje"
+      },
+      "Importacao": {
+        "properties": {
+          "treinos": {
+            "items": {
+              "$ref": "#/components/schemas/DadosDoTreino"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Treinos"
+          },
+          "substituir": {
+            "type": "boolean",
+            "title": "Substituir",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "treinos"
+        ],
+        "title": "Importacao"
+      },
+      "Importados": {
+        "properties": {
+          "importados": {
+            "type": "integer",
+            "title": "Importados"
+          },
+          "repetidos": {
+            "type": "integer",
+            "title": "Repetidos"
+          },
+          "primeiro_dia": {
+            "type": "string",
+            "format": "date",
+            "title": "Primeiro Dia"
+          },
+          "ultimo_dia": {
+            "type": "string",
+            "format": "date",
+            "title": "Ultimo Dia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "importados",
+          "repetidos",
+          "primeiro_dia",
+          "ultimo_dia"
+        ],
+        "title": "Importados"
+      },
+      "Leitura": {
+        "properties": {
+          "treinos": {
+            "items": {
+              "$ref": "#/components/schemas/DadosDoTreino"
+            },
+            "type": "array",
+            "title": "Treinos"
+          },
+          "recusadas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaRecusada"
+            },
+            "type": "array",
+            "title": "Recusadas"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          },
+          "descansos": {
+            "type": "integer",
+            "title": "Descansos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "treinos",
+          "recusadas",
+          "avisos",
+          "descansos"
+        ],
+        "title": "Leitura"
+      },
+      "LinhaRecusada": {
+        "properties": {
+          "aba": {
+            "type": "string",
+            "title": "Aba"
+          },
+          "linha": {
+            "type": "integer",
+            "title": "Linha"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "aba",
+          "linha",
+          "motivo"
+        ],
+        "title": "LinhaRecusada"
       },
       "ListaDeAtividades": {
         "properties": {
@@ -3011,6 +3508,125 @@
         ],
         "title": "NovaConta"
       },
+      "NovoTreino": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "corrida",
+              "pedal"
+            ],
+            "title": "Modalidade"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "distancia_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distancia M"
+          },
+          "duracao_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracao S"
+          },
+          "observacoes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacoes"
+          },
+          "semanas": {
+            "type": "integer",
+            "title": "Semanas",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "modalidade",
+          "nome"
+        ],
+        "title": "NovoTreino"
+      },
+      "Planilha": {
+        "properties": {
+          "hoje": {
+            "type": "string",
+            "format": "date",
+            "title": "Hoje"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "primeiro_dia": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeiro Dia"
+          },
+          "ultimo_dia": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Dia"
+          },
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDaPlanilha"
+            },
+            "type": "array",
+            "title": "Dias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hoje",
+          "total",
+          "primeiro_dia",
+          "ultimo_dia",
+          "dias"
+        ],
+        "title": "Planilha"
+      },
       "PotenciaPorDuracao": {
         "properties": {
           "segundos": {
@@ -3115,6 +3731,36 @@
           "diferenca_s"
         ],
         "title": "ProvaCadastrada"
+      },
+      "Realizado": {
+        "properties": {
+          "atividade_id": {
+            "type": "integer",
+            "title": "Atividade Id"
+          },
+          "distancia_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distancia M"
+          },
+          "duracao_s": {
+            "type": "integer",
+            "title": "Duracao S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "atividade_id",
+          "distancia_m",
+          "duracao_s"
+        ],
+        "title": "Realizado"
       },
       "RecordeDeCorrida": {
         "properties": {
@@ -3681,6 +4327,94 @@
           "diferenca_carga_pct"
         ],
         "title": "Treino"
+      },
+      "TreinoNaPlanilha": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "corrida",
+              "pedal"
+            ],
+            "title": "Modalidade"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "distancia_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distancia M"
+          },
+          "duracao_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracao S"
+          },
+          "observacoes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacoes"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "planejado",
+              "feito",
+              "nao_feito",
+              "sem_dados"
+            ],
+            "title": "Estado"
+          },
+          "realizado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Realizado"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "modalidade",
+          "nome",
+          "id",
+          "estado",
+          "realizado"
+        ],
+        "title": "TreinoNaPlanilha"
       },
       "ValidationError": {
         "properties": {

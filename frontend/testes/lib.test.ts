@@ -4,6 +4,7 @@ import { diaDaSemana, diasEntre, somarDias } from '../lib/datas.ts';
 import { endereco, parametro } from '../lib/endereco.ts';
 import { ARQUIVO_MAXIMO, lerNumero, lerTempo, recusarArquivo } from '../lib/entrada.ts';
 import { escala, passoRedondo } from '../lib/escala.ts';
+import { modeloDaPlanilha } from '../lib/modelo.ts';
 import { cabecalhos, recusar } from '../lib/protecao.ts';
 import { bpm, comSinal, decimal, diaMes, diaMesAno, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
 
@@ -94,4 +95,11 @@ test('arquivo: vazio ou grande demais nem sai do navegador', () => {
   assert.match(recusarArquivo({ size: 0 }), /Escolha/);
   assert.equal(recusarArquivo({ size: ARQUIVO_MAXIMO }), '');
   assert.match(recusarArquivo({ size: ARQUIVO_MAXIMO + 1 }), /10 MB/);
+});
+
+test('o modelo da planilha começa na próxima semana e abre no Excel em português', () => {
+  const linhas = modeloDaPlanilha('2026-12-30').split('\r\n');
+  assert.equal(linhas[0], '\uFEFFData;Modalidade;Treino;Distância (km);Duração;Observações');
+  assert.equal(linhas[1], '05/01/2027;corrida;Rodagem leve;8;50 min;Ritmo de conversa');
+  for (const l of linhas.slice(0, -1)) assert.equal(l.split(';').length, 6, l);
 });

@@ -17,6 +17,7 @@ from app.banco import motor
 from app.garmin import fit
 from app.gravacao import TRAVA_DAS_ATIVIDADES
 from app.modelos import Atividade, Marca, Noite, Usuario, Volta
+from app.planilha import atividades_chegaram
 
 ROTA = "/api/atividades/arquivo"
 
@@ -306,3 +307,12 @@ def test_falha_ao_juntar_a_fc_da_cinta_nao_e_arquivo_corrompido(api, monkeypatch
     ler = Decoder.read
     monkeypatch.setattr(Decoder, "read", lambda *a, **k: (ler(*a, **k)[0], [ValueError("fc")]))
     assert api.post(ROTA, content=treino_fit()).status_code == 201
+
+
+def test_so_com_arquivos_a_planilha_nao_diz_que_um_treino_deixou_de_ser_feito(api, sessao):
+    assert atividades_chegaram(sessao)(date(2026, 12, 20)) is False
+    sessao.add(Noite(data=date(2026, 12, 28), origem="ficticio", duracao_s=27_000))
+    sessao.commit()
+    assert atividades_chegaram(sessao)(date(2026, 12, 20)) is True
+    api.post(ROTA, content=treino_fit())
+    assert atividades_chegaram(sessao)(date(2026, 12, 20)) is False

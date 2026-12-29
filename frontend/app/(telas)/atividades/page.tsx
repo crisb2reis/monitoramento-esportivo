@@ -10,7 +10,7 @@ import { EnviarTreino } from '../../../ui/EnviarTreino.tsx';
 import { Excluir } from '../../../ui/FormulariosDeMetas.tsx';
 import { TipoDoTreino } from '../../../ui/TipoDoTreino.tsx';
 import { ZONAS } from '../../../ui/zonas.ts';
-import { corrigirTipo, enviarTreino, excluirTreino } from '../../../lib/acoes.ts';
+import { corrigirTipo, enviarTreino, excluirAtividade } from '../../../lib/acoes.ts';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
@@ -99,7 +99,7 @@ function Painel({ a }: { a: DetalheCompleto }) {
       <Trechos a={a} />
       <Voltas a={a} />
       <Medidas a={a} />
-      {a.origem === 'arquivo' && <div><Excluir key={a.id} nome={a.nome} excluir={excluirTreino.bind(null, a.id)} /></div>}
+      {a.origem === 'arquivo' && <div><Excluir key={a.id} nome={a.nome} excluir={excluirAtividade.bind(null, a.id)} /></div>}
     </section>
   );
 }

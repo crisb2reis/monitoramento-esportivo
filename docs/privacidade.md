@@ -4,7 +4,7 @@ O painel é de uso pessoal e não comercial. Cada instalação tem uma conta, um
 
 ## O que é guardado
 
-Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas, percurso, medidas do relógio e curvas do treino, como a de frequência cardíaca, provas e metas.
+Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas, percurso, medidas do relógio e curvas do treino, como a de frequência cardíaca, planilha de treino, provas e metas. Do arquivo importado para a planilha ficam só os treinos, não o arquivo.
 
 Os treinos chegam pelo Garmin ou por um arquivo .FIT que você envia em **Atividades**. O arquivo é lido na memória e descartado: ficam só esses dados. Ele tem localização e saúde, então não o publique nem o coloque no repositório.
 
@@ -23,7 +23,7 @@ Se compartilhar o arquivo ou uma imagem das telas, mantenha a indicação "Fonte
 ## Apagar
 
 - **Um treino enviado por arquivo:** abra o treino em **Atividades** e clique em **Excluir**.
-- **Todos os dados importados:** em **Garmin**, desconecte e escolha apagar. Os treinos enviados por arquivo também saem. As provas e as metas ficam.
+- **Todos os dados importados:** em **Garmin**, desconecte e escolha apagar. Os treinos enviados por arquivo também saem. A planilha de treino, as provas e as metas ficam.
 - **Tudo:** em **Garmin**, "Apagar tudo e recomeçar" pede a sua senha e esvazia o banco, inclusive a conta. O painel volta à configuração inicial.
 
 O banco fica vazio na hora. **As cópias de backup não mudam:** os arquivos da pasta `copias` continuam lá, cifrados, até você apagar. Com o painel vazio, nenhuma cópia nova é feita, então as antigas também não saem sozinhas. Apague a pasta e o que tiver copiado para outros lugares.
