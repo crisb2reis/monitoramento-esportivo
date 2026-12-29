@@ -1,18 +1,21 @@
 import logging
 import subprocess
 import sys
+import traceback
+from datetime import date
 
 import pytest
 from conftest import SENHA
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import text
-from sqlalchemy.exc import DataError
+from sqlalchemy import insert, text
+from sqlalchemy.exc import DataError, IntegrityError
 
 from app import cofre, rotas
 from app.config import config
 from app.main import app
+from app.modelos import Hrv, Noite
 
 CHAVE_DO_GARMIN = "chave-pessoal-de-mentira"
 DADO_DE_SAUDE = 987654321
@@ -74,9 +77,28 @@ def test_logs_nao_trazem_chave_token_senha_nem_dados(
     assert (resposta.status_code, resposta.text) == (500, "Internal Server Error")
 
     tudo = caplog.text + "".join(capfd.readouterr())
-    assert "division by zero" in tudo
+    assert "DivisionByZero" in tudo
     for segredo in (token, SENHA, "senha-errada-789", CHAVE_DO_GARMIN, cofre_aberto, str(DADO_DE_SAUDE)):
         assert segredo not in tudo
+
+
+@pytest.mark.parametrize(
+    ("tabela", "valores", "onde"),
+    [
+        (Hrv, {"media_ms": DADO_DE_SAUDE, "origem": None}, "NotNullViolation (SQLSTATE 23502) hrv origem"),
+        (
+            Noite,
+            {"duracao_s": DADO_DE_SAUDE, "origem": "ficticio", "desvio_utc_min": 60},
+            "CheckViolation (SQLSTATE 23514) noites ck_noites_horario_com_desvio",
+        ),
+    ],
+)
+def test_linha_recusada_pelo_banco_nao_aparece_no_erro(sessao, tabela, valores, onde):
+    with pytest.raises(IntegrityError) as erro:
+        sessao.execute(insert(tabela).values(data=date(2030, 1, 1), **valores))
+    rastro = "".join(traceback.format_exception(erro.value))
+    assert onde in rastro
+    assert str(DADO_DE_SAUDE) not in rastro
 
 
 def test_outro_site_nao_pode_ler_a_api(api):
@@ -100,3 +122,13 @@ def test_outro_site_nao_pode_ler_a_api(api):
 )
 def test_valores_fora_do_esperado_sao_recusados(api, com_dados, rota):
     assert api.get(rota).status_code == 422
+
+
+@pytest.mark.parametrize("rota", ["/api/sessoes", "/api/conta"])
+@pytest.mark.parametrize("campo", ["usuario", "senha"])
+@pytest.mark.parametrize("invalido", ["\\u0000", "\\ud800"])
+def test_caracteres_invalidos_sao_recusados(visitante, rota, campo, invalido):
+    valores = {"usuario": "atleta", "senha": SENHA, campo: f"texto-comprido{invalido}"}
+    corpo = "{" + ", ".join(f'"{k}": "{v}"' for k, v in valores.items()) + "}"
+    r = visitante.post(rota, content=corpo, headers={"Content-Type": "application/json"})
+    assert r.status_code == 422

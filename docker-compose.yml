@@ -5,6 +5,8 @@ name: monitoramento-esportivo
 services:
   banco:
     image: postgres:17
+    # Sem terse, o log do banco repetiria os valores de uma linha recusada.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_USER: painel
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-painel-local}

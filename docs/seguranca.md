@@ -12,7 +12,7 @@
 | Registros | Não trazem senha, token, chave nem os valores gravados no banco |
 | Backend | Só o Next.js fala com ele. Nenhum outro site recebe permissão de leitura |
 
-O bloqueio da entrada vale para o painel todo, que tem um único usuário. Alguém de fora pode provocá-lo, mas quem já entrou continua usando. Para desfazer na hora, rode `docker compose exec backend python -m app.redefinir_senha`.
+O bloqueio da entrada vale para o painel todo, que tem um único usuário. Alguém de fora pode provocá-lo, mas quem já entrou continua usando. Para desfazer na hora, rode `docker compose exec backend python -m app.redefinir_senha`. O comando também troca a senha e encerra todas as sessões.
 
 ## Chave de cifragem
 
@@ -24,7 +24,8 @@ Copie a linha que aparecer para o `.env`. Guarde uma cópia em um lugar separado
 
 ## Publicar fora do seu computador
 
-- Use um proxy com HTTPS na frente do frontend. Ele precisa enviar `X-Forwarded-Proto` e manter o `Host` original, e deve substituir esses cabeçalhos quando vierem de fora.
+- Use um proxy com HTTPS na frente do frontend. Ele precisa enviar `X-Forwarded-Proto` e manter o `Host` original. Deve também substituir `X-Forwarded-Proto` e `X-Forwarded-Host` quando vierem de fora.
+- Confira se o proxy não troca o `Host` por `localhost`, como o nginx faz por padrão. Nesse caso, o painel não percebe que está fora do seu computador e aceita HTTP.
 - Por HTTP, o painel só abre em `localhost`. Em outro endereço, ele responde que precisa de HTTPS.
 - Não publique as portas do backend nem do banco.
 - Troque a `POSTGRES_PASSWORD` antes de criar o banco.

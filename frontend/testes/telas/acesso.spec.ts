@@ -38,6 +38,16 @@ test('fora deste computador, só abre por HTTPS', async () => {
   expect(seguro.cabecalhos['content-security-policy']).toContain("frame-ancestors 'none'");
 });
 
+test('os scripts da página levam o nonce, inclusive em um endereço que não existe', async ({ request }) => {
+  for (const rota of ['/entrar', '/nao-existe']) {
+    const r = await request.get(rota);
+    const nonce = r.headers()['content-security-policy'].match(/'nonce-([^']+)'/)![1];
+    const scripts = (await r.text()).match(/<script\b[^>]*>/g)!;
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const s of scripts) expect(s).toContain(`nonce="${nonce}"`);
+  }
+});
+
 test('ações pedidas por outro site são recusadas', async () => {
   for (const origem of [{ origin: 'https://outro.exemplo' }, { origin: 'null' }, {}] as Record<string, string>[]) {
     expect((await responder('/entrar', { host: 'localhost:3100', ...origem }, 'POST')).codigo).toBe(403);

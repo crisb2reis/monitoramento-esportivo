@@ -10,7 +10,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, SecretStr, StringConstraints
+from pydantic import AfterValidator, BaseModel, SecretStr, StringConstraints
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -53,14 +53,29 @@ def exigir_token(
     )
 
 
+def conferir_texto(valor: str | SecretStr) -> str | SecretStr:
+    """Recusa o que nem o banco nem o Argon2 aceitam: o caractere nulo e pedaços soltos de Unicode."""
+    texto = valor.get_secret_value() if isinstance(valor, SecretStr) else valor
+    if any(c == "\0" or "\ud800" <= c <= "\udfff" for c in texto):
+        raise ValueError("O texto tem um caractere inválido")
+    return valor
+
+
+TextoValido = AfterValidator(conferir_texto)
+
+
 class NovaConta(BaseModel):
-    usuario: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
-    senha: Annotated[SecretStr, StringConstraints(min_length=SENHA_MINIMA, max_length=SENHA_MAXIMA)]
+    usuario: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60), TextoValido
+    ]
+    senha: Annotated[
+        SecretStr, StringConstraints(min_length=SENHA_MINIMA, max_length=SENHA_MAXIMA), TextoValido
+    ]
 
 
 class Entrada(BaseModel):
-    usuario: Annotated[str, StringConstraints(max_length=200)]
-    senha: Annotated[SecretStr, StringConstraints(max_length=1000)]
+    usuario: Annotated[str, StringConstraints(max_length=200), TextoValido]
+    senha: Annotated[SecretStr, StringConstraints(max_length=1000), TextoValido]
 
 
 class SituacaoDaConta(BaseModel):

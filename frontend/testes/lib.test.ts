@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { diaDaSemana, diasEntre, somarDias } from '../lib/datas.ts';
 import { endereco, parametro } from '../lib/endereco.ts';
 import { escala } from '../lib/escala.ts';
-import { recusar } from '../lib/protecao.ts';
+import { cabecalhos, recusar } from '../lib/protecao.ts';
 import { bpm, comSinal, decimal, diaMes, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
 
 test('datas: viradas de mês e de ano', () => {
@@ -47,6 +47,11 @@ test('proteção: HTTPS fora do computador e ações só do próprio painel', ()
   assert.equal(recusar('POST', h({ ...fora, origin: 'https://painel.exemplo' })), null);
   assert.match(recusar('POST', h({ ...fora, origin: 'https://painel.exemplo.outro' }))!, /outro site/);
   assert.match(recusar('POST', h({ ...fora, origin: 'null' }))!, /outro site/);
+});
+
+test('proteção: só rodam os scripts do próprio painel', () => {
+  const regras = cabecalhos('abc', new Headers())['Content-Security-Policy'].split('; ');
+  assert.ok(regras.includes("script-src 'self' 'nonce-abc' 'strict-dynamic'"));
 });
 
 test('zero é um valor; null é falta de dado', () => {
