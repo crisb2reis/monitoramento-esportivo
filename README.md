@@ -4,6 +4,73 @@ Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal 
 
 **Stack:** FastAPI no backend, Next.js no frontend e PostgreSQL no banco.
 
+## Estado atual
+
+A primeira versão tem as telas Hoje, Treino, Evolução, Atividades, Calendário e Comparar. **Todas usam dados fictícios.** Metas, Recordes, a entrada com senha e a sincronização com o Garmin ainda não existem.
+
+## Como rodar
+
+Com o [Docker](https://docs.docker.com/get-started/get-docker/) instalado:
+
+```bash
+docker compose up --build
+```
+
+Abra http://localhost:3000. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8000/docs.
+
+O painel ainda não tem login, por isso só responde no seu próprio computador. Não publique esta versão na internet.
+
+## Como desenvolver
+
+É preciso ter o [uv](https://docs.astral.sh/uv/) e o [Node.js](https://nodejs.org) 22.18 ou mais novo.
+
+```bash
+docker compose up -d banco
+
+cd backend
+uv run alembic upgrade head
+uv run python -m app.ficticios.carregar
+uv run uvicorn app.main:app --reload
+
+# em outro terminal
+cd frontend
+npm install
+npm run dev
+```
+
+| Pasta | O que tem |
+| --- | --- |
+| `backend/app/calculos.py` | Fórmulas usadas por todas as telas |
+| `backend/app/rotas.py` | API do painel |
+| `backend/app/modelos.py` e `backend/migracoes/` | Tabelas e migrações do banco |
+| `backend/app/ficticios/` | Dados fictícios |
+| `backend/app/garmin/` | Acesso ao Garmin, desligado sem chave |
+| `frontend/app/` | Uma pasta por tela |
+| `frontend/ui/` e `frontend/lib/` | Componentes, gráficos e formatação |
+
+Se mudar a API, rode `npm run tipos:gerar` no frontend para atualizar o contrato.
+
+### Testes
+
+Os testes do backend usam um PostgreSQL real, em um banco separado que é recriado a cada execução.
+
+```bash
+docker compose exec banco createdb -U painel painel_teste   # só na primeira vez
+cd backend && uv run pytest && uv run ruff check .
+cd frontend && npm test && npm run tipos
+```
+
+## Garmin
+
+A integração fica desligada até você colocar a sua chave:
+
+1. Crie a chave na página [Personal API Key](https://connect.garmin.com/app/settings/personalApiToken) do Garmin Connect. Ela aparece uma única vez.
+2. Copie `.env.example` para `.env` e cole a chave em `GARMIN_PERSONAL_API_KEY`.
+3. Na pasta `backend`, rode `uv run python -m app.garmin.baixar --testar` para conferir a conexão.
+4. Rode `uv run python -m app.garmin.baixar` para guardar os últimos 28 dias em `backend/dados-garmin/`.
+
+Os dados baixados **ainda não aparecem nas telas**. Eles servem para descobrir quais campos o Garmin entrega ([#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4)). O `.env` e a pasta `dados-garmin` ficam fora do git.
+
 ## Sequência das tarefas
 
 Siga as tarefas na ordem numerada. Cada uma só aparece depois daquelas de que depende. Os detalhes e os critérios de aceite estão em cada [issue](https://github.com/crisb2reis/monitoramento-esportivo/issues), e o andamento é acompanhado por lá.

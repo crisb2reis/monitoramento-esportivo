@@ -1,0 +1,112 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { COR, Legenda, Minis, NOME } from '../../ui/Basicos.tsx';
+import { Moldura } from '../../ui/Moldura.tsx';
+import { api } from '../../lib/api.ts';
+import { diaDaSemana } from '../../lib/datas.ts';
+import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
+import { decimal, diaMes, duracao, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou } from '../../lib/formato.ts';
+
+export const metadata: Metadata = { title: 'Calendário' };
+
+const NIVEIS = [
+  { cor: '#f4f6f8', nome: 'sem carga' },
+  { cor: '#d6e8fc', nome: 'carga leve' },
+  { cor: '#9dc8f7', nome: 'carga média' },
+  { cor: '#5fa5ef', nome: 'carga alta' },
+];
+
+export default async function Calendario({ searchParams }: { searchParams: Busca }) {
+  const c = await api.calendario(await parametro(searchParams, 'mes'));
+  const pedido = await parametro(searchParams, 'dia');
+  const passados = c.dias.filter((d) => !d.futuro);
+  const sel = passados.find((d) => d.data === pedido) ?? passados.findLast((d) => d.treinos.length) ?? passados.at(-1) ?? c.dias[0];
+  const variosAnos = new Set(c.meses.map((m) => m.slice(0, 4))).size > 1;
+  const nomeDoMes = (m: string) => maiuscula(mesLongo(m)) + (variosAnos ? ` de ${m.slice(0, 4)}` : '');
+
+  return (
+    <Moldura
+      titulo={`${nomeDoMes(c.mes)}: ${c.total_treinos} ${c.total_treinos === 1 ? 'treino' : 'treinos'} e ${duracao(c.total_min)}`}
+      sub="Escolha um dia para ver o treino, o sono e o HRV daquela data."
+      faixa={
+        <div className="linha" style={{ marginTop: 26 }}>
+          <nav className="filtro" aria-label="Mês">
+            {c.meses.map((m) => (
+              <Link key={m} className="botao" scroll={false} aria-current={m === c.mes ? 'true' : undefined} href={endereco('/calendario', { mes: m })}>
+                {nomeDoMes(m)}
+              </Link>
+            ))}
+          </nav>
+          <div className="aviso">{c.dias_sem_treino} dias sem treino no mês</div>
+        </div>
+      }
+    >
+      <div className="lado" style={{ ['--lado' as string]: '300px' }}>
+        <div className="secao">
+          <div className="mes">
+            {nomesDosDias.map((d) => (
+              <div key={d} className="cab" aria-hidden="true">{d}</div>
+            ))}
+            {c.dias.map((d, i) => {
+              const coluna = i === 0 ? { gridColumnStart: diaDaSemana(d.data) + 1 } : {};
+              const numero = <span>{Number(d.data.slice(8))}</span>;
+              if (d.futuro) {
+                return <div key={d.data} className="dia futuro" style={coluna}>{numero}</div>;
+              }
+              const nivel = NIVEIS[d.nivel];
+              const treinos = d.treinos.length ? `${d.treinos.map((a) => a.nome).join(', ')}, ${nivel.nome}` : 'sem treino';
+              return (
+                <Link
+                  key={d.data}
+                  className="dia"
+                  scroll={false}
+                  prefetch={false}
+                  href={endereco('/calendario', { mes: c.mes, dia: d.data })}
+                  aria-current={d.data === sel.data ? 'date' : undefined}
+                  aria-label={`${nomeDoDia(d.data)}, ${diaMes(d.data)}, ${treinos}`}
+                  style={{ ...coluna, background: nivel.cor }}
+                >
+                  {numero}
+                  <span>
+                    {d.treinos.map((a) => (
+                      <span className="treino" key={a.id}>
+                        <i className="cor" style={{ background: COR[a.modalidade] }} />
+                        {Math.round(a.km)}
+                      </span>
+                    ))}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+          <Legenda itens={[[COR.corrida, 'Corrida, em km'], [COR.pedal, 'Pedal, em km'], ...NIVEIS.slice(1).map((n): [string, string] => [n.cor, maiuscula(n.nome)])]} />
+        </div>
+        <section className="painel" aria-label="Dia escolhido">
+          <h2 style={{ fontSize: 30 }}>
+            {maiuscula(nomeDoDia(sel.data))}, {diaMes(sel.data)}
+          </h2>
+          {sel.treinos.length === 0 && <p>Dia sem treino.</p>}
+          {sel.treinos.map((a) => (
+            <div className="item" key={a.id}>
+              <i className="cor" style={{ background: COR[a.modalidade] }} />
+              <div>
+                <Link style={{ fontWeight: 600, fontSize: 17 }} href={`/atividades?id=${a.id}`}>{a.nome}</Link>
+                <div className="nota">
+                  {NOME[a.modalidade]}: {decimal(a.km)} km em {duracao(a.minutos)}
+                  {a.fc_media !== null && `, ${a.fc_media} bpm`}
+                </div>
+              </div>
+            </div>
+          ))}
+          <Minis
+            itens={[
+              ['Sono', ou(sel.sono_min, duracao)],
+              ['HRV', ou(sel.hrv, (v) => `${v} ms`)],
+              ['Carga', `${Math.round(sel.carga)}`],
+            ]}
+          />
+        </section>
+      </div>
+    </Moldura>
+  );
+}

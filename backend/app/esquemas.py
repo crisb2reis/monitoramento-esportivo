@@ -1,0 +1,148 @@
+"""Contrato da API. O frontend gera os tipos dele a partir daqui."""
+
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel
+
+Modalidade = Literal["corrida", "pedal"]
+NomeFase = Literal["acordado", "rem", "leve", "profundo"]
+
+
+class Situacao(BaseModel):
+    origem: Literal["ficticio", "garmin"] | None
+    ultimo_dia: date | None
+
+
+class Resumo(BaseModel):
+    id: int
+    data: date
+    modalidade: Modalidade
+    nome: str
+    km: float
+    minutos: float
+    ritmo_s_km: int | None
+    velocidade_kmh: float | None
+    fc_media: int | None
+    carga: float | None
+    potencia: int | None
+
+
+class Detalhe(Resumo):
+    batimentos_por_km: int | None
+    zonas_min: list[float] | None
+    trecho_km: float | None
+    trechos: list[int]
+
+
+class Fase(BaseModel):
+    fase: NomeFase
+    minutos: float
+
+
+class Noite(BaseModel):
+    sono_min: float | None
+    pontuacao: int | None
+    hrv: int | None
+    fc_repouso: int | None
+    body_battery: int | None
+    inicio: str | None
+    fim: str | None
+    fases: list[Fase]
+
+
+class DiaDeSaude(BaseModel):
+    data: date
+    sono_min: float | None
+    hrv: int | None
+    fc_repouso: int | None
+
+
+class FaixaHrv(BaseModel):
+    minimo: int
+    maximo: int
+
+
+class Hoje(BaseModel):
+    data: date
+    noite: Noite
+    faixa_hrv: FaixaHrv | None
+    posicao_hrv: Literal["abaixo", "dentro", "acima"] | None
+    media_sono_14: float | None
+    media_pontuacao_14: float | None
+    media_fc_repouso_7: float | None
+    dias: list[DiaDeSaude]
+    ultimo_treino: Resumo | None
+
+
+class Volume(BaseModel):
+    km: float
+    minutos: int
+
+
+class Semana(BaseModel):
+    inicio: date
+    fim: date
+    quantidade: int
+    corrida: Volume
+    pedal: Volume
+
+
+class CargaDoDia(BaseModel):
+    data: date
+    curta: float
+    longa: float
+
+
+class Treino(BaseModel):
+    semanas: list[Semana]
+    total_ultima_min: int
+    media_anterior_min: int
+    zonas_min: list[float]
+    percentual_leve: int | None
+    atividades_sem_fc: int
+    carga: list[CargaDoDia]
+    diferenca_carga_pct: int | None
+
+
+class MesDeEvolucao(BaseModel):
+    mes: date
+    vo2_corrida: float | None
+    vo2_pedal: float | None
+    ritmo_leve_s_km: int | None
+    potencia_20min: int | None
+
+
+class Evolucao(BaseModel):
+    meses: list[MesDeEvolucao]
+
+
+class ListaDeAtividades(BaseModel):
+    total: int
+    ultimas_4_semanas: int
+    itens: list[Resumo]
+
+
+class DiaDoCalendario(BaseModel):
+    data: date
+    futuro: bool
+    carga: float
+    nivel: int
+    sono_min: float | None
+    hrv: int | None
+    treinos: list[Resumo]
+
+
+class Calendario(BaseModel):
+    mes: str
+    meses: list[str]
+    total_treinos: int
+    total_min: float
+    dias_sem_treino: int
+    dias: list[DiaDoCalendario]
+
+
+class Comparacao(BaseModel):
+    opcoes: list[Resumo]
+    a: Detalhe | None
+    b: Detalhe | None

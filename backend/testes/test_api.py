@@ -1,0 +1,107 @@
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+from sqlalchemy import func, select
+
+from app.ficticios.carregar import carregar
+from app.main import app
+from app.modelos import Atividade, Dia, Mes
+
+
+def test_carregar_duas_vezes_nao_duplica(com_dados):
+    antes = [com_dados.scalar(select(func.count()).select_from(t)) for t in (Atividade, Dia, Mes)]
+    carregar(com_dados)
+    assert [com_dados.scalar(select(func.count()).select_from(t)) for t in (Atividade, Dia, Mes)] == antes
+    assert min(antes) > 0
+
+
+def test_dados_ficticios_nao_se_misturam_com_reais(sessao):
+    sessao.add(Dia(data=date(2026, 1, 1), origem="garmin"))
+    sessao.flush()
+    carregar(sessao)
+    assert sessao.scalar(select(func.count()).select_from(Dia)) == 1
+
+
+def test_hoje(api, com_dados):
+    r = api.get("/api/hoje").json()
+    assert r["data"] == "2026-12-28"
+    assert r["posicao_hrv"] == "dentro"
+    dormindo = sum(f["minutos"] for f in r["noite"]["fases"] if f["fase"] != "acordado")
+    assert dormindo == r["noite"]["sono_min"] == 444
+    assert (r["noite"]["inicio"], r["noite"]["fim"], len(r["dias"])) == ("23:02", "06:38", 14)
+
+
+def test_dia_sem_registro_vira_lacuna(api, com_dados):
+    com_dados.delete(com_dados.get(Dia, date(2026, 12, 20)))
+    dias = {d["data"]: d for d in api.get("/api/hoje").json()["dias"]}
+    assert len(dias) == 14
+    assert dias["2026-12-20"]["sono_min"] is None
+
+
+def test_treino_soma_das_modalidades_igual_ao_total(api, com_dados):
+    r = api.get("/api/treino").json()
+    ultima = r["semanas"][-1]
+    assert len(r["semanas"]) == 12
+    assert ultima["corrida"]["minutos"] + ultima["pedal"]["minutos"] == r["total_ultima_min"]
+    assert r["atividades_sem_fc"] == 0
+
+
+def test_evolucao_completa_meses_que_faltam(api, com_dados):
+    com_dados.delete(com_dados.get(Mes, date(2026, 5, 1)))
+    meses = api.get("/api/evolucao").json()["meses"]
+    assert [m["mes"] for m in meses][::11] == ["2026-01-01", "2026-12-01"]
+    assert meses[4]["vo2_corrida"] is None
+
+
+def test_atividades_filtra_e_pagina(api, com_dados):
+    r = api.get("/api/atividades", params={"modalidade": "pedal", "limite": 5}).json()
+    assert len(r["itens"]) == 5 < r["total"]
+    assert {a["modalidade"] for a in r["itens"]} == {"pedal"}
+    outra = api.get("/api/atividades", params={"modalidade": "pedal", "limite": 5, "inicio": 5}).json()
+    assert not {a["id"] for a in r["itens"]} & {a["id"] for a in outra["itens"]}
+    d = api.get(f"/api/atividades/{r['itens'][0]['id']}").json()
+    assert sum(d["zonas_min"]) == pytest.approx(d["minutos"], abs=0.1)
+
+
+def test_calendario(api, com_dados):
+    r = api.get("/api/calendario").json()
+    assert (r["mes"], len(r["dias"]), r["dias_sem_treino"]) == ("2026-12", 31, 8)
+    assert [d["futuro"] for d in r["dias"][27:]] == [False, True, True, True]
+    assert sum(len(d["treinos"]) for d in r["dias"]) == r["total_treinos"]
+
+
+def test_comparar(api, com_dados):
+    r = api.get("/api/comparar").json()
+    assert r["a"]["data"] > r["b"]["data"]
+    mesmo = api.get("/api/comparar", params={"a": r["a"]["id"], "b": r["a"]["id"]}).json()
+    assert mesmo["a"] == mesmo["b"]
+
+
+@pytest.mark.parametrize(
+    ("rota", "codigo"),
+    [
+        ("/api/atividades/999999", 404),
+        ("/api/comparar?a=999999", 404),
+        ("/api/calendario?mes=2020-01", 404),
+        ("/api/calendario?mes=2026-13", 422),
+        ("/api/atividades?limite=0", 422),
+    ],
+)
+def test_pedidos_invalidos(api, com_dados, rota, codigo):
+    assert api.get(rota).status_code == codigo
+
+
+def test_banco_vazio(api):
+    assert api.get("/api/situacao").json() == {"origem": None, "ultimo_dia": None}
+    assert api.get("/api/hoje").status_code == 404
+
+
+def test_contrato_do_frontend_esta_atualizado():
+    salvo = Path(__file__).parents[2] / "frontend" / "openapi.json"
+    if not salvo.exists():
+        pytest.skip("frontend fora desta cópia")
+    assert json.loads(salvo.read_text(encoding="utf-8")) == app.openapi(), (
+        "Rode npm run tipos:gerar no frontend"
+    )

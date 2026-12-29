@@ -1,0 +1,14 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Chaves e dados pessoais: nunca versionar
+.env
+.env.*
+!.env.example
+dados-garmin/
