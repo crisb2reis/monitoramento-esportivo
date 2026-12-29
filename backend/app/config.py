@@ -13,6 +13,8 @@ class Config(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), env_ignore_empty=True, extra="ignore")
 
     database_url: str = "postgresql+psycopg://painel:painel-local@localhost:5434/painel"
+    # Só o app.acesso lê. É a senha que a DATABASE_URL da API usa.
+    postgres_password_api: SecretStr = SecretStr("")
     # Cifra a chave do Garmin guardada no banco. Crie uma com python -m app.cofre
     # SecretStr não aparece em logs nem em mensagens de erro.
     chave_de_cifragem: SecretStr = SecretStr("")

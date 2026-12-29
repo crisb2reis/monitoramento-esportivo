@@ -32,6 +32,7 @@ from ..modelos import (
     Progresso,
     ResumoDiario,
     Sincronizacao,
+    Usuario,
     Volta,
 )
 from ..sincronizacao import INTERROMPIDA, TRAVA
@@ -462,10 +463,9 @@ def verificar(s: Session, agora: bool = False) -> str | None:
 
 
 def contas() -> list[int]:
-    """Todas as contas com uma chave. É a única consulta que não fica dentro de uma conta."""
+    """Todas as contas, com ou sem chave. Saber quem tem uma já exige identificar a conta."""
     with Session(motor) as s:
-        consulta = select(ConexaoGarmin.usuario_id).order_by(ConexaoGarmin.usuario_id)
-        return list(s.scalars(consulta, execution_options={"todas_as_contas": True}))
+        return list(s.scalars(select(Usuario.id).order_by(Usuario.id)))
 
 
 def verificar_todas(avisadas: set[int], agora: bool = False) -> list[str | None]:

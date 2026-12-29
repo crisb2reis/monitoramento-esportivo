@@ -21,11 +21,14 @@ os.environ["GARMIN_PERSONAL_API_BASE_URL"] = "http://127.0.0.1:9"
 from alembic import command  # noqa: E402
 from alembic.config import Config as ConfigAlembic  # noqa: E402
 from cryptography.fernet import Fernet  # noqa: E402
+from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from garmin_falso import falso  # noqa: E402, F401
 from pydantic import SecretStr  # noqa: E402
+from sqlalchemy import create_engine, event  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
+from app import acesso, banco  # noqa: E402
 from app.banco import abrir_instante, abrir_sessao, identificar, motor  # noqa: E402
 from app.config import config  # noqa: E402
 from app.conta import cifra  # noqa: E402
@@ -34,6 +37,7 @@ from app.main import app  # noqa: E402
 from app.modelos import Usuario  # noqa: E402
 
 SENHA = "senha-de-teste-123"
+SENHA_DO_BANCO = "painel-local"
 SENHA_CIFRADA = cifra.hash(SENHA)
 
 assert motor.url.database and motor.url.database.endswith("_teste"), "Use um banco terminado em _teste"
@@ -44,12 +48,24 @@ def migrado():
     alembic = ConfigAlembic("alembic.ini")
     command.downgrade(alembic, "base")
     command.upgrade(alembic, "head")
+    acesso.liberar(SENHA_DO_BANCO)
+
+
+@pytest.fixture(scope="session")
+def motor_da_api(migrado):
+    """Entra no banco como a API de verdade, e não como administrador."""
+    da_api = create_engine(
+        motor.url.set(username=acesso.USUARIO_DA_API, password=SENHA_DO_BANCO), hide_parameters=True
+    )
+    event.listen(da_api, "handle_error", banco.tirar_valores_do_erro)
+    yield da_api
+    da_api.dispose()
 
 
 @pytest.fixture
-def sem_conta(migrado):
+def sem_conta(motor_da_api):
     """Um painel sem nenhuma conta. Tudo o que o teste grava é desfeito no final."""
-    with motor.connect() as conexao:
+    with motor_da_api.connect() as conexao:
         transacao = conexao.begin()
         with Session(conexao, join_transaction_mode="create_savepoint") as s:
             yield s
@@ -73,7 +89,12 @@ def visitante(sem_conta):
         """Cada pedido começa sem conta, como em uma sessão nova do banco."""
         conta = sem_conta.info.get("usuario_id")
         identificar(sem_conta, None)
-        yield sem_conta
+        try:
+            yield sem_conta
+        except HTTPException:
+            # Um pedido recusado também devolve a conta do teste.
+            identificar(sem_conta, conta)
+            raise
         identificar(sem_conta, conta)
 
     app.dependency_overrides[abrir_sessao] = emprestar

@@ -33,6 +33,7 @@ def tirar_valores_do_erro(contexto: ExceptionContext) -> None:
 # Separação das contas. São duas barreiras, para um descuido em uma não mostrar dados de outra pessoa:
 # 1. toda consulta do SQLAlchemy às tabelas PorConta recebe sozinha o filtro da conta;
 # 2. o PostgreSQL só mostra ao PAPEL as linhas da conta (RLS). Vale também para SQL escrito à mão.
+# A API entra no banco com um usuário que, sem o PAPEL, só alcança as tabelas da entrada (app/acesso.py).
 
 
 def identificar(s: Session, usuario_id: int | None) -> None:
@@ -65,11 +66,8 @@ def _comecar_transacao(s: Session, _, c: Connection) -> None:
 
 @event.listens_for(Session, "do_orm_execute")
 def _filtrar_pela_conta(e: ORMExecuteState) -> None:
-    """Sem conta identificada, nenhuma linha das tabelas PorConta aparece por aqui.
-
-    A opção todas_as_contas é para a sincronização e os comandos de terminal.
-    """
-    if e.execution_options.get("todas_as_contas") or not (e.is_select or e.is_update or e.is_delete):
+    """Sem conta identificada, nenhuma linha das tabelas PorConta aparece por aqui."""
+    if not (e.is_select or e.is_update or e.is_delete):
         return
     # Nenhuma conta tem o número 0. Um None aqui viraria outro comando, "IS NULL".
     conta = e.session.info.get("usuario_id") or 0
