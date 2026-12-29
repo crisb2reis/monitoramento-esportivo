@@ -105,11 +105,11 @@ export default comDados(async function Hoje() {
             rotulos={rotulos}
             colunas={dias.map((d) => ({
               dica: `${semanaDiaMes(d.data)}\n${ou(d.sono_min, duracao)}`,
-              partes: [{ valor: d.sono_min ?? 0, cor: d.data === data ? 'var(--marinho)' : '#4a90e2' }],
+              partes: [{ valor: d.sono_min ?? 0, cor: d.data === data ? 'var(--marinho)' : 'var(--noites)' }],
             }))}
           />}
         </Secao>
-        <Secao titulo="HRV" nota={faixa ? 'Média noturna em ms. Área clara: sua faixa' : 'Média noturna em ms'}>
+        <Secao titulo="HRV" nota={faixa ? 'Média noturna em ms. Área destacada: sua faixa' : 'Média noturna em ms'}>
           {() => <Linhas
             descricao="HRV noturno em 14 dias"
             eixo={escala([...(faixa ? [faixa.minimo, faixa.maximo] : []), ...dias.map((d) => d.hrv)], 10)}

@@ -62,7 +62,7 @@ function Potencia({ potencia }: Recordes) {
   return (
     <>
       {semAntes && <p>Ainda não há pedais com potência nos 90 dias anteriores para comparar.</p>}
-      <Legenda traco itens={[['var(--pedal)', 'Últimos 90 dias'], ['#6b7683', '90 dias anteriores', 'tracejado']]} />
+      <Legenda traco itens={[['var(--pedal)', 'Últimos 90 dias'], ['var(--referencia)', '90 dias anteriores', 'tracejado']]} />
       <Bloco>
         {() => (
           <Linhas
@@ -74,7 +74,7 @@ function Potencia({ potencia }: Recordes) {
             alinhado
             rotulos={potencia.map((p) => esforco(p.segundos))}
             series={[
-              { valores: potencia.map((p) => p.anterior), cor: '#6b7683', tracejada: true },
+              { valores: potencia.map((p) => p.anterior), cor: 'var(--referencia)', tracejada: true },
               { valores: potencia.map((p) => p.atual), cor: 'var(--pedal)' },
             ]}
             dicas={potencia.map((p) => `${esforco(p.segundos)}\nÚltimos 90 dias: ${ou(p.atual, watts)}\nAnteriores: ${ou(p.anterior, watts)}`)}

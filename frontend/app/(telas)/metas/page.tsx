@@ -88,7 +88,7 @@ function Estimativas({ p, meses }: { p: Prova; meses: Metas['meses'] }) {
   const passo = Math.max(1, Math.ceil((Math.max(...existentes) - Math.min(...existentes)) / 4 / 60)) * 60;
   return (
     <>
-      <Legenda traco itens={[['var(--corrida)', 'Estimativa'], ['#6b7683', `Meta: ${tempo(p.tempo_desejado_s)}`, 'tracejado']]} />
+      <Legenda traco itens={[['var(--corrida)', 'Estimativa'], ['var(--referencia)', `Meta: ${tempo(p.tempo_desejado_s)}`, 'tracejado']]} />
       <Linhas
         coluna="Mês"
         descricao="Tempo estimado para a prova em cada mês, com a linha da meta"
@@ -96,7 +96,7 @@ function Estimativas({ p, meses }: { p: Prova; meses: Metas['meses'] }) {
         formatar={(v) => tempo(-v)}
         altura={220}
         rotulos={[mesCurto(meses[0].mes), mesCurto(meses.at(-1)!.mes)]}
-        series={[{ valores: meses.map(() => -p.tempo_desejado_s), cor: '#6b7683', tracejada: true }, { valores, cor: 'var(--corrida)' }]}
+        series={[{ valores: meses.map(() => -p.tempo_desejado_s), cor: 'var(--referencia)', tracejada: true }, { valores, cor: 'var(--corrida)' }]}
         dicas={meses.map((m) => `${mesCurto(m.mes)}\n${m.estimativa_s === null ? SEM_DADO : tempo(m.estimativa_s)}`)}
       />
     </>
@@ -115,7 +115,7 @@ function Longoes({ p, longoes }: { p: Prova; longoes: Metas['longoes'] }) {
             rotulo: diaMes(l.data), valor: `${km(l.distancia_m / 1000)}, ${inteiro((l.distancia_m / p.distancia_m) * 100)}%`,
             largura: (l.distancia_m / maior) * 100, cor: 'var(--corrida)', chave: l.id,
           })),
-          { rotulo: 'Prova', valor: km(p.distancia_m / 1000), largura: (p.distancia_m / maior) * 100, cor: '#7b8794' },
+          { rotulo: 'Prova', valor: km(p.distancia_m / 1000), largura: (p.distancia_m / maior) * 100, cor: 'var(--borda)' },
         ]}
       />
     </div>

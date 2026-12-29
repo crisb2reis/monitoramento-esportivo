@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import { api } from '../lib/api.ts';
-import { sair, sincronizarAgora } from '../lib/acoes.ts';
+import { mudarTema, sair, sincronizarAgora } from '../lib/acoes.ts';
 import { diaMes } from '../lib/formato.ts';
+import { lerTema } from '../lib/temaSalvo.ts';
 import { tentar } from '../lib/tentar.ts';
 import { avisoDoGarmin } from './estadoDoGarmin.ts';
 import { Fonte } from './Fonte.tsx';
 import { Navegacao } from './Navegacao.tsx';
+import { EscolhaDoTema } from './EscolhaDoTema.tsx';
 import { Sincronizacao } from './Sincronizacao.tsx';
 import { Ir } from './Ir.tsx';
 
@@ -19,6 +21,7 @@ interface Props {
 export async function Moldura({ titulo, sub, faixa, children }: Props) {
   // Cada parte do topo aparece sozinha: se uma consulta falhar, as outras e a tela continuam.
   const [s, garmin, sincronizacao] = await Promise.all([tentar(api.situacao()), tentar(api.garmin()), tentar(api.sincronizacao())]);
+  const tema = await lerTema();
   const aviso = garmin && avisoDoGarmin(garmin);
   return (
     <>
@@ -37,6 +40,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
             <div className="conta">
               {!s && <span className="aviso">Origem dos dados não confirmada</span>}
               {s?.ultimo_dia && <span className="aviso">{s.origem === 'ficticio' ? 'Dados fictícios' : `Dados até ${diaMes(s.ultimo_dia)}`}</span>}
+              <EscolhaDoTema salvo={tema} acao={mudarTema} />
               <Ir className="botao" href="/garmin">Garmin</Ir>
               <form action={sair}>
                 <button type="submit" className="botao">Sair</button>

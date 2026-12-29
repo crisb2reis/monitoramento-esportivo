@@ -12,10 +12,10 @@ import { Ir } from '../../../ui/Ir.tsx';
 export const metadata: Metadata = { title: 'Calendário' };
 
 const NIVEIS = [
-  { cor: '#f4f6f8', nome: 'sem carga' },
-  { cor: '#d6e8fc', nome: 'carga leve' },
-  { cor: '#9dc8f7', nome: 'carga média' },
-  { cor: '#5fa5ef', nome: 'carga alta' },
+  { cor: 'var(--nivel-0)', nome: 'sem carga' },
+  { cor: 'var(--nivel-1)', nome: 'carga leve' },
+  { cor: 'var(--nivel-2)', nome: 'carga média' },
+  { cor: 'var(--nivel-3)', nome: 'carga alta' },
 ];
 
 /** De um a três pontos: o nível de carga sem depender da cor. */
