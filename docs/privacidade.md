@@ -1,0 +1,35 @@
+# Privacidade e uso dos dados do Garmin
+
+O painel é de uso pessoal e não comercial. Cada instalação tem uma conta, uma chave e os dados de uma única pessoa, como pede a API Personal da Garmin. Não há como conectar nem consultar outro atleta. Atender outras pessoas exigiria outro tipo de acesso.
+
+## O que é guardado
+
+Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas e melhores marcas, provas e metas. O trajeto do GPS não é guardado.
+
+Nada é enviado a outros serviços, nem para análise de uso ou de erros. O painel só fala com o Garmin, para buscar os seus dados.
+
+## Exportar
+
+Em **Garmin**, "Baixar meus dados" entrega um arquivo JSON com tudo o que é seu. As medidas vêm com a unidade no nome: `_s` é segundos, `_m` é metros, `_ms` é milissegundos. A chave, a senha e os dados fictícios não entram.
+
+Se compartilhar o arquivo ou uma imagem das telas, mantenha a indicação "Fonte: Garmin".
+
+## Apagar
+
+- **Só os dados do Garmin:** em **Garmin**, desconecte e escolha apagar. As provas e as metas ficam.
+- **Tudo:** em **Garmin**, "Apagar tudo e recomeçar" pede a sua senha e esvazia o banco, inclusive a conta. O painel volta à configuração inicial.
+
+O banco fica vazio na hora. **As cópias de backup não mudam:** os arquivos da pasta `copias` continuam lá, cifrados, até você apagar. Com o painel vazio, nenhuma cópia nova é feita, então as antigas também não saem sozinhas. Apague a pasta e o que tiver copiado para outros lugares.
+
+Se você usou `python -m app.garmin.baixar`, apague também a pasta `backend/dados-garmin`, que guarda as respostas originais do Garmin.
+
+Apagar aqui não muda nada no Garmin Connect. Para o painel perder o acesso de vez, exclua também a chave na sua conta do Garmin.
+
+## Indicação da fonte
+
+Conferido em 29/12/2026 com o [guia de marca da API](https://developer.garmin.com/brand-guidelines/api-brand-guidelines/):
+
+- "Fonte: Garmin" aparece logo abaixo do título de cada tela e em cada detalhe de treino ou de dia. O guia aceita só "Garmin" quando a API não informa o modelo do relógio.
+- Ela não aparece com dados fictícios, que não vêm do Garmin.
+- O arquivo exportado traz a fonte em cada tabela, e avisa quais campos foram calculados pelo painel.
+- O logotipo da Garmin não é usado.

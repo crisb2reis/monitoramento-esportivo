@@ -192,3 +192,19 @@ export async function excluirCadastro(rota: 'provas' | 'anuais', id: number): Pr
   revalidatePath('/metas');
   return r.ok || r.status === 404 ? '' : 'Não deu para excluir. Tente de novo.';
 }
+
+/** Apaga tudo, inclusive a conta. O painel volta à configuração inicial. */
+export async function apagarTudo(_: Retorno, dados: FormData): Promise<Retorno> {
+  let r: Response;
+  try {
+    r = await enviar('DELETE', '/api/dados', { senha: texto(dados, 'senha') }, 60_000);
+  } catch {
+    return { erro: SEM_RESPOSTA, certo: '' };
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (r.status === 403 || r.status === 422) return { erro: 'Senha incorreta. Nada foi apagado.', certo: '' };
+  if (r.status === 429) return { erro: 'Foram muitas tentativas. Espere 15 minutos e tente de novo.', certo: '' };
+  if (!r.ok) return { erro: SEM_RESPOSTA, certo: '' };
+  await apagarToken();
+  redirect('/configurar');
+}

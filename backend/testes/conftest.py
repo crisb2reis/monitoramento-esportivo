@@ -25,7 +25,7 @@ from garmin_falso import falso  # noqa: E402, F401
 from pydantic import SecretStr  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
-from app.banco import abrir_sessao, motor  # noqa: E402
+from app.banco import abrir_instante, abrir_sessao, motor  # noqa: E402
 from app.config import config  # noqa: E402
 from app.ficticios.carregar import carregar  # noqa: E402
 from app.main import app  # noqa: E402
@@ -56,6 +56,7 @@ def sessao(migrado):
 def visitante(sessao):
     """Cliente sem sessão."""
     app.dependency_overrides[abrir_sessao] = lambda: sessao
+    app.dependency_overrides[abrir_instante] = lambda: sessao
     yield TestClient(app)
     app.dependency_overrides.clear()
 

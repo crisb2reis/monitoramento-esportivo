@@ -80,3 +80,23 @@ export function DesconectarGarmin({ acao, conectado }: { acao: Acao; conectado: 
     </form>
   );
 }
+
+export function ApagarTudo({ acao }: { acao: Acao }) {
+  const [retorno, enviar, enviando] = useActionState(acao, INICIO);
+  const formulario = useFocoNaVolta(retorno);
+  return (
+    <details className="dobra">
+      <summary>Apagar tudo e recomeçar</summary>
+      <form ref={formulario} action={enviar} className="acesso">
+        <p>Apaga os dados importados, as provas, as metas, a chave do Garmin e a sua conta. Não pode ser desfeito.</p>
+        <p>As cópias de backup são arquivos na pasta <code>copias</code> e continuam lá até você apagar.</p>
+        <label>
+          Sua senha
+          <input name="senha" type="password" required autoComplete="current-password" />
+        </label>
+        <Resultado {...retorno} />
+        <button type="submit" className="botao perigo" disabled={enviando}>{enviando ? 'Apagando' : 'Apagar tudo'}</button>
+      </form>
+    </details>
+  );
+}

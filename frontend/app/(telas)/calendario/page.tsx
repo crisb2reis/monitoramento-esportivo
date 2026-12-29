@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { COR, Legenda, Minis, NOME, Sinal } from '../../../ui/Basicos.tsx';
+import { Fonte } from '../../../ui/Fonte.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
@@ -106,6 +107,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
           <h2 style={{ fontSize: 30 }}>
             {maiuscula(nomeDoDia(sel.data))}, {diaMes(sel.data)}
           </h2>
+          <Fonte />
           {sel.treinos.length === 0 && <p>{sel.antes_dos_dados ? 'As atividades deste dia não foram importadas.' : 'Dia sem treino.'}</p>}
           {sel.treinos.map((a) => (
             <div className="item" key={a.id}>

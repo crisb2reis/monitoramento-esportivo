@@ -41,6 +41,10 @@ export async function enviar(metodo: 'POST' | 'PUT' | 'DELETE', rota: string, co
   });
 }
 
+/** Todos os dados da pessoa, em JSON. Com anos de histórico, demora mais que uma tela. */
+export const baixarDados = async () =>
+  fetch(new URL('/api/dados', BACKEND), { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(60_000) });
+
 export const api = {
   conta: () => consultar('/api/conta'),
   // cache() evita repetir a consulta dentro da mesma página.

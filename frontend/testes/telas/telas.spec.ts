@@ -6,6 +6,8 @@ const titulo = { level: 1 } as const;
 for (const { rota, nome, titulo: texto } of TELAS) {
   test(`${nome} abre com dados, sem erros e sem rolagem lateral`, async ({ page }) => {
     const erros: string[] = [];
+    const fora: string[] = [];
+    page.on('request', (r) => { if (!['localhost', ''].includes(new URL(r.url()).hostname)) fora.push(r.url()); });
     page.on('pageerror', (e) => erros.push(e.message));
     page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
     await page.goto(rota);
@@ -14,6 +16,8 @@ for (const { rota, nome, titulo: texto } of TELAS) {
     await expect(page.getByRole('navigation', { name: 'Telas' }).getByRole('link', { name: nome })).toHaveAttribute('aria-current', 'page');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(erros).toEqual([]);
+    // Nada sai do painel, nem para ferramentas de análise.
+    expect(fora).toEqual([]);
   });
 }
 

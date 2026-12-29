@@ -35,3 +35,12 @@ def abrir_sessao() -> Iterator[Session]:
 
 
 Sessao = Annotated[Session, Depends(abrir_sessao)]
+
+
+def abrir_instante() -> Iterator[Session]:
+    """Todas as consultas veem o banco como estava na primeira, mesmo com uma sincronização no meio."""
+    with Session(motor.execution_options(isolation_level="REPEATABLE READ")) as sessao:
+        yield sessao
+
+
+Instante = Annotated[Session, Depends(abrir_instante)]

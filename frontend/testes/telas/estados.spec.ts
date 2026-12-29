@@ -227,6 +227,18 @@ test('Metas mostra a estimativa, a falta dela e os estados', async ({ page }) =>
   await expect(page.getByText('Nenhum longão nas últimas 8 semanas.')).toBeVisible();
 });
 
+test('com dados do relógio, cada tela e cada detalhe citam o Garmin como a fonte', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Fonte: Garmin')).toHaveCount(0);
+  await desviar(page, { '/api/situacao': { corpo: { origem: 'garmin' } } });
+  for (const { rota } of TELAS) {
+    await page.goto(rota);
+    // Logo depois do título, como pede o guia de marca.
+    await expect(page.locator('h1 + .fonte')).toHaveText('Fonte: Garmin');
+    if (['/', '/atividades', '/calendario'].includes(rota)) await expect(page.locator('main .painel .fonte')).toHaveText('Fonte: Garmin');
+  }
+});
+
 test('enquanto os dados não chegam, a tela mostra que está carregando', async ({ page }) => {
   await desviar(page, { '/api/treino': { espera: 2_000 } });
   await menu(page).getByRole('link', { name: 'Treino' }).click();

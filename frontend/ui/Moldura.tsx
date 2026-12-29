@@ -4,6 +4,7 @@ import { sair, sincronizarAgora } from '../lib/acoes.ts';
 import { diaMes } from '../lib/formato.ts';
 import { tentar } from '../lib/tentar.ts';
 import { avisoDoGarmin } from './estadoDoGarmin.ts';
+import { Fonte } from './Fonte.tsx';
 import { Navegacao } from './Navegacao.tsx';
 import { Sincronizacao } from './Sincronizacao.tsx';
 import { Ir } from './Ir.tsx';
@@ -52,6 +53,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
             </p>
           )}
           <h1 id="titulo" tabIndex={-1}>{titulo}</h1>
+          <Fonte />
           <p className="sub">{sub}</p>
           {faixa}
         </div>
