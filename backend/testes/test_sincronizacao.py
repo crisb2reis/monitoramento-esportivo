@@ -20,7 +20,7 @@ from garmin_falso import (
     pacote,
 )
 from pydantic import SecretStr
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from app import cofre, datas, sincronizacao
 from app.config import config
@@ -29,6 +29,7 @@ from app.modelos import (
     Atividade,
     ConexaoGarmin,
     Hrv,
+    Marca,
     Mes,
     Noite,
     Progresso,
@@ -351,6 +352,18 @@ def test_atividade_sem_arquivo_nao_e_pedida_de_novo(conta, sessao, resposta):
     conta.pedidos.clear()
     rodar(sessao)
     assert not [p for p in conta.pedidos if p[0].startswith(ARQUIVO)]
+
+
+def test_arquivo_que_sumiu_do_garmin_nao_apaga_o_que_ja_foi_lido(conta, sessao):
+    rodar(sessao)
+    antes = [quantos(sessao, t) for t in (Volta, Marca)]
+    assert min(antes) > 0
+    sessao.execute(update(Atividade).values(arquivo_lido_em=None))
+    sessao.commit()
+    conta.respostas[ARQUIVO] = 404
+    assert rodar(sessao) == "sucesso"
+    assert [quantos(sessao, t) for t in (Volta, Marca)] == antes
+    assert None not in sessao.scalars(select(Atividade.trechos)).all()
 
 
 @pytest.mark.parametrize("codigo", [403, 503])

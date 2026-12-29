@@ -59,6 +59,9 @@ export function tempo(segundos: number): string {
 /** Duração de um esforço: 30 → "30 s" e 1200 → "20 min" */
 export const esforco = (segundos: number) => (segundos < 60 ? `${segundos} s` : `${inteiro(segundos / 60)} min`);
 
+/** Como a pessoa digitaria: 21.1 → "21,1" e 1200 → "1200" */
+export const numeroDigitavel = (n: number) => String(Math.round(n * 1000) / 1000).replace('.', ',');
+
 /** 324 → "5:24 /km" */
 export const ritmoPorKm = (segundos: number) => `${ritmo(segundos)} /km`;
 

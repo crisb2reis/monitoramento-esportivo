@@ -122,11 +122,11 @@ export function Colunas({ colunas, largura, ...area }: ColunasProps) {
   );
 }
 
-export function BarrasH({ itens, folgada }: { itens: { rotulo: string; valor: string; largura: number; cor: string }[]; folgada?: boolean }) {
+export function BarrasH({ itens, folgada }: { itens: { rotulo: string; valor: string; largura: number; cor: string; chave?: number }[]; folgada?: boolean }) {
   return (
     <div className={folgada ? 'barras folgada' : 'barras'}>
       {itens.map((b) => (
-        <div className="barra-h" key={b.rotulo}>
+        <div className="barra-h" key={b.chave ?? b.rotulo}>
           <span>{b.rotulo}</span>
           <div>
             <i style={{ width: `${b.largura}%`, background: b.cor }} />

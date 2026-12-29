@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { enviar } from './api.ts';
 import type { components } from './contrato';
+import { lerNumero, lerTempo } from './entrada.ts';
 import { apagarToken, guardarToken } from './sessao.ts';
 
 type Acesso = components['schemas']['Acesso'];
@@ -120,4 +121,74 @@ export async function corrigirTipo(id: number, dados: FormData): Promise<string>
   if (r.status === 401) redirect('/entrar');
   revalidatePath('/', 'layout');
   return r.ok ? '' : 'Não deu para salvar o tipo. Recarregue a página e tente de novo.';
+}
+
+export interface RetornoDoCadastro {
+  /** Um erro por campo. O campo "geral" vale para o formulário todo. */
+  erros: Record<string, string>;
+  /** O que foi digitado, para não se perder depois de um erro. */
+  valores: Record<string, string>;
+  certo: boolean;
+}
+
+async function cadastrar(rota: 'provas' | 'anuais', id: number | null, corpo: object, valores: Record<string, string>): Promise<RetornoDoCadastro> {
+  const falhou = (erros: Record<string, string>) => ({ erros, valores, certo: false });
+  let r: Response;
+  try {
+    r = await enviar(id === null ? 'POST' : 'PUT', `/api/metas/${rota}${id === null ? '' : `/${Number(id)}`}`, corpo);
+  } catch {
+    return falhou({ geral: SEM_RESPOSTA });
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (!r.ok) {
+    // O backend explica cada campo recusado.
+    const { detail } = await r.json().catch(() => ({}));
+    if (r.status === 404) return falhou({ geral: 'Este cadastro não existe mais. Recarregue a página.' });
+    const porCampo = detail && typeof detail === 'object' && !Array.isArray(detail);
+    return falhou(porCampo ? detail : { geral: 'Não deu para salvar. Confira os campos e tente de novo.' });
+  }
+  revalidatePath('/metas');
+  return { erros: {}, valores: {}, certo: true };
+}
+
+const digitado = (dados: FormData, campos: string[]) => Object.fromEntries(campos.map((c) => [c, texto(dados, c)]));
+
+export async function salvarProva(id: number | null, dados: FormData): Promise<RetornoDoCadastro> {
+  const v = digitado(dados, ['nome', 'data', 'distancia', 'tempo']);
+  const [km, tempo] = [lerNumero(v.distancia), lerTempo(v.tempo)];
+  const erros = {
+    ...(v.nome.trim() ? {} : { nome: 'Escreva o nome da prova' }),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(v.data) ? {} : { data: 'Escolha a data da prova' }),
+    ...(km === null ? { distancia: 'Escreva a distância em km, como 21,1' } : {}),
+    ...(tempo === null ? { tempo: 'Escreva como 1:45:00 ou 50:00' } : {}),
+  };
+  if (km === null || tempo === null || Object.keys(erros).length) return { erros, valores: v, certo: false };
+  return cadastrar('provas', id, { nome: v.nome, data: v.data, distancia_m: Math.round(km * 1000), tempo_desejado_s: tempo }, v);
+}
+
+export async function salvarMeta(id: number | null, dados: FormData): Promise<RetornoDoCadastro> {
+  const v = digitado(dados, ['medida', 'ano', 'alvo', 'sono_minimo']);
+  const sono = v.medida === 'noites_de_sono';
+  const [alvo, horas] = [lerNumero(v.alvo), sono ? lerNumero(v.sono_minimo) : null];
+  const erros = {
+    ...(alvo === null || (sono && !Number.isInteger(alvo)) ? { alvo: sono ? 'Escreva o número de noites, como 200' : 'Escreva a distância em km, como 1200' } : {}),
+    ...(sono && horas === null ? { sono_minimo: 'Escreva as horas, como 7 ou 7,5' } : {}),
+  };
+  if (alvo === null || Object.keys(erros).length) return { erros, valores: v, certo: false };
+  const corpo = { ano: Number(v.ano), medida: v.medida, alvo: sono ? alvo : Math.round(alvo * 1000), sono_minimo_s: horas === null ? null : Math.round(horas * 3600) };
+  return cadastrar('anuais', id, corpo, v);
+}
+
+/** Devolve o erro, ou vazio se deu certo. */
+export async function excluirCadastro(rota: 'provas' | 'anuais', id: number): Promise<string> {
+  let r: Response;
+  try {
+    r = await enviar('DELETE', `/api/metas/${rota === 'provas' ? 'provas' : 'anuais'}/${Number(id)}`);
+  } catch {
+    return SEM_RESPOSTA;
+  }
+  if (r.status === 401) redirect('/entrar');
+  // Quem já foi excluído em outra janela também some da tela.
+  revalidatePath('/metas');
+  return r.ok || r.status === 404 ? '' : 'Não deu para excluir. Tente de novo.';
 }

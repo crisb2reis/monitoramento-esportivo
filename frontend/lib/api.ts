@@ -50,6 +50,7 @@ export const api = {
   hoje: () => consultar('/api/hoje'),
   treino: () => consultar('/api/treino'),
   evolucao: () => consultar('/api/evolucao'),
+  metas: () => consultar('/api/metas'),
   recordes: () => consultar('/api/recordes'),
   atividades: (p: { modalidade?: string; limite?: number }) => consultar('/api/atividades', p),
   atividade: (id: number) => consultar('/api/atividades/{id}', {}, id),

@@ -666,6 +666,294 @@
         }
       }
     },
+    "/api/metas": {
+      "get": {
+        "tags": [
+          "metas"
+        ],
+        "summary": "Metas",
+        "operationId": "metas_api_metas_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metas"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/metas/provas": {
+      "post": {
+        "tags": [
+          "metas"
+        ],
+        "summary": "Criar Prova",
+        "operationId": "criar_prova_api_metas_provas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaProva"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/metas/provas/{id}": {
+      "put": {
+        "tags": [
+          "metas"
+        ],
+        "summary": "Editar Prova",
+        "operationId": "editar_prova_api_metas_provas__id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaProva"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "metas"
+        ],
+        "summary": "Excluir Prova",
+        "operationId": "excluir_prova_api_metas_provas__id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metas/anuais": {
+      "post": {
+        "tags": [
+          "metas"
+        ],
+        "summary": "Criar Meta",
+        "operationId": "criar_meta_api_metas_anuais_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaMeta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/metas/anuais/{id}": {
+      "put": {
+        "tags": [
+          "metas"
+        ],
+        "summary": "Editar Meta",
+        "operationId": "editar_meta_api_metas_anuais__id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DadosDaMeta"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "metas"
+        ],
+        "summary": "Excluir Meta",
+        "operationId": "excluir_meta_api_metas_anuais__id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sincronizacao": {
       "get": {
         "tags": [
@@ -763,6 +1051,30 @@
           "expira_em"
         ],
         "title": "Acesso"
+      },
+      "BaseDaEstimativa": {
+        "properties": {
+          "atividade_id": {
+            "type": "integer",
+            "title": "Atividade Id"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "tempo_10km_s": {
+            "type": "integer",
+            "title": "Tempo 10Km S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "atividade_id",
+          "data",
+          "tempo_10km_s"
+        ],
+        "title": "BaseDaEstimativa"
       },
       "Calendario": {
         "properties": {
@@ -891,6 +1203,74 @@
           "b"
         ],
         "title": "Comparacao"
+      },
+      "DadosDaMeta": {
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "medida": {
+            "type": "string",
+            "enum": [
+              "distancia_corrida",
+              "distancia_pedal",
+              "noites_de_sono"
+            ],
+            "title": "Medida"
+          },
+          "alvo": {
+            "type": "integer",
+            "title": "Alvo"
+          },
+          "sono_minimo_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sono Minimo S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ano",
+          "medida",
+          "alvo"
+        ],
+        "title": "DadosDaMeta"
+      },
+      "DadosDaProva": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "distancia_m": {
+            "type": "integer",
+            "title": "Distancia M"
+          },
+          "tempo_desejado_s": {
+            "type": "integer",
+            "title": "Tempo Desejado S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "data",
+          "distancia_m",
+          "tempo_desejado_s"
+        ],
+        "title": "DadosDaProva"
       },
       "Detalhe": {
         "properties": {
@@ -1246,6 +1626,32 @@
         "title": "EscolhaDeTipo",
         "description": "Sem tipo, volta a valer a regra do painel."
       },
+      "EstimativaDoMes": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "format": "date",
+            "title": "Mes"
+          },
+          "estimativa_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimativa S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "estimativa_s"
+        ],
+        "title": "EstimativaDoMes"
+      },
       "Evolucao": {
         "properties": {
           "meses": {
@@ -1468,6 +1874,30 @@
         ],
         "title": "ListaDeAtividades"
       },
+      "Longao": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "distancia_m": {
+            "type": "integer",
+            "title": "Distancia M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "data",
+          "distancia_m"
+        ],
+        "title": "Longao"
+      },
       "Marca": {
         "properties": {
           "atividade_id": {
@@ -1553,6 +1983,133 @@
           "potencia_20min"
         ],
         "title": "MesDeEvolucao"
+      },
+      "MetaCadastrada": {
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "medida": {
+            "type": "string",
+            "enum": [
+              "distancia_corrida",
+              "distancia_pedal",
+              "noites_de_sono"
+            ],
+            "title": "Medida"
+          },
+          "alvo": {
+            "type": "integer",
+            "title": "Alvo"
+          },
+          "sono_minimo_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sono Minimo S"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "realizado": {
+            "type": "integer",
+            "title": "Realizado"
+          },
+          "falta": {
+            "type": "integer",
+            "title": "Falta"
+          },
+          "percentual": {
+            "type": "integer",
+            "title": "Percentual"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "futura",
+              "em_andamento",
+              "atingida",
+              "encerrada"
+            ],
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ano",
+          "medida",
+          "alvo",
+          "sono_minimo_s",
+          "id",
+          "realizado",
+          "falta",
+          "percentual",
+          "estado"
+        ],
+        "title": "MetaCadastrada"
+      },
+      "Metas": {
+        "properties": {
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "provas": {
+            "items": {
+              "$ref": "#/components/schemas/ProvaCadastrada"
+            },
+            "type": "array",
+            "title": "Provas"
+          },
+          "metas": {
+            "items": {
+              "$ref": "#/components/schemas/MetaCadastrada"
+            },
+            "type": "array",
+            "title": "Metas"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BaseDaEstimativa"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/EstimativaDoMes"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "longoes": {
+            "items": {
+              "$ref": "#/components/schemas/Longao"
+            },
+            "type": "array",
+            "title": "Longoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ano",
+          "provas",
+          "metas",
+          "base",
+          "meses",
+          "longoes"
+        ],
+        "title": "Metas"
       },
       "Noite": {
         "properties": {
@@ -1740,6 +2297,74 @@
           "anterior"
         ],
         "title": "PotenciaPorDuracao"
+      },
+      "ProvaCadastrada": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "distancia_m": {
+            "type": "integer",
+            "title": "Distancia M"
+          },
+          "tempo_desejado_s": {
+            "type": "integer",
+            "title": "Tempo Desejado S"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ritmo_s_km": {
+            "type": "integer",
+            "title": "Ritmo S Km"
+          },
+          "dias_restantes": {
+            "type": "integer",
+            "title": "Dias Restantes"
+          },
+          "estimativa_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimativa S"
+          },
+          "diferenca_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diferenca S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "data",
+          "distancia_m",
+          "tempo_desejado_s",
+          "id",
+          "ritmo_s_km",
+          "dias_restantes",
+          "estimativa_s",
+          "diferenca_s"
+        ],
+        "title": "ProvaCadastrada"
       },
       "RecordeDeCorrida": {
         "properties": {

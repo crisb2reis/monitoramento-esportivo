@@ -8,7 +8,7 @@ export const TELAS: { rota: string; nome: string; titulo: RegExp; consulta?: str
   { rota: '/evolucao', nome: 'Evolução', consulta: '/api/evolucao', titulo: /^Seu VO2 máx\. subiu 4 pontos/ },
   { rota: '/atividades', nome: 'Atividades', consulta: '/api/atividades', titulo: /^19 treinos nas últimas 4 semanas$/ },
   { rota: '/calendario', nome: 'Calendário', consulta: '/api/calendario', titulo: /^Dezembro: 19 treinos/ },
-  { rota: '/metas', nome: 'Metas', titulo: /^Esta tela ainda não está pronta$/ },
+  { rota: '/metas', nome: 'Metas', consulta: '/api/metas', titulo: /^Cadastre a sua primeira prova ou meta$/ },
   { rota: '/comparar', nome: 'Comparar', consulta: '/api/comparar', titulo: /^3 s\/km mais lento/ },
   { rota: '/recordes', nome: 'Recordes', consulta: '/api/recordes', titulo: /^Recorde/ },
 ];

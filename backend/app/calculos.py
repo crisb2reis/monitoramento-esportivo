@@ -184,3 +184,8 @@ def par_para_comparar(corridas: Sequence[Atividade]) -> tuple[Atividade, Ativida
     recente, outras = ordenadas[-1], ordenadas[:-1]
     antigas = [a for a in outras if (recente.data_local - a.data_local).days >= 28] or outras
     return recente, min(antigas, key=lambda a: abs(a.distancia_m - recente.distancia_m))
+
+
+def riegel(tempo_s: int, distancia_m: int, outra_m: int) -> int:
+    """Estima o tempo em outra distância. A fórmula supõe treino adequado para ela."""
+    return round(tempo_s * (outra_m / distancia_m) ** 1.06)

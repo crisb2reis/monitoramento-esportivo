@@ -198,6 +198,35 @@ test('Recordes sem dados explica por que está vazio', async ({ page }) => {
   await expect(page.getByText('Ainda não há pedais com potência nos 90 dias anteriores para comparar.')).toBeVisible();
 });
 
+test('Metas mostra a estimativa, a falta dela e os estados', async ({ page }) => {
+  const prova = { id: 1, nome: 'Meia da cidade', data: '2027-02-10', distancia_m: 21_100, tempo_desejado_s: 6300, ritmo_s_km: 299, dias_restantes: 45, estimativa_s: 6720, diferenca_s: 420 };
+  const passada = { ...prova, id: 2, nome: 'Dez milhas', data: '2026-09-20', dias_restantes: -99, estimativa_s: null, diferenca_s: null };
+  const meta = { id: 1, ano: 2026, medida: 'distancia_corrida', alvo: 1_000_000, sono_minimo_s: null, realizado: 1_010_000, falta: 0, percentual: 101, estado: 'atingida' };
+  const meses = Array.from({ length: 12 }, (_, i) => ({ mes: `2026-${String(i + 1).padStart(2, '0')}-01`, estimativa_s: i > 8 ? 7000 - i * 20 : null }));
+  const corpo = {
+    ano: 2026, provas: [prova, passada], meses, base: { atividade_id: 1, data: '2026-12-10', tempo_10km_s: 3042 },
+    metas: [meta, { ...meta, id: 2, medida: 'distancia_pedal', realizado: 500_000, falta: 500_000, percentual: 50, estado: 'em_andamento' }],
+    longoes: [{ id: 5, data: '2026-12-20', distancia_m: 16_300 }],
+  };
+  const h1 = page.getByRole('heading', { level: 1 });
+  await desviar(page, { '/api/metas': { corpo } });
+  await page.goto('/metas');
+  await expect(h1).toHaveText('Meia da cidade em 45 dias, com estimativa 7:00 acima da meta');
+  await expect(page.getByText('Cálculo do painel, não do Garmin')).toBeVisible();
+  await expect(page.getByText('em 50:42')).toBeVisible();
+  await expect(page.getByText('16,3 km, 77%')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Corrida em 2026' })).toContainText('Meta atingida');
+  await expect(page.getByRole('region', { name: 'Pedal em 2026' })).toContainText('Falta: 500,0 km');
+  await expect(page.getByRole('heading', { name: 'Provas que já passaram' })).toBeVisible();
+
+  const semBase = { ...prova, estimativa_s: null, diferenca_s: null };
+  await desviar(page, { '/api/metas': { corpo: { ...corpo, provas: [semBase], base: null, longoes: [], meses: meses.map((m) => ({ ...m, estimativa_s: null })) } } });
+  await page.goto('/metas');
+  await expect(h1).toHaveText('Meia da cidade em 45 dias');
+  await expect(page.getByText('o painel não estima o tempo.')).toBeVisible();
+  await expect(page.getByText('Nenhum longão nas últimas 8 semanas.')).toBeVisible();
+});
+
 test('enquanto os dados não chegam, a tela mostra que está carregando', async ({ page }) => {
   await desviar(page, { '/api/treino': { espera: 2_000 } });
   await menu(page).getByRole('link', { name: 'Treino' }).click();
