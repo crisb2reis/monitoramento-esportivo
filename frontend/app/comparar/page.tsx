@@ -6,7 +6,7 @@ import { Moldura } from '../../ui/Moldura.tsx';
 import { api } from '../../lib/api.ts';
 import { parametro, type Busca } from '../../lib/endereco.ts';
 import { escala } from '../../lib/escala.ts';
-import { comSinal, decimal, diaMes, duracao, ou, ritmo } from '../../lib/formato.ts';
+import { bpm, comSinal, diaMes, duracao, inteiro, km, ou, ritmo, ritmoPorKm, segundosPorKm } from '../../lib/formato.ts';
 import type { Detalhe } from '../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Comparar' };
@@ -17,19 +17,19 @@ function resumo(a: Detalhe, b: Detalhe): string {
   if (a.id === b.id) return 'Escolha dois treinos diferentes';
   if (a.ritmo_s_km === null || b.ritmo_s_km === null) return 'Falta o ritmo de um dos treinos';
   const dr = a.ritmo_s_km - b.ritmo_s_km;
-  const r = dr === 0 ? 'Mesmo ritmo' : `${Math.abs(dr)} s/km mais ${dr < 0 ? 'rápido' : 'lento'}`;
+  const r = dr === 0 ? 'Mesmo ritmo' : `${segundosPorKm(Math.abs(dr))} mais ${dr < 0 ? 'rápido' : 'lento'}`;
   if (a.fc_media === null || b.fc_media === null) return r;
   const df = a.fc_media - b.fc_media;
-  return `${r}, com ${df === 0 ? 'a mesma FC média' : `FC média ${Math.abs(df)} bpm ${df < 0 ? 'menor' : 'maior'}`}`;
+  return `${r}, com ${df === 0 ? 'a mesma FC média' : `FC média ${bpm(Math.abs(df))} ${df < 0 ? 'menor' : 'maior'}`}`;
 }
 
 const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v: number) => string }[] = [
-  { nome: 'Distância', valor: (t) => Math.round(t.km * 10) / 10, formatar: (v) => `${decimal(v)} km` },
+  { nome: 'Distância', valor: (t) => Math.round(t.km * 10) / 10, formatar: km },
   { nome: 'Tempo', valor: (t) => Math.round(t.minutos), formatar: duracao },
-  { nome: 'Ritmo médio', valor: (t) => t.ritmo_s_km, formatar: (v) => `${ritmo(v)} /km` },
-  { nome: 'FC média', valor: (t) => t.fc_media, formatar: (v) => `${v} bpm` },
-  { nome: 'Carga', valor: (t) => (t.carga === null ? null : Math.round(t.carga)), formatar: String },
-  { nome: 'Batimentos por km', valor: (t) => t.batimentos_por_km, formatar: String },
+  { nome: 'Ritmo médio', valor: (t) => t.ritmo_s_km, formatar: ritmoPorKm },
+  { nome: 'FC média', valor: (t) => t.fc_media, formatar: bpm },
+  { nome: 'Carga', valor: (t) => (t.carga === null ? null : Math.round(t.carga)), formatar: inteiro },
+  { nome: 'Batimentos por km', valor: (t) => t.batimentos_por_km, formatar: inteiro },
 ];
 
 export default async function Comparar({ searchParams }: { searchParams: Busca }) {
@@ -50,10 +50,10 @@ export default async function Comparar({ searchParams }: { searchParams: Busca }
   return (
     <Moldura
       titulo={resumo(a, b)}
-      sub={`${a.nome} de ${diaMes(a.data)} em comparação com ${b.nome.toLowerCase()} de ${diaMes(b.data)}.`}
+      sub={`${a.nome} de ${diaMes(a.data)} em comparação com ${b.nome} de ${diaMes(b.data)}.`}
       faixa={
         <>
-          <EscolhaDeTreinos a={a.id} b={b.id} cores={CORES} opcoes={opcoes.map((o) => ({ id: o.id, nome: `${diaMes(o.data)}: ${o.nome}, ${decimal(o.km)} km` }))} />
+          <EscolhaDeTreinos a={a.id} b={b.id} cores={CORES} opcoes={opcoes.map((o) => ({ id: o.id, nome: `${diaMes(o.data)}: ${o.nome}, ${km(o.km)}` }))} />
           {n > 0 && (
             <Linhas
               descricao="Ritmo por quilômetro dos dois treinos"

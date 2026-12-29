@@ -6,7 +6,7 @@ import { ZONAS } from '../../ui/zonas.ts';
 import { api } from '../../lib/api.ts';
 import { parametro, type Busca } from '../../lib/endereco.ts';
 import { escala } from '../../lib/escala.ts';
-import { decimal, diaMes, duracao } from '../../lib/formato.ts';
+import { decimal, diaMes, duracao, horas, inteiro, km } from '../../lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Treino' };
 
@@ -36,12 +36,12 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
           <Colunas
             descricao="Horas de treino por semana nas últimas 12 semanas"
             eixo={escala([0, ...t.semanas.map((s) => s.corrida.minutos + s.pedal.minutos)], 180)}
-            formatar={(v) => `${v / 60} h`}
+            formatar={horas}
             altura={280}
             largura="min(44px, 72%)"
             rotulos={[`semana de ${diaMes(t.semanas[0].inicio)}`, `semana de ${diaMes(ultima.inicio)}`]}
             colunas={t.semanas.map((s) => ({
-              dica: `${diaMes(s.inicio)} a ${diaMes(s.fim)}\nCorrida: ${duracao(s.corrida.minutos)}, ${decimal(s.corrida.km)} km\nPedal: ${duracao(s.pedal.minutos)}, ${decimal(s.pedal.km)} km`,
+              dica: `${diaMes(s.inicio)} a ${diaMes(s.fim)}\nCorrida: ${duracao(s.corrida.minutos)}, ${km(s.corrida.km)}\nPedal: ${duracao(s.pedal.minutos)}, ${km(s.pedal.km)}`,
               partes: [
                 { valor: filtro === 'pedal' ? 0 : s.corrida.minutos, cor: 'var(--corrida-escuro)' },
                 { valor: filtro === 'corrida' ? 0 : s.pedal.minutos, cor: 'var(--pedal-escuro)' },
@@ -52,7 +52,7 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
           <div className="numeros">
             <Numero rotulo="Corrida" valor={decimal(ultima.corrida.km)} unidade="km" obs={duracao(ultima.corrida.minutos)} />
             <Numero rotulo="Pedal" valor={decimal(ultima.pedal.km)} unidade="km" obs={duracao(ultima.pedal.minutos)} />
-            <Numero rotulo="Atividades" valor={ultima.quantidade} obs="na última semana completa" />
+            <Numero rotulo="Atividades" valor={inteiro(ultima.quantidade)} obs="na última semana completa" />
             <Numero rotulo="Média anterior" valor={duracao(t.media_anterior_min).replace(' min', '')} unidade="min" obs="nas 4 semanas antes desta" />
           </div>
         </>
@@ -80,7 +80,7 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
               : `Média diária. A de 7 dias está ${dc === 0 ? 'igual à' : `${Math.abs(dc)}% ${dc > 0 ? 'acima' : 'abaixo'} da`} de 42 dias`
           }
         >
-          <Legenda traco itens={[['#6a4ce2', `7 dias: ${Math.round(agora.curta)}`], ['#7b8794', `42 dias: ${Math.round(agora.longa)}`]]} />
+          <Legenda traco itens={[['#6a4ce2', `7 dias: ${inteiro(agora.curta)}`], ['#7b8794', `42 dias: ${inteiro(agora.longa)}`]]} />
           <Linhas
             descricao="Carga média diária de 7 e de 42 dias"
             eixo={escala([0, ...t.carga.flatMap((c) => [c.curta, c.longa])], 25)}
@@ -90,7 +90,7 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
               { valores: t.carga.map((c) => c.longa), cor: '#7b8794' },
               { valores: t.carga.map((c) => c.curta), cor: '#6a4ce2' },
             ]}
-            dicas={t.carga.map((c) => `${diaMes(c.data)}\n7 dias: ${Math.round(c.curta)}\n42 dias: ${Math.round(c.longa)}`)}
+            dicas={t.carga.map((c) => `${diaMes(c.data)}\n7 dias: ${inteiro(c.curta)}\n42 dias: ${inteiro(c.longa)}`)}
           />
         </Secao>
       </div>

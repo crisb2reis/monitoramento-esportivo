@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { endereco } from '../lib/endereco.ts';
-import { decimal, duracao, ou, ritmo } from '../lib/formato.ts';
+import { bpm, duracao, inteiro, km, kmh, ou, ritmoPorKm, watts } from '../lib/formato.ts';
 import type { Modalidade, Resumo } from '../lib/tipos.ts';
 
 export const COR: Record<Modalidade, string> = { corrida: 'var(--corrida)', pedal: 'var(--pedal)' };
@@ -64,14 +64,14 @@ export function FiltroModalidade({ valor, rota }: { valor: Filtro; rota: string 
 
 /** Os números principais de um treino, iguais em todas as telas. */
 export const numerosDoTreino = (a: Resumo): [string, string][] => [
-  ['Distância', `${decimal(a.km)} km`],
+  ['Distância', km(a.km)],
   ['Tempo', duracao(a.minutos)],
   a.modalidade === 'corrida'
-    ? ['Ritmo médio', ou(a.ritmo_s_km, (v) => `${ritmo(v)} /km`)]
-    : ['Velocidade', ou(a.velocidade_kmh, (v) => `${decimal(v)} km/h`)],
-  ['FC média', ou(a.fc_media, (v) => `${v} bpm`)],
-  ['Carga', ou(a.carga, (v) => String(Math.round(v)))],
-  ...(a.modalidade === 'pedal' ? ([['Potência', ou(a.potencia, (v) => `${v} W`)]] as [string, string][]) : []),
+    ? ['Ritmo médio', ou(a.ritmo_s_km, ritmoPorKm)]
+    : ['Velocidade', ou(a.velocidade_kmh, kmh)],
+  ['FC média', ou(a.fc_media, bpm)],
+  ['Carga', ou(a.carga, inteiro)],
+  ...(a.modalidade === 'pedal' ? ([['Potência', ou(a.potencia, watts)]] as [string, string][]) : []),
 ];
 
 export function Legenda({ itens, traco }: { itens: [string, string][]; traco?: boolean }) {

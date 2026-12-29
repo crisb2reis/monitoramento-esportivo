@@ -5,7 +5,7 @@ import { Moldura } from '../../ui/Moldura.tsx';
 import { api } from '../../lib/api.ts';
 import { diaDaSemana } from '../../lib/datas.ts';
 import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
-import { decimal, diaMes, duracao, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou } from '../../lib/formato.ts';
+import { bpm, decimal, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos } from '../../lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Calendário' };
 
@@ -26,7 +26,7 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
 
   return (
     <Moldura
-      titulo={`${nomeDoMes(c.mes)}: ${c.total_treinos} ${c.total_treinos === 1 ? 'treino' : 'treinos'} e ${duracao(c.total_min)}`}
+      titulo={`${nomeDoMes(c.mes)}: ${plural(c.total_treinos, 'treino')} e ${duracao(c.total_min)}`}
       sub="Escolha um dia para ver o treino, o sono e o HRV daquela data."
       faixa={
         <div className="linha" style={{ marginTop: 26 }}>
@@ -37,7 +37,7 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
               </Link>
             ))}
           </nav>
-          <div className="aviso">{c.dias_sem_treino} dias sem treino no mês</div>
+          <div className="aviso">{plural(c.dias_sem_treino, 'dia')} sem treino no mês</div>
         </div>
       }
     >
@@ -71,7 +71,7 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
                     {d.treinos.map((a) => (
                       <span className="treino" key={a.id}>
                         <i className="cor" style={{ background: COR[a.modalidade] }} />
-                        {Math.round(a.km)}
+                        {decimal(a.km)}
                       </span>
                     ))}
                   </span>
@@ -92,8 +92,8 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
               <div>
                 <Link style={{ fontWeight: 600, fontSize: 17 }} href={`/atividades?id=${a.id}`}>{a.nome}</Link>
                 <div className="nota">
-                  {NOME[a.modalidade]}: {decimal(a.km)} km em {duracao(a.minutos)}
-                  {a.fc_media !== null && `, ${a.fc_media} bpm`}
+                  {NOME[a.modalidade]}: {km(a.km)} em {duracao(a.minutos)}
+                  {a.fc_media !== null && `, ${bpm(a.fc_media)}`}
                 </div>
               </div>
             </div>
@@ -101,8 +101,8 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
           <Minis
             itens={[
               ['Sono', ou(sel.sono_min, duracao)],
-              ['HRV', ou(sel.hrv, (v) => `${v} ms`)],
-              ['Carga', `${Math.round(sel.carga)}`],
+              ['HRV', ou(sel.hrv, milissegundos)],
+              ['Carga', inteiro(sel.carga)],
             ]}
           />
         </section>

@@ -3,21 +3,39 @@ import { test } from 'node:test';
 import { diaDaSemana, diasEntre, somarDias } from '../lib/datas.ts';
 import { endereco, parametro } from '../lib/endereco.ts';
 import { escala } from '../lib/escala.ts';
-import { comSinal, decimal, duracao, ou, ritmo } from '../lib/formato.ts';
+import { bpm, comSinal, decimal, diaMes, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
 
 test('datas: viradas de mês e de ano', () => {
   assert.equal(somarDias('2026-12-31', 1), '2027-01-01');
   assert.equal(diaDaSemana('2026-12-28'), 0);
   assert.equal(diasEntre('2026-12-27', '2027-01-01'), 5);
+  assert.equal(diaDaSemana('2027-01-03'), 6);
+  assert.equal(somarDias('2027-01-01', -1), '2026-12-31');
+  assert.equal(somarDias('2028-02-28', 1), '2028-02-29');
+  assert.equal(somarDias('2027-02-28', 1), '2027-03-01');
+  assert.equal(diaMes('2027-01-01'), '1 jan');
+  assert.equal(semanaDiaMes('2026-12-31'), 'qui, 31 dez');
 });
 
 test('formatos não produzem 60 minutos nem 60 segundos', () => {
   assert.equal(duracao(444), '7 h 24 min');
   assert.equal(duracao(59.7), '1 h 00 min');
   assert.equal(ritmo(359.6), '6:00');
+  assert.equal(ritmo(330), '5:30');
+  assert.equal(ritmoPorKm(359.5), '6:00 /km');
+  assert.equal(duracao(96), '1 h 36 min');
   assert.equal(decimal(5.25), '5,3');
   assert.equal(comSinal(-3, String), '−3');
   assert.equal(comSinal(0, String), 'igual');
+});
+
+test('unidades e números em português do Brasil', () => {
+  assert.deepEqual([km(10), kmh(28.44), bpm(142), watts(205.6), milissegundos(61)], ['10,0 km', '28,4 km/h', '142 bpm', '206 W', '61 ms']);
+  assert.equal(km(1234.56), '1.234,6 km');
+  assert.equal(inteiro(1999.5), '2.000');
+  assert.equal(decimal(-0.04), '0,0');
+  assert.deepEqual([trecho(5), trecho(0.5)], ['5 km', '0,5 km']);
+  assert.deepEqual([plural(0, 'dia'), plural(1, 'dia'), plural(2, 'dia')], ['0 dias', '1 dia', '2 dias']);
 });
 
 test('zero é um valor; null é falta de dado', () => {

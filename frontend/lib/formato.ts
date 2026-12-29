@@ -8,7 +8,22 @@ const DIAS_LONGOS = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-fe
 const indiceMes = (d: string) => Number(d.slice(5, 7)) - 1;
 
 export const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-export const decimal = (n: number, casas = 1) => n.toFixed(casas).replace('.', ',');
+const formatos = [0, 1].map((casas) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas, signDisplay: 'negative' }));
+/** 1234.56 → "1.234,6" */
+export const decimal = (n: number) => formatos[1].format(n);
+/** 1234.56 → "1.235" */
+export const inteiro = (n: number) => formatos[0].format(n);
+
+export const km = (n: number) => `${decimal(n)} km`;
+export const kmh = (n: number) => `${decimal(n)} km/h`;
+export const bpm = (n: number) => `${inteiro(n)} bpm`;
+export const watts = (n: number) => `${inteiro(n)} W`;
+export const milissegundos = (n: number) => `${inteiro(n)} ms`;
+export const horas = (minutos: number) => `${inteiro(minutos / 60)} h`;
+/** Distância de um trecho, sem casa decimal quando é redonda: "5 km" ou "0,5 km" */
+export const trecho = (n: number) => (Number.isInteger(n) ? `${inteiro(n)} km` : km(n));
+/** plural(1, 'treino') → "1 treino" */
+export const plural = (n: number, um: string, varios = `${um}s`) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 export const diaMes = (d: string) => `${Number(d.slice(8))} ${MESES[indiceMes(d)]}`;
 export const diaMesLongo = (d: string) => `${Number(d.slice(8))} de ${MESES_LONGOS[indiceMes(d)]}`;
 export const semanaDiaMes = (d: string) => `${DIAS[diaDaSemana(d)]}, ${diaMes(d)}`;
@@ -28,6 +43,12 @@ export function ritmo(segundos: number): string {
   const s = Math.round(segundos);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/** 324 → "5:24 /km" */
+export const ritmoPorKm = (segundos: number) => `${ritmo(segundos)} /km`;
+
+/** Diferença de ritmo: "10 s/km" */
+export const segundosPorKm = (segundos: number) => `${inteiro(segundos)} s/km`;
 
 /** Diferença com sinal: "+3 bpm", "−3 bpm" ou "igual" */
 export function comSinal(valor: number, formatar: (v: number) => string): string {

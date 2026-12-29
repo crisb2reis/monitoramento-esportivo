@@ -27,6 +27,15 @@ flowchart LR
 - **O contrato vem do backend.** `npm run tipos:gerar` grava `frontend/openapi.json` e `frontend/lib/contrato.ts`. Um teste do backend falha se o contrato salvo estiver desatualizado.
 - **Dados fictícios têm origem marcada** na coluna `origem`, e as telas mostram o aviso "Dados fictícios". Eles nunca são gravados em um banco que já tenha dados reais.
 
+## Datas, horários e números
+
+- **Treino:** fica no dia do lugar onde aconteceu, mesmo em viagem. A coluna `data_local` não tem fuso e não é convertida.
+- **Sono:** fica na data em que a pessoa acordou. O banco recusa uma noite gravada em outro dia.
+- **Semana:** vai de segunda a domingo.
+- **`FUSO_HORARIO`:** diz que dia é hoje e serve para um horário que venha sem o lugar. A conversão fica só em `backend/app/datas.py`.
+- **Períodos das telas:** contam a partir do último dia com dados, não do relógio.
+- **Formatação:** números, unidades, durações e datas são escritos só por `frontend/lib/formato.ts`. O `npm run estilo` reprova uma unidade escrita direto na tela.
+
 ## Configuração
 
 Todas as variáveis são opcionais no uso local. O modelo está em `.env.example`.
@@ -35,6 +44,7 @@ Todas as variáveis são opcionais no uso local. O modelo está em `.env.example
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
 | `GARMIN_PERSONAL_API_KEY` | Backend | vazia, com o Garmin desligado |
+| `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
 | `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5434 |
 | `DATABASE_URL_TESTE` | Testes do backend | banco `painel_teste` local |
 | `BACKEND_URL` | Frontend, fora do Docker | `http://localhost:8000` |

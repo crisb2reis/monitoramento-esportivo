@@ -6,13 +6,14 @@ uv run python -m app.garmin.baixar            baixa os últimos 28 dias
 
 import json
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import requests
 from garmin_personal_api import GarminPersonalApiError, HttpError
 
 from ..config import config
+from ..datas import hoje as dia_de_hoje
 from .conexao import GarminDesligado, conectar, explicar
 
 DIAS = 28
@@ -20,7 +21,7 @@ PASTA = Path(__file__).parents[2] / "dados-garmin"
 
 
 def baixar(so_testar: bool) -> int:
-    hoje = date.today()
+    hoje = dia_de_hoje()
     de = hoje - timedelta(days=DIAS - 1)
     falhas = 0
     with conectar(config) as g:

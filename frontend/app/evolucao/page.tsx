@@ -4,11 +4,11 @@ import { Linhas } from '../../ui/Graficos.tsx';
 import { Moldura } from '../../ui/Moldura.tsx';
 import { api } from '../../lib/api.ts';
 import { escala } from '../../lib/escala.ts';
-import { decimal, mesCurto, mesLongo, ou, ritmo } from '../../lib/formato.ts';
+import { decimal, inteiro, mesCurto, mesLongo, ou, ritmo, ritmoPorKm, watts } from '../../lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Evolução' };
 
-const vo2 = (v: number) => decimal(v, Number.isInteger(v) ? 0 : 1);
+const vo2 = (v: number) => (Number.isInteger(v) ? inteiro(v) : decimal(v));
 const quando = (m: string) => `${mesCurto(m)} de ${m.slice(0, 4)}`;
 
 /** Primeiro e último mês com dado, ou null se não houver nenhum. */
@@ -74,7 +74,7 @@ export default async function Evolucao() {
       }
     >
       <div className="grade" style={{ ['--min' as string]: '420px' }}>
-        <Secao titulo={leve ? `Corrida: ritmo leve de ${ritmo(-leve.fim.valor)} /km` : 'Corrida: ritmo leve'} nota="Média das rodagens leves. Mais alto no gráfico é mais rápido">
+        <Secao titulo={leve ? `Corrida: ritmo leve de ${ritmoPorKm(-leve.fim.valor)}` : 'Corrida: ritmo leve'} nota="Média das rodagens leves. Mais alto no gráfico é mais rápido">
           {leve ? (
             <Linhas
               descricao="Ritmo médio leve por mês"
@@ -83,13 +83,13 @@ export default async function Evolucao() {
               altura={190}
               rotulos={rotulos}
               series={[{ valores: ritmos, cor: 'var(--corrida)' }]}
-              dicas={meses.map((m) => `${quando(m.mes)}\n${ou(m.ritmo_leve_s_km, (v) => `${ritmo(v)} /km`)}`)}
+              dicas={meses.map((m) => `${quando(m.mes)}\n${ou(m.ritmo_leve_s_km, ritmoPorKm)}`)}
             />
           ) : (
             <p>Nenhuma rodagem leve no período.</p>
           )}
         </Secao>
-        <Secao titulo={potencia ? `Pedal: ${potencia.fim.valor} W em 20 min` : 'Pedal: potência em 20 min'} nota="Melhor média de 20 minutos no mês. Exige medidor de potência">
+        <Secao titulo={potencia ? `Pedal: ${watts(potencia.fim.valor)} em 20 min` : 'Pedal: potência em 20 min'} nota="Melhor média de 20 minutos no mês. Exige medidor de potência">
           {potencia ? (
             <Linhas
               descricao="Melhor potência média de 20 minutos por mês"
@@ -97,7 +97,7 @@ export default async function Evolucao() {
               altura={190}
               rotulos={rotulos}
               series={[{ valores: potencias, cor: 'var(--pedal)' }]}
-              dicas={meses.map((m) => `${quando(m.mes)}\n${ou(m.potencia_20min, (v) => `${v} W`)}`)}
+              dicas={meses.map((m) => `${quando(m.mes)}\n${ou(m.potencia_20min, watts)}`)}
             />
           ) : (
             <p>Nenhum pedal com medidor de potência no período.</p>

@@ -17,7 +17,8 @@ export default defineConfig({
   projects: [
     { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts' },
     { name: 'computador', testMatch: '*.spec.ts', dependencies: ['primeiro acesso'], use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: sessao } },
-    { name: 'celular', testMatch: 'telas.spec.ts', dependencies: ['primeiro acesso'], use: { viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
+    // Fusos distantes no celular e no servidor: as datas das telas não podem mudar.
+    { name: 'celular', testMatch: 'telas.spec.ts', dependencies: ['primeiro acesso'], use: { timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
   ],
   webServer: [
     {
@@ -28,7 +29,7 @@ export default defineConfig({
     },
     {
       command: 'npm run build && node testes/telas/servidor.mjs',
-      env: { BACKEND_URL: `http://localhost:${BACKEND}`, PORT: String(FRONTEND), NEXT_TELEMETRY_DISABLED: '1' },
+      env: { BACKEND_URL: `http://localhost:${BACKEND}`, PORT: String(FRONTEND), TZ: 'Pacific/Pago_Pago', NEXT_TELEMETRY_DISABLED: '1' },
       url: `http://localhost:${FRONTEND}/configurar`,
       timeout: 180_000,
     },
