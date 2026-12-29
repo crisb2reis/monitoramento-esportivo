@@ -14,7 +14,7 @@ export default function Erro({ reset }: { reset: () => void }) {
   return (
     <Casca>
       <h1>Não deu para carregar esta tela</h1>
-      <p>O servidor de dados não respondeu. Confira se o backend e o banco estão ligados.</p>
+      <p>Tente de novo. Se continuar, confira se o backend e o banco estão ligados.</p>
       <button type="button" className="botao cheio" onClick={tentar}>Tentar de novo</button>
     </Casca>
   );

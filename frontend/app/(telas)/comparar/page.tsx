@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Secao } from '../../../ui/Basicos.tsx';
+import { Bloco, Secao } from '../../../ui/Basicos.tsx';
 import { EscolhaDeTreinos } from '../../../ui/EscolhaDeTreinos.tsx';
 import { Linhas } from '../../../ui/Graficos.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
@@ -56,22 +56,24 @@ export default comDados(async function Comparar({ searchParams }: { searchParams
         <>
           <EscolhaDeTreinos a={a.id} b={b.id} cores={CORES} opcoes={opcoes.map((o) => ({ id: o.id, nome: `${diaMes(o.data)}: ${o.nome}, ${ou(o.km, km)}` }))} />
           {n > 0 && (
-            <Linhas
-              descricao="Ritmo por quilômetro dos dois treinos"
-              eixo={escala([...linha(a), ...linha(b)], 10)}
-              formatar={(v) => ritmo(-v)}
-              altura={270}
-              pontas={false}
-              rotulos={['km 1', 'Ritmo por quilômetro. Mais alto é mais rápido', `km ${n}`]}
-              series={[{ valores: linha(b), cor: CORES.b }, { valores: linha(a), cor: CORES.a }]}
-              dicas={Array.from({ length: n }, (_, i) => `km ${i + 1}\nA: ${noKm(a, i)}\nB: ${noKm(b, i)}`)}
-            />
+            <Bloco>
+              {() => <Linhas
+                descricao="Ritmo por quilômetro dos dois treinos"
+                eixo={escala([...linha(a), ...linha(b)], 10)}
+                formatar={(v) => ritmo(-v)}
+                altura={270}
+                pontas={false}
+                rotulos={['km 1', 'Ritmo por quilômetro. Mais alto é mais rápido', `km ${n}`]}
+                series={[{ valores: linha(b), cor: CORES.b }, { valores: linha(a), cor: CORES.a }]}
+                dicas={Array.from({ length: n }, (_, i) => `km ${i + 1}\nA: ${noKm(a, i)}\nB: ${noKm(b, i)}`)}
+              />}
+            </Bloco>
           )}
         </>
       }
     >
       <Secao titulo="Resumo" nota="Batimentos por km junta ritmo e frequência cardíaca: quanto menor, menos esforço para a mesma distância">
-          {() => (<><div className="rolagem">
+        <div className="rolagem">
           <table className="folga" style={{ minWidth: 480 }}>
             <thead>
               <tr>
@@ -95,8 +97,8 @@ export default comDados(async function Comparar({ searchParams }: { searchParams
               })}
             </tbody>
           </table>
-        </div></>)}
-        </Secao>
+        </div>
+      </Secao>
     </Moldura>
   );
 });

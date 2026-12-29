@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { FiltroModalidade, Legenda, lerFiltro, Numero, Secao } from '../../../ui/Basicos.tsx';
+import { Bloco, FiltroModalidade, Legenda, lerFiltro, Numero, Secao } from '../../../ui/Basicos.tsx';
 import { BarrasH, Colunas, Linhas } from '../../../ui/Graficos.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { ZONAS } from '../../../ui/zonas.ts';
@@ -35,21 +35,23 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
             <FiltroModalidade valor={filtro} rota="/treino" />
             <Legenda itens={[['var(--pedal-escuro)', 'Pedal'], ['var(--corrida-escuro)', 'Corrida']]} />
           </div>
-          <Colunas
-            descricao="Horas de treino por semana nas últimas 12 semanas"
-            eixo={escala([0, ...t.semanas.map((s) => s.corrida.minutos + s.pedal.minutos)], 180)}
-            formatar={horas}
-            altura={280}
-            largura="min(44px, 72%)"
-            rotulos={[`semana de ${diaMes(t.semanas[0].inicio)}`, `semana de ${diaMes(ultima.inicio)}`]}
-            colunas={t.semanas.map((s) => ({
-              dica: `${diaMes(s.inicio)} a ${diaMes(s.fim)}\nCorrida: ${duracao(s.corrida.minutos)}, ${km(s.corrida.km)}\nPedal: ${duracao(s.pedal.minutos)}, ${km(s.pedal.km)}`,
-              partes: [
-                { valor: filtro === 'pedal' ? 0 : s.corrida.minutos, cor: 'var(--corrida-escuro)' },
-                { valor: filtro === 'corrida' ? 0 : s.pedal.minutos, cor: 'var(--pedal-escuro)' },
-              ],
-            }))}
-          />
+          <Bloco>
+            {() => <Colunas
+              descricao="Horas de treino por semana nas últimas 12 semanas"
+              eixo={escala([0, ...t.semanas.map((s) => s.corrida.minutos + s.pedal.minutos)], 180)}
+              formatar={horas}
+              altura={280}
+              largura="min(44px, 72%)"
+              rotulos={[`semana de ${diaMes(t.semanas[0].inicio)}`, `semana de ${diaMes(ultima.inicio)}`]}
+              colunas={t.semanas.map((s) => ({
+                dica: `${diaMes(s.inicio)} a ${diaMes(s.fim)}\nCorrida: ${duracao(s.corrida.minutos)}, ${km(s.corrida.km)}\nPedal: ${duracao(s.pedal.minutos)}, ${km(s.pedal.km)}`,
+                partes: [
+                  { valor: filtro === 'pedal' ? 0 : s.corrida.minutos, cor: 'var(--corrida-escuro)' },
+                  { valor: filtro === 'corrida' ? 0 : s.pedal.minutos, cor: 'var(--pedal-escuro)' },
+                ],
+              }))}
+            />}
+          </Bloco>
           <p className="aviso" style={{ marginTop: 10 }}>O filtro muda só o gráfico acima.</p>
           <div className="numeros">
             <Numero rotulo="Corrida" valor={decimal(ultima.corrida.km)} unidade="km" obs={duracao(ultima.corrida.minutos)} />
@@ -84,18 +86,22 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
               : `Média diária. A de 7 dias está ${dc === 0 ? 'igual à' : `${Math.abs(dc)}% ${dc > 0 ? 'acima' : 'abaixo'} da`} de 42 dias`
           }
         >
-          <Legenda traco itens={[['#6a4ce2', `7 dias: ${ou(agora.curta, inteiro)}`], ['#7b8794', `42 dias: ${ou(agora.longa, inteiro)}`]]} />
-          <Linhas
-            descricao="Carga média diária de 7 e de 42 dias"
-            eixo={escala([0, ...t.carga.flatMap((c) => [c.curta, c.longa])], 25)}
-            altura={210}
-            rotulos={[diaMes(t.carga[0].data), diaMes(agora.data)]}
-            series={[
-              { valores: t.carga.map((c) => c.longa), cor: '#7b8794' },
-              { valores: t.carga.map((c) => c.curta), cor: '#6a4ce2' },
-            ]}
-            dicas={t.carga.map((c) => `${diaMes(c.data)}\n7 dias: ${ou(c.curta, inteiro)}\n42 dias: ${ou(c.longa, inteiro)}`)}
-          />
+          {() => (
+            <>
+              <Legenda traco itens={[['#6a4ce2', `7 dias: ${ou(agora.curta, inteiro)}`], ['#7b8794', `42 dias: ${ou(agora.longa, inteiro)}`]]} />
+              <Linhas
+                descricao="Carga média diária de 7 e de 42 dias"
+                eixo={escala([0, ...t.carga.flatMap((c) => [c.curta, c.longa])], 25)}
+                altura={210}
+                rotulos={[diaMes(t.carga[0].data), diaMes(agora.data)]}
+                series={[
+                  { valores: t.carga.map((c) => c.longa), cor: '#7b8794' },
+                  { valores: t.carga.map((c) => c.curta), cor: '#6a4ce2' },
+                ]}
+                dicas={t.carga.map((c) => `${diaMes(c.data)}\n7 dias: ${ou(c.curta, inteiro)}\n42 dias: ${ou(c.longa, inteiro)}`)}
+              />
+            </>
+          )}
         </Secao>
       </div>
     </Moldura>

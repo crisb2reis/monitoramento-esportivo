@@ -10,8 +10,15 @@ interface Props {
 }
 
 async function SemDados() {
-  const garmin = await tentar(api.garmin());
-  if (garmin && garmin.estado !== 'desconectado') {
+  const garmin = await api.garmin();
+  if (garmin.estado === 'vencida' || garmin.estado === 'recusada' || garmin.estado === 'ilegivel') {
+    return (
+      <Moldura titulo="Troque a chave para trazer os seus dados" sub="O painel ainda não tem nenhum dado seu, e a chave salva não funciona mais.">
+        <p><Ir className="botao cheio" href="/garmin">Trocar a chave do Garmin</Ir></p>
+      </Moldura>
+    );
+  }
+  if (garmin.estado !== 'desconectado') {
     return (
       <Moldura titulo="Seus dados ainda não chegaram" sub="As telas aparecem assim que a primeira sincronização trouxer os seus dados.">
         <p>A primeira pode levar alguns minutos. O relógio também precisa ter enviado os dados para o aplicativo Garmin Connect.</p>
@@ -34,6 +41,7 @@ async function SemDados() {
 /** Uma tela de dados. Enquanto não houver nenhum, explica como conseguir. */
 export const comDados = (Pagina: (p: Props) => Promise<ReactNode>) =>
   async function Tela(p: Props) {
-    const s = await api.situacao();
-    return s.ultimo_dia === null ? <SemDados /> : Pagina(p);
+    // Se a situação falhar, a tela ainda pode abrir com a própria consulta.
+    const s = await tentar(api.situacao());
+    return s?.ultimo_dia === null ? <SemDados /> : Pagina(p);
   };

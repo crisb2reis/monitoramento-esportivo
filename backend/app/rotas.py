@@ -23,9 +23,9 @@ DIARIAS = (Noite, Hrv, ResumoDiario)
 
 
 def ultima_data(s: Session) -> date | None:
-    dias = (s.scalar(select(func.max(t.data))) for t in DIARIAS)
-    # Quem não usa o relógio fora dos treinos só tem atividades.
-    return max(filter(None, dias), default=None) or s.scalar(select(func.max(Atividade.data_local)))
+    # As atividades contam: há quem só use o relógio para treinar.
+    datas = (*(t.data for t in DIARIAS), Atividade.data_local)
+    return max(filter(None, (s.scalar(select(func.max(c))) for c in datas)), default=None)
 
 
 def ultimo_dia(s: Session) -> date:

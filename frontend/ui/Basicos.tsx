@@ -45,6 +45,9 @@ function montar(conteudo: () => ReactNode): ReactNode {
   }
 }
 
+/** Uma parte da tela fora de uma Secao, como o gráfico do topo. */
+export const Bloco = ({ children }: { children: () => ReactNode }) => montar(children);
+
 export const FalhaNoBloco = () => <p role="alert">Não deu para mostrar esta parte. Recarregue a página para tentar de novo.</p>;
 
 export function Secao({ titulo, nota, children }: { titulo: string; nota?: string; children: ReactNode | (() => ReactNode) }) {

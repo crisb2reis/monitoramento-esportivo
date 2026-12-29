@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -142,6 +142,14 @@ def test_o_mesmo_indicador_tem_o_mesmo_valor_em_todas_as_telas(api, com_dados):
     treino = api.get("/api/treino").json()
     semana = [d["carga"] for d in dias.values() if "2026-12-22" <= d["data"] <= "2026-12-28"]
     assert treino["carga"][-1]["curta"] == pytest.approx(sum(semana) / 7)
+
+
+def test_treino_mais_novo_que_a_ultima_noite_conta(api, com_dados):
+    ultima = com_dados.scalar(select(func.max(Atividade.data_local)))
+    for tabela in (Noite, Hrv, ResumoDiario):
+        com_dados.execute(delete(tabela).where(tabela.data > ultima - timedelta(days=60)))
+    assert api.get("/api/situacao").json()["ultimo_dia"] == f"{ultima}"
+    assert api.get("/api/hoje").json()["noite"]["sono_min"] is None
 
 
 def test_so_com_atividades_as_telas_abrem(api, com_dados):

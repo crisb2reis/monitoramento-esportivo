@@ -1,4 +1,4 @@
-import { Minis, NOME, Numero, numerosDoTreino, Secao } from '../../ui/Basicos.tsx';
+import { Bloco, Minis, NOME, Numero, numerosDoTreino, Secao } from '../../ui/Basicos.tsx';
 import { Colunas, Linhas } from '../../ui/Graficos.tsx';
 import { Moldura } from '../../ui/Moldura.tsx';
 import { comDados } from '../../ui/Tela.tsx';
@@ -72,7 +72,7 @@ export default comDados(async function Hoje() {
       sub={`Noite de ${nomeDoDia(somarDias(data, -1))} para ${nomeDoDia(data)}, ${diaMesLongo(data)}.`}
       faixa={
         <>
-          <Hipnograma noite={noite} />
+          <Bloco>{() => Hipnograma({ noite })}</Bloco>
           <div className="numeros">
             <Numero rotulo="Pontuação do sono" valor={ou(noite.pontuacao, inteiro)} unidade="de 100" obs={`média de 14 noites: ${ou(r.media_pontuacao_14, inteiro)}`} />
             <Numero rotulo="HRV noturno" valor={ou(noite.hrv, inteiro)} unidade="ms" obs={faixa ? `sua faixa: ${faixa.minimo} a ${milissegundos(faixa.maximo)}` : 'faixa pessoal ainda sem dado'} />

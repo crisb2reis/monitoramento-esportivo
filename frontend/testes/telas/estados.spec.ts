@@ -37,6 +37,11 @@ test('uma falha no topo ou no detalhe não derruba o restante', async ({ page })
     await page.goto(rota);
     await expect(h1(page)).toHaveText(titulo);
   }
+  await desviar(page, { '/api/situacao': { codigo: 500 } });
+  for (const { rota, titulo } of TELAS) {
+    await page.goto(rota);
+    await expect(h1(page)).toHaveText(titulo);
+  }
   await page.goto('/atividades');
   const linha = page.locator('tbody tr').nth(2).getByRole('link');
   const id = new URL((await linha.getAttribute('href'))!, 'http://localhost').searchParams.get('id');
@@ -57,6 +62,14 @@ test('um dado inesperado em um bloco não derruba os outros', async ({ page }) =
   await expect(page.getByRole('figure', { name: 'Duração do sono' })).toBeVisible();
 });
 
+test('a carga absurda de um dia não derruba o restante de Treino', async ({ page }) => {
+  const carga = Array.from({ length: 84 }, (_, i) => ({ data: '2026-12-28', curta: i ? 50 : 1e15, longa: 50 }));
+  await desviar(page, { '/api/treino': { corpo: { carga } } });
+  await page.goto('/treino');
+  await expect(h1(page)).toHaveText(TELAS[1].titulo);
+  await expect(page.locator('main').getByRole('alert')).toHaveCount(1);
+});
+
 test('sem nenhum dado, as telas explicam como conectar o Garmin', async ({ page }) => {
   await desviar(page, { '/api/situacao': { corpo: { origem: null, ultimo_dia: null } }, '/api/garmin': { corpo: { estado: 'desconectado', vence_em: null } } });
   for (const { rota } of TELAS) {
@@ -71,6 +84,11 @@ test('com a chave salva e sem dados, as telas avisam que eles ainda vão chegar'
   await desviar(page, { '/api/situacao': { corpo: { origem: null, ultimo_dia: null } }, '/api/garmin': { corpo: { estado: 'ativa' } } });
   await page.goto('/treino');
   await expect(h1(page)).toHaveText('Seus dados ainda não chegaram');
+  for (const estado of ['vencida', 'recusada', 'ilegivel']) {
+    await desviar(page, { '/api/situacao': { corpo: { origem: null, ultimo_dia: null } }, '/api/garmin': { corpo: { estado } } });
+    await page.goto('/treino');
+    await expect(h1(page)).toHaveText('Troque a chave para trazer os seus dados');
+  }
 });
 
 test('com dados parciais, o que falta aparece como sem dado', async ({ page }) => {
@@ -88,6 +106,11 @@ test('enquanto os dados não chegam, a tela mostra que está carregando', async 
   await expect(h1(page)).toHaveText(TELAS[0].titulo);
   await expect(h1(page)).toHaveText(TELAS[1].titulo);
   await expect(page.getByText('Carregando os seus dados…')).toHaveCount(0);
+  await page.goto('/comparar');
+  await desviar(page, { '/api/comparar': { espera: 2_000 } });
+  await page.getByLabel('Treino B').selectOption({ index: 5 });
+  await expect(page.getByText('Carregando os seus dados…')).toBeVisible();
+  await expect(page).toHaveURL(/b=\d+/);
 });
 
 test('sem sessão, o servidor nega a tela antes de enviar qualquer parte dela', async ({ page }) => {

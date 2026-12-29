@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Legenda, Numero, Secao } from '../../../ui/Basicos.tsx';
+import { Bloco, Legenda, Numero, Secao } from '../../../ui/Basicos.tsx';
 import { Linhas } from '../../../ui/Graficos.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
@@ -61,16 +61,18 @@ export default comDados(async function Evolucao() {
           <div style={{ margin: '22px 0 18px' }}>
             <Legenda traco itens={[['var(--corrida-escuro)', 'Corrida'], ['var(--pedal-escuro)', 'Pedal']]} />
           </div>
-          <Linhas
-            descricao="VO2 máximo por mês, na corrida e no pedal"
-            eixo={escala(todos.flatMap((v) => [v - 1, v + 1]), 2)}
-            altura={270}
-            pontas={false}
-            alinhado
-            rotulos={meses.map((m) => mesCurto(m.mes))}
-            series={[{ valores: vp, cor: 'var(--pedal-escuro)' }, { valores: vc, cor: 'var(--corrida-escuro)' }]}
-            dicas={meses.map((m) => `${quando(m.mes)}\nCorrida: ${ou(m.vo2_corrida, vo2)}\nPedal: ${ou(m.vo2_pedal, vo2)}`)}
-          />
+          <Bloco>
+            {() => <Linhas
+              descricao="VO2 máximo por mês, na corrida e no pedal"
+              eixo={escala(todos.flatMap((v) => [v - 1, v + 1]), 2)}
+              altura={270}
+              pontas={false}
+              alinhado
+              rotulos={meses.map((m) => mesCurto(m.mes))}
+              series={[{ valores: vp, cor: 'var(--pedal-escuro)' }, { valores: vc, cor: 'var(--corrida-escuro)' }]}
+              dicas={meses.map((m) => `${quando(m.mes)}\nCorrida: ${ou(m.vo2_corrida, vo2)}\nPedal: ${ou(m.vo2_pedal, vo2)}`)}
+            />}
+          </Bloco>
         </>
       }
     >
