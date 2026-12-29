@@ -9,7 +9,12 @@ from app.gravacao import gravar
 from app.modelos import Atividade, Marca, Noite
 
 HOJE = date(2026, 12, 10)
-PROVA = {"nome": " Meia da cidade ", "data": "2027-01-24", "distancia_m": 21_100, "tempo_desejado_s": 6300}
+PROVA = {
+    "nome": " Meia da cidade 🏃‍♀️ ",
+    "data": "2027-01-24",
+    "distancia_m": 21_100,
+    "tempo_desejado_s": 6300,
+}
 CORRIDA = {"ano": 2026, "medida": "distancia_corrida", "alvo": 100_000}
 SONO = {"ano": 2026, "medida": "noites_de_sono", "alvo": 3, "sono_minimo_s": 25_200}
 
@@ -53,7 +58,7 @@ def test_prova_com_estimativa_grafico_e_longoes(api, sessao):
     assert api.post("/api/metas/provas", json=PROVA).status_code == 204
     r = ver(api)
     p = r["provas"][0]
-    assert (p["nome"], p["dias_restantes"], p["ritmo_s_km"]) == ("Meia da cidade", 45, 299)
+    assert (p["nome"], p["dias_restantes"], p["ritmo_s_km"]) == ("Meia da cidade 🏃‍♀️", 45, 299)
     assert r["base"] == {"atividade_id": melhor, "data": "2026-12-05", "tempo_10km_s": 3000}
     assert p["estimativa_s"] == calculos.riegel(3000, 10_000, 21_100)
     assert p["diferenca_s"] == p["estimativa_s"] - 6300
