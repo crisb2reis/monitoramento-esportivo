@@ -2,7 +2,7 @@
 
 Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal registrados em um relógio Garmin.
 
-**Stack:** FastAPI no backend, Next.js no frontend e PostgreSQL no banco.
+**Stack:** FastAPI no backend, Next.js no frontend e PostgreSQL no banco. As decisões e as variáveis de ambiente estão em [docs/arquitetura.md](docs/arquitetura.md).
 
 ## Estado atual
 
@@ -13,10 +13,14 @@ A primeira versão tem as telas Hoje, Treino, Evolução, Atividades, Calendári
 Com o [Docker](https://docs.docker.com/get-started/get-docker/) instalado:
 
 ```bash
+git clone https://github.com/crisb2reis/monitoramento-esportivo.git
+cd monitoramento-esportivo
 docker compose up --build
 ```
 
 Abra http://localhost:3000. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8000/docs.
+
+Para parar, use `docker compose down`. Para apagar também o banco, use `docker compose down -v`.
 
 O painel ainda não tem login, por isso só responde no seu próprio computador. Não publique esta versão na internet.
 
