@@ -19,18 +19,26 @@ function extremos(meses: { mes: string }[], valores: (number | null)[]) {
 }
 type Extremos = ReturnType<typeof extremos>;
 
+const umMes = (e: NonNullable<Extremos>) => e.inicio.mes === e.fim.mes;
+
 const variacao = (e: NonNullable<Extremos>) => {
+  if (umMes(e)) return `está em ${vo2(e.fim.valor)}`;
   const n = Math.round((e.fim.valor - e.inicio.valor) * 10) / 10;
   return n === 0 ? 'ficou estável' : `${n > 0 ? 'subiu' : 'caiu'} ${vo2(Math.abs(n))} ${Math.abs(n) === 1 ? 'ponto' : 'pontos'}`;
 };
 
 function titulo(corrida: Extremos, pedal: Extremos, leve: Extremos, potencia: Extremos): string {
   if (!corrida && !pedal) {
-    // O ritmo está negativo: subir é ficar mais rápido.
-    const ritmo = leve && leve.fim.valor - leve.inicio.valor;
-    if (ritmo !== null) return ritmo === 0 ? 'Seu ritmo leve ficou estável' : `Seu ritmo leve ficou ${segundosPorKm(Math.abs(ritmo))} mais ${ritmo > 0 ? 'rápido' : 'lento'}`;
-    const w = potencia && potencia.fim.valor - potencia.inicio.valor;
-    if (w !== null) return w === 0 ? 'Sua potência em 20 min ficou estável' : `Sua potência em 20 min ${w > 0 ? 'subiu' : 'caiu'} ${watts(Math.abs(w))}`;
+    if (leve && !umMes(leve)) {
+      // O ritmo está negativo: subir é ficar mais rápido.
+      const d = leve.fim.valor - leve.inicio.valor;
+      return d === 0 ? 'Seu ritmo leve ficou estável' : `Seu ritmo leve ficou ${segundosPorKm(Math.abs(d))} mais ${d > 0 ? 'rápido' : 'lento'}`;
+    }
+    if (potencia && !umMes(potencia)) {
+      const d = potencia.fim.valor - potencia.inicio.valor;
+      return d === 0 ? 'Sua potência em 20 min ficou estável' : `Sua potência em 20 min ${d > 0 ? 'subiu' : 'caiu'} ${watts(Math.abs(d))}`;
+    }
+    if (leve || potencia) return 'Só há um mês de dados até agora';
     return 'Ainda não há dados para mostrar a evolução';
   }
   if (corrida && pedal) {
@@ -52,7 +60,7 @@ export default comDados(async function Evolucao() {
   const leve = extremos(meses, ritmos);
   const potencia = extremos(meses, potencias);
   const rotulos = [quando(meses[0].mes), quando(meses.at(-1)!.mes)];
-  const desde = (e: Extremos) => (e ? `era ${vo2(e.inicio.valor)} em ${mesLongo(e.inicio.mes)}` : 'no período');
+  const desde = (e: Extremos) => (e && umMes(e) ? `em ${mesLongo(e.fim.mes)}` : e ? `era ${vo2(e.inicio.valor)} em ${mesLongo(e.inicio.mes)}` : 'no período');
   const todos = [...vc, ...vp].filter((v) => v !== null);
 
   return (
@@ -114,7 +122,7 @@ export default comDados(async function Evolucao() {
               dicas={meses.map((m) => `${quando(m.mes)}\n${ou(m.potencia_20min, watts)}`)}
             />
           ) : (
-            <p>Nenhum pedal com potência no período. Ela exige um medidor de potência na bicicleta.</p>
+            <p>Nenhum pedal de 20 minutos ou mais com potência no período. Ela exige um medidor de potência na bicicleta.</p>
           )}
         </Secao>
       </div>

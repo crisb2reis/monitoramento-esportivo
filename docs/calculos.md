@@ -30,8 +30,8 @@ O painel procura o melhor trecho contínuo dentro do arquivo de cada atividade, 
 - **Corrida:** o menor tempo em 1, 5, 10 e 15 km no ano. A marca anterior é a melhor do ano antes do dia do recorde. Empatar não conta como recorde novo.
 - **Pedal:** a maior potência média de 5 segundos a 60 minutos, nos últimos 90 dias e nos 90 anteriores.
 - **Pausas:** contam no tempo. Um trecho com parada no meio não é contínuo.
-- **Falhas de GPS:** um trecho não pode passar por um avanço acima de 12 m/s, nem ser mais rápido que os recordes mundiais.
-- **Falhas de potência:** leitura vazia, acima de 2.500 W ou depois de mais de 10 segundos sem registro conta como zero.
+- **Falhas de GPS:** um trecho não pode passar por um avanço acima de 12 m/s. Se algum trecho for mais rápido que os recordes mundiais, ou se houver cinco avanços assim, a atividade inteira fica sem marcas, porque costuma ser o relógio ligado no carro. Um carro lento, em ritmo que uma pessoa consegue correr, não dá para distinguir.
+- **Falhas de potência:** leitura vazia, acima de 2.500 W ou depois de mais de 10 segundos sem registro conta como zero. Se alguma média passar do que os melhores do mundo conseguem, a atividade fica sem marcas.
 - **Atividade excluída:** as marcas dela saem junto, e o recorde volta para a próxima melhor.
 
 Os números podem ser diferentes dos recordes do Garmin Connect, que usa outras regras.

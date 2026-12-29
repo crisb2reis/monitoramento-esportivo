@@ -9,9 +9,8 @@ from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from ..banco import motor
-from ..calculos import TEMPO_MINIMO_S
 from ..garmin.fit import Ponto
-from ..garmin.marcas import melhor_tempo
+from ..garmin.marcas import melhores_tempos
 from ..gravacao import gravar
 from ..modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario
 
@@ -40,15 +39,13 @@ def marcar(s: Session) -> None:
         if a.modalidade == "corrida":
             tempos = [0, *accumulate(a.trechos)]
             pontos = [Ponto(t, km * 1000, None, t) for km, t in enumerate(tempos)]
-            valores = {m: melhor_tempo(pontos, m) for m in TEMPO_MINIMO_S}
+            valores = melhores_tempos(pontos)
         else:
             media = a.potencia_media or 0
             valores = {t: round(media * f) for t, f in CURVA.items() if media and t <= a.duracao_s}
         medida = "tempo" if a.modalidade == "corrida" else "potencia"
         linhas += [
-            {"atividade_id": a.id, "medida": medida, "referencia": r, "valor": v}
-            for r, v in valores.items()
-            if v
+            {"atividade_id": a.id, "medida": medida, "referencia": r, "valor": v} for r, v in valores.items()
         ]
     gravar(s, Marca, linhas)
 

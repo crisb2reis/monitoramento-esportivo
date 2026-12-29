@@ -172,6 +172,9 @@ test('sem VO2 máx., a frase de Evolução usa outro indicador', async ({ page }
   await expect(h1(page)).toHaveText('Seu ritmo leve ficou 15 s/km mais rápido');
   await expect(page.getByText('O Garmin não informou o VO2 máx. neste período.')).toBeVisible();
   await expect(page.getByText('Ela exige um medidor de potência na bicicleta.')).toBeVisible();
+  await desviar(page, { '/api/evolucao': { corpo: { meses: meses(null, 330) } } });
+  await page.goto('/evolucao');
+  await expect(h1(page)).toHaveText('Só há um mês de dados até agora');
   await desviar(page, { '/api/evolucao': { corpo: { meses: meses(null, null) } } });
   await page.goto('/evolucao');
   await expect(h1(page)).toHaveText('Ainda não há dados para mostrar a evolução');
@@ -180,7 +183,7 @@ test('sem VO2 máx., a frase de Evolução usa outro indicador', async ({ page }
 test('com menos de dois longões, Comparar explica o que falta', async ({ page }) => {
   await desviar(page, { '/api/comparar': { corpo: { opcoes: [], a: null, b: null } } });
   await page.goto('/comparar');
-  await expect(page.getByText('Faltam dois longões para comparar.')).toBeVisible();
+  await expect(page.getByText('São necessários dois longões para comparar')).toBeVisible();
 });
 
 test('Recordes sem dados explica por que está vazio', async ({ page }) => {

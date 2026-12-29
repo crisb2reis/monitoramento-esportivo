@@ -323,8 +323,10 @@ def comparar(s: Sessao, a: IdOpcional = None, b: IdOpcional = None):
     par = calculos.par_para_comparar(opcoes)
     if par is None:
         return {"opcoes": [resumo(c) for c in opcoes], "a": None, "b": None}
-    escolhidas = (por_id[a] if a is not None else par[0], por_id[b] if b is not None else par[1])
-    x, y = (detalhe(c, por_tipo[c.id]) for c in escolhidas)
+    # Com só um lado no endereço, o outro vem da sugestão, sem repetir o mesmo treino.
+    um = por_id[a] if a is not None else next(c for c in par if c.id != b)
+    outro = por_id[b] if b is not None else next(c for c in reversed(par) if c.id != um.id)
+    x, y = (detalhe(c, por_tipo[c.id]) for c in (um, outro))
     return {"opcoes": [resumo(c) for c in opcoes], "a": x, "b": y}
 
 
@@ -347,7 +349,7 @@ def recordes(s: Sessao):
         recente = anterior is not None and atual["data"] > hoje - timedelta(days=30)
         corrida.append({"metros": metros, "atual": atual, "anterior": anterior, "recente": recente})
     potencia = []
-    for segundos in calculos.DURACOES_S:
+    for segundos in calculos.POTENCIA_MAXIMA_W:
         maiores = [
             max((m["valor"] for m in marcas_entre(s, "potencia", segundos, de, ate)), default=None)
             for de, ate in (

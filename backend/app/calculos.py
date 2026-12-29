@@ -13,7 +13,18 @@ LIMITES_DE_CARGA = (60, 100)
 
 # Recordes. Distância em metros: o menor tempo aceito em segundos, um pouco abaixo dos recordes mundiais.
 TEMPO_MINIMO_S = {1_000: 125, 5_000: 750, 10_000: 1_560, 15_000: 2_420}
-DURACOES_S = (5, 15, 30, 60, 120, 300, 600, 1_200, 3_600)
+# Duração em segundos: a maior potência média aceita em watts, um pouco acima dos melhores do mundo.
+POTENCIA_MAXIMA_W = {
+    5: 2_500,
+    15: 2_000,
+    30: 1_500,
+    60: 1_100,
+    120: 900,
+    300: 700,
+    600: 620,
+    1_200: 570,
+    3_600: 500,
+}
 
 # Classificação do treino. docs/calculos.md explica a regra.
 TIPOS = {

@@ -25,37 +25,55 @@ def corrida(*blocos: tuple[int, float]) -> list[Ponto]:
     return pontos
 
 
+def tempo(pontos: list[Ponto], metros: int) -> int | None:
+    return marcas.melhores_tempos(pontos).get(metros)
+
+
 def test_o_melhor_quilometro_pode_estar_no_meio():
     # 700 m devagar, 1 km a 4 m/s fora das marcas de quilômetro, e o resto devagar.
     pontos = corrida((350, 2), (250, 4), (900, 2))
-    assert marcas.melhor_tempo(pontos, 1000) == 250
+    assert tempo(pontos, 1000) == 250
     # 5 km não cabem em 3,5 km.
-    assert marcas.melhor_tempo(pontos, 5000) is None
+    assert tempo(pontos, 5000) is None
 
 
 def test_a_distancia_exata_vale():
-    assert marcas.melhor_tempo(corrida((1250, 4)), 5000) == 1250
+    assert tempo(corrida((1250, 4)), 5000) == 1250
 
 
 def test_pontos_espacados_sao_interpolados():
     pontos = [Ponto(t, t * 3.0, None, t) for t in range(0, 2000, 7)]
-    assert marcas.melhor_tempo(pontos, 1000) == 333
+    assert tempo(pontos, 1000) == 333
 
 
 def test_pausa_conta_no_tempo_do_trecho():
     sem = fit.ler(arquivo_fit(segundos=400)).pontos
     com = fit.ler(arquivo_fit(segundos=400, pausa_s=600)).pontos
     # Os 100 s antes da pausa mais 1000 m depois dela não cabem sem passar por ela.
-    assert marcas.melhor_tempo(sem, 1000) == 333
-    assert marcas.melhor_tempo(com, 1000) == 333 + 600
+    assert tempo(sem, 1000) == 333
+    assert tempo(com, 1000) == 333 + 600
 
 
 def test_salto_do_gps_nao_vira_recorde():
     pontos = corrida((600, 3))
     salto = [Ponto(p.segundo + 600, p.distancia_m + 1800 + 800, None, p.relogio + 600) for p in pontos[1:]]
-    assert marcas.melhor_tempo(pontos + salto, 1000) == 333
+    assert tempo(pontos + salto, 1000) == 333
+    # O relógio parado não esconde o salto que aconteceu na pausa.
+    na_pausa = [Ponto(p.segundo + 600, p.distancia_m + 4800, None, p.relogio + 1200) for p in pontos]
+    assert tempo(pontos + na_pausa, 1000) == 333
     # Sem salto, mas em velocidade de carro.
-    assert marcas.melhor_tempo(corrida((600, 9)), 1000) is None
+    assert tempo(corrida((600, 9)), 1000) is None
+
+
+@pytest.mark.parametrize(
+    "carro", [[(300, 9.0)], [(900, 9.0)], [(60, 11.5), (30, 0.0)] * 10, [(40, 14.0), (150, 7.0)] * 5]
+)
+def test_quem_esquece_o_relogio_ligado_no_carro_nao_ganha_recorde(carro):
+    assert marcas.melhores_tempos(corrida((2400, 3), *carro)) == {}
+
+
+def test_medidor_travado_nao_vira_recorde():
+    assert marcas.melhores_potencias([(t, 1000) for t in range(1300)]) == {}
 
 
 def test_melhor_potencia():
@@ -165,6 +183,11 @@ def test_comparar_so_oferece_longoes(api, com_dados):
     # Um endereço salvo com outra corrida continua abrindo.
     salvo = api.get("/api/comparar", params={"a": leve, "b": r["b"]["id"]}).json()
     assert salvo["a"]["id"] == leve and leve in {c["id"] for c in salvo["opcoes"]}
+    # Com só um lado no endereço, a tela não compara o treino com ele mesmo.
+    for lado, outro in (("a", "b"), ("b", "a")):
+        for id_ in (r["a"]["id"], r["b"]["id"]):
+            par = api.get("/api/comparar", params={lado: id_}).json()
+            assert par[lado]["id"] == id_ != par[outro]["id"]
     longoes = com_dados.scalars(select(Atividade).where(Atividade.nome == "Longão")).all()
     longoes[0].tipo_manual = "longao"
     for a in longoes[1:]:

@@ -6,7 +6,7 @@ Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal 
 
 ## Estado atual
 
-A primeira versão tem as telas Hoje, Treino, Evolução, Atividades, Calendário e Comparar. Elas começam com dados fictícios, que dão lugar aos seus quando você conecta o Garmin. Metas e Recordes ainda não existem.
+A primeira versão tem as telas Hoje, Treino, Evolução, Atividades, Calendário, Comparar e Recordes. Elas começam com dados fictícios, que dão lugar aos seus quando você conecta o Garmin. A tela Metas ainda não existe.
 
 ## Como rodar
 

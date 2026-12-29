@@ -38,7 +38,7 @@ export default comDados(async function Comparar({ searchParams }: { searchParams
   const { a, b, opcoes } = await api.comparar(await parametro(searchParams, 'a'), await parametro(searchParams, 'b'));
   if (!a || !b) {
     return (
-      <Moldura titulo="Comparar" sub={opcoes.length ? 'Falta mais um longão para comparar. Por enquanto, há só um.' : 'Faltam dois longões para comparar. Ainda não há nenhum.'}>
+      <Moldura titulo="Comparar" sub="São necessários dois longões para comparar, e ainda não há essa quantidade.">
         <p>Esta tela compara longões: corridas de 90 minutos ou mais, ou pelo menos 30% mais longas que o seu costume. Se um treino foi classificado errado, corrija o tipo em <Ir href="/atividades?modalidade=corrida">Atividades</Ir>.</p>
       </Moldura>
     );
