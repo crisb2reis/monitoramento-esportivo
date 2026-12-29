@@ -28,6 +28,7 @@ A coluna "Na documentação" vem dos formatos publicados para a API. A coluna "C
 | VO2 máx. de corrida e de pedal | Sim. Há relatos de que não aparece em toda conta | A conferir |
 | Atividades: distância, tempo, FC média, potência, carga e tempo nas zonas | Sim | A conferir |
 | Voltas, ritmo por quilômetro e potência por trecho | No arquivo FIT de cada atividade | A conferir |
+| Percurso do GPS | No arquivo FIT de cada atividade | A conferir |
 | Tamanho do histórico | Não informa | A conferir |
 
 Campo ausente é gravado como sem dado, nunca como zero. Números negativos também são tratados assim, porque o Garmin os usa para dizer que não mediu. Se faltar uma das cinco zonas, as cinco ficam sem dado, e o painel tenta as do arquivo da atividade.
@@ -66,3 +67,9 @@ Nenhuma mensagem de erro traz a resposta do Garmin nem a chave.
 O painel guarda só atividades dos grupos corrida e ciclismo do Garmin, incluindo trilha, esteira e rolo. Etapas de triatlo não entram, porque a lista traz apenas a atividade principal.
 
 O ritmo e a potência por trecho descontam as pausas do relógio e ignoram o último trecho incompleto. Saltos isolados do sensor são descartados. Se a distância resultar em um ritmo impossível, a atividade fica sem esses trechos. Um salto menor, que não volta, ainda pode deixar um quilômetro rápido demais.
+
+## Percurso
+
+O arquivo FIT traz a latitude e a longitude em semicírculos: `graus = semicírculos × 180 / 2^31`. O painel converte e guarda um ponto a cada 5 metros, ou mais espaçado nos treinos longos, para ficar em cerca de 1.000 pontos. Trechos sem sinal viram uma linha reta. Saltos acima de 40 m/s separam a linha, e as partes com menos de 5% dos pontos são descartadas como falha do GPS.
+
+Na atualização que trouxe o mapa, os arquivos já lidos são baixados mais uma vez. Os percursos aparecem aos poucos, do treino mais recente para o mais antigo.

@@ -40,6 +40,11 @@ class Detalhe(Resumo):
     trechos: list[int]
 
 
+class DetalheComPercurso(Detalhe):
+    # Latitude e longitude em graus, do começo ao fim. Vazio sem GPS
+    percurso: list[tuple[float, float]]
+
+
 class EscolhaDeTipo(BaseModel):
     """Sem tipo, volta a valer a regra do painel."""
 

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app import datas
 from app.banco import motor
-from app.ficticios.carregar import CURVA
+from app.ficticios.carregar import CURVA, percurso
 from app.garmin.conversao import ORIGEM
 from app.gravacao import gravar
 from app.modelos import Atividade, Hrv, Marca, Mes, Meta, Noite, Prova, ResumoDiario, Volta
@@ -65,6 +65,7 @@ def encher() -> None:
         trecho = 1000 if a["modalidade"] == "corrida" else 5000
         ritmo = a["duracao_s"] / a["distancia_m"] * trecho
         a |= {"trecho_m": trecho, "arquivo_lido_em": datetime.now(UTC)}
+        a["percurso"] = percurso(a["id_origem"], a["distancia_m"])
         a["trechos"] = [round(ritmo * r.uniform(0.95, 1.05)) for _ in range(a["distancia_m"] // trecho)]
     with Session(motor) as s:
         gravar(

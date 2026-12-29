@@ -4,6 +4,7 @@ import base64
 import json
 import threading
 import time
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
@@ -57,9 +58,14 @@ def corrida(numero: int, **outros) -> dict:
 
 
 def arquivo_fit(
-    metros_por_s: float = 3.0, pausa_s: int = 0, potencia: int | None = None, segundos=1400
+    metros_por_s: float = 3.0,
+    pausa_s: int = 0,
+    potencia: int | None = None,
+    segundos=1400,
+    posicao: Callable[[int], dict] = lambda _: {},
 ) -> bytes:
-    """Atividade em ritmo constante, com uma pausa opcional no segundo 100."""
+    """Atividade em ritmo constante, com uma pausa opcional no segundo 100.
+    `posicao` dá a latitude e a longitude de cada segundo, em semicírculos."""
     comeco, m = datetime(2026, 12, 28, 9, tzinfo=UTC), Profile["mesg_num"]
     e = Encoder()
     e.write_mesg({"mesg_num": m["FILE_ID"], "type": "activity", "time_created": comeco})
@@ -67,6 +73,7 @@ def arquivo_fit(
     for i in range(segundos + 1):
         agora = comeco + timedelta(seconds=i + (pausa_s if i > 100 else 0))
         registro = {"mesg_num": m["RECORD"], "timestamp": agora, "distance": i * metros_por_s}
+        registro |= posicao(i)
         e.write_mesg(registro | ({} if potencia is None else {"power": potencia}))
         if i == 100 and pausa_s:
             for tipo, quando in (("stop_all", agora), ("start", agora + timedelta(seconds=pausa_s))):
@@ -93,6 +100,11 @@ def arquivo_fit(
         }
     )
     return bytes(e.close())
+
+
+def rumo_ao_norte(segundo: int) -> dict:
+    """3 m/s em linha reta, a partir de 15° S e 45° O, que são contas redondas em semicírculos."""
+    return {"position_lat": round((-15 + segundo * 3 / 111_320) * 2**31 / 180), "position_long": -(2**29)}
 
 
 def pacote(conteudo: bytes, nome: str = "1_ACTIVITY.fit") -> bytes:

@@ -51,6 +51,17 @@ test('uma falha no topo ou no detalhe não derruba o restante', async ({ page })
   await expect(page.locator('tbody tr')).toHaveCount(12);
 });
 
+test('um treino sem GPS avisa no lugar do mapa', async ({ page }) => {
+  await page.goto('/atividades');
+  const id = new URL((await page.locator('tbody tr').first().getByRole('link').getAttribute('href'))!, 'http://localhost').searchParams.get('id');
+  await desviar(page, { [`/api/atividades/${id}`]: { corpo: { percurso: [] } } });
+  await page.reload();
+  const detalhe = page.getByRole('region', { name: 'Detalhe da atividade' });
+  await expect(detalhe).toContainText('Sem dado de GPS.');
+  await expect(detalhe.getByRole('button', { name: 'Mostrar ruas' })).toHaveCount(0);
+  await expect(detalhe).toContainText('Ritmo por quilômetro');
+});
+
 test('um dado inesperado em um bloco não derruba os outros', async ({ page }) => {
   // Um HRV absurdo em um dos dias impede só o gráfico de HRV de ser montado.
   const dias = Array.from({ length: 14 }, (_, i) => ({ data: `2026-12-${15 + i}`, sono_min: 400, hrv: i ? 60 : 1e15, fc_repouso: 50 }));

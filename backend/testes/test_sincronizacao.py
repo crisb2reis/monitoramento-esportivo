@@ -18,6 +18,7 @@ from garmin_falso import (
     corrida,
     noite,
     pacote,
+    rumo_ao_norte,
 )
 from pydantic import SecretStr
 from sqlalchemy import func, select, text, update
@@ -86,7 +87,7 @@ def conta(falso, sessao, cofre_aberto, monkeypatch):
         BATERIA: todo_dia(leituras),
         VO2: todo_dia(lambda d: {"generic": {"calendarDate": d, "vo2MaxPreciseValue": 40 + int(d[8:]) / 10}}),
         ATIVIDADES: lambda p: [t for t in treinos if date.fromisoformat(t["startTimeLocal"][:10]) in dias(p)],
-        ARQUIVO: pacote(arquivo_fit()),
+        ARQUIVO: pacote(arquivo_fit(posicao=rumo_ao_norte)),
     }
     falso.treinos = treinos
     sessao.add(ConexaoGarmin(id=1, chave_cifrada=cofre.cifrar(CHAVE), vence_em=DIA, cadastrada_em=agora()))
@@ -364,6 +365,17 @@ def test_arquivo_que_sumiu_do_garmin_nao_apaga_o_que_ja_foi_lido(conta, sessao):
     assert rodar(sessao) == "sucesso"
     assert [quantos(sessao, t) for t in (Volta, Marca)] == antes
     assert None not in sessao.scalars(select(Atividade.trechos)).all()
+    assert None not in sessao.scalars(select(Atividade.percurso)).all()
+
+
+def test_arquivo_novo_sem_gps_tira_o_percurso_antigo(conta, sessao):
+    rodar(sessao)
+    assert sessao.scalars(select(Atividade.percurso)).first()[0] == [-15.0, -45.0]
+    sessao.execute(update(Atividade).values(arquivo_lido_em=None))
+    sessao.commit()
+    conta.respostas[ARQUIVO] = pacote(arquivo_fit())
+    rodar(sessao)
+    assert set(sessao.scalars(select(Atividade.percurso))) == {None}
 
 
 @pytest.mark.parametrize("codigo", [403, 503])

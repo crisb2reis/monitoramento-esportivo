@@ -3,6 +3,7 @@ import { COR, FalhaNoBloco, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, n
 import { BarrasH } from '../../../ui/Graficos.tsx';
 import { Rolagem } from '../../../ui/Rolagem.tsx';
 import { Fonte } from '../../../ui/Fonte.tsx';
+import { Mapa } from '../../../ui/Mapa.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { TipoDoTreino } from '../../../ui/TipoDoTreino.tsx';
 import { ZONAS } from '../../../ui/zonas.ts';
@@ -12,7 +13,7 @@ import { api } from '../../../lib/api.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
 import { tentar } from '../../../lib/tentar.ts';
 import { duracao, inteiro, km, ou, plural, ritmo, semanaDiaMes, trecho, watts } from '../../../lib/formato.ts';
-import type { Detalhe } from '../../../lib/tipos.ts';
+import type { Detalhe, DetalheComPercurso } from '../../../lib/tipos.ts';
 import { Ir } from '../../../ui/Ir.tsx';
 
 export const metadata: Metadata = { title: 'Atividades' };
@@ -52,7 +53,7 @@ function Trechos({ a }: { a: Detalhe }) {
   );
 }
 
-function Painel({ a }: { a: Detalhe }) {
+function Painel({ a }: { a: DetalheComPercurso }) {
   const zonas = ZONAS.map((z, i) => ({ ...z, min: a.zonas_min?.[i] ?? 0 })).filter((z) => z.min > 0);
   return (
     <section className="painel" aria-label="Detalhe da atividade" data-detalhe>
@@ -65,6 +66,12 @@ function Painel({ a }: { a: Detalhe }) {
       </div>
       <Minis itens={numerosDoTreino(a)} />
       <TipoDoTreino key={a.id} a={a} acao={corrigirTipo.bind(null, a.id)} />
+      <div>
+        <h3>Percurso</h3>
+        {a.percurso.length
+          ? <Mapa percurso={a.percurso} descricao={`Percurso de ${a.nome}, ${ou(a.km, km)}`} cor={COR[a.modalidade]} />
+          : <p>Sem dado de GPS.</p>}
+      </div>
       <div>
         <h3>Zonas de frequência cardíaca</h3>
         {zonas.length ? (

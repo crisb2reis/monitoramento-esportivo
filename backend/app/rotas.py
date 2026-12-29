@@ -241,12 +241,12 @@ def atividades(
     }
 
 
-@rotas.get("/atividades/{id}", response_model=esquemas.Detalhe)
+@rotas.get("/atividades/{id}", response_model=esquemas.DetalheComPercurso)
 def atividade(s: Sessao, id: Id):
     a = s.get(Atividade, id)
     if a is None:
         raise HTTPException(404, "Atividade não encontrada")
-    return detalhe(a, tipos(s)[a.id])
+    return detalhe(a, tipos(s)[a.id]) | {"percurso": a.percurso or []}
 
 
 @rotas.put("/atividades/{id}/tipo", response_model=esquemas.Detalhe)

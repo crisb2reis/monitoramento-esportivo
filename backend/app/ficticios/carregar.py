@@ -1,6 +1,8 @@
 """Grava os dados fictícios no banco. Pode rodar quantas vezes quiser, sem duplicar."""
 
 import json
+import math
+import random
 from datetime import date, datetime, time, timedelta, timezone
 from itertools import accumulate
 from pathlib import Path
@@ -9,7 +11,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from ..banco import motor
-from ..garmin.fit import Ponto
+from ..garmin.fit import Ponto, metros_entre, reduzir
 from ..garmin.marcas import melhores_tempos
 from ..gravacao import gravar
 from ..modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario
@@ -21,11 +23,30 @@ SAO_PAULO = timezone(timedelta(minutes=DESVIO))
 # Quantas vezes a potência média do pedal cabe em cada duração, em segundos.
 CURVA = {5: 3.9, 15: 3.2, 30: 2.6, 60: 2.1, 120: 1.75, 300: 1.42, 600: 1.3, 1200: 1.22, 3600: 1.12}
 
+# Um parque público de Brasília. As voltas em torno dele são inventadas e não seguem as ruas.
+CENTRO = (-15.8, -47.91)
+
 IMPORTADAS = (Atividade, Noite, Hrv, ResumoDiario, Mes)
 
 
 def seg(minutos: float) -> int:
     return round(minutos * 60)
+
+
+def percurso(id_origem: str, metros: float) -> list[tuple[float, float]]:
+    """Uma volta fechada e irregular, com a distância do treino e sempre igual para a mesma atividade."""
+    r = random.Random(id_origem)
+    ondas = [(n, r.uniform(0.05, 0.3) / n, r.uniform(0, math.tau)) for n in (2, 3, 5)]
+
+    def ponto(i: int, raio: float) -> tuple[float, float]:
+        angulo = math.tau * i / 720
+        raio *= 1 + sum(altura * math.sin(n * angulo + fase) for n, altura, fase in ondas)
+        leste = raio * math.sin(angulo) / math.cos(math.radians(CENTRO[0]))
+        return CENTRO[0] + raio * math.cos(angulo), CENTRO[1] + leste
+
+    unidade = [ponto(i, 0.01) for i in range(721)]
+    volta = sum(metros_entre(a, b) for a, b in zip(unidade, unidade[1:], strict=False))
+    return reduzir([ponto(i, 0.01 * metros / volta) for i in range(721)])
 
 
 def instante(dia: date, hora: str) -> datetime:
@@ -106,6 +127,7 @@ def carregar(s: Session) -> None:
             "zonas_s": [seg(z) for z in a["zonas"]],
             "trecho_m": a["trechos"]["km"] * 1000,
             "trechos": a["trechos"]["valores"],
+            "percurso": percurso(a["id"], a["km"] * 1000),
         }
         for a in d["atividades"]
     ]

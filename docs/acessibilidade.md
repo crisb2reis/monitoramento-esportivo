@@ -17,6 +17,7 @@ O Edge usa o mesmo motor do Chrome, então não tem uma execução própria. No 
 ## Como as telas funcionam sem mouse e sem cor
 
 - **Gráficos:** cada um tem uma descrição e "Ver em tabela", que mostra os mesmos valores por teclado, toque ou leitor de tela.
+- **Mapa:** tem uma descrição com o nome e a distância do treino. O começo é um círculo vazado e o fim, um círculo cheio.
 - **Cores:** nunca são a única pista. A corrida é um quadrado e o pedal, um círculo. Entre duas linhas, uma é tracejada. A carga do calendário tem de um a três pontos, e as zonas têm nome.
 - **Avisos:** mudar um filtro, salvar e errar um campo são anunciados ao leitor de tela.
 - **Menu:** o primeiro Tab oferece "Pular o menu".
