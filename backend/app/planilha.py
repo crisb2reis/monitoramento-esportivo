@@ -114,13 +114,15 @@ def atividades_chegaram(s: Session) -> Callable[[date], bool]:
     lidas = s.get(Progresso, "atividades")
     # Sem nenhuma sincronização, os dados são os fictícios, que chegam todos juntos.
     sincronizado = s.scalar(select(func.count()).select_from(Progresso)) > 0
+    # Quem envia arquivos escolhe quais. O dia sem arquivo pode ter tido treino.
+    enviados = s.scalar(select(func.count()).select_from(Atividade).where(Atividade.origem == "arquivo")) > 0
 
     def chegaram(dia: date) -> bool:
         # Um dado mais novo mostra que o relógio já enviou aquele dia. O próprio dia ainda pode estar no meio.
         if dados_ate is None or dia >= dados_ate:
             return False
         # O sono pode chegar antes das atividades, então elas têm a própria conta.
-        return lidas.de <= dia < lidas.ate if lidas else not sincronizado
+        return lidas.de <= dia < lidas.ate if lidas else not (sincronizado or enviados)
 
     return chegaram
 

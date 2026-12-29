@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
+import { enviarTreino } from '../lib/acoes.ts';
 import { api } from '../lib/api.ts';
 import type { Busca } from '../lib/endereco.ts';
 import { tentar } from '../lib/tentar.ts';
+import { Secao } from './Basicos.tsx';
+import { EnviarTreino } from './EnviarTreino.tsx';
 import { Moldura } from './Moldura.tsx';
 import { Ir } from './Ir.tsx';
 
@@ -9,12 +12,19 @@ interface Props {
   searchParams: Busca;
 }
 
+const Envio = () => (
+  <Secao titulo="Ou envie um treino" nota="Não precisa de chave. Sono e recuperação só chegam pelo Garmin.">
+    <EnviarTreino acao={enviarTreino} ficticios={false} />
+  </Secao>
+);
+
 async function SemDados() {
   const garmin = await api.garmin();
   if (garmin.estado === 'vencida' || garmin.estado === 'recusada' || garmin.estado === 'ilegivel') {
     return (
       <Moldura titulo="Troque a chave para trazer os seus dados" sub="O painel ainda não tem nenhum dado seu, e a chave salva não funciona mais.">
         <p><Ir className="botao cheio" href="/garmin">Trocar a chave do Garmin</Ir></p>
+        <Envio />
       </Moldura>
     );
   }
@@ -23,6 +33,7 @@ async function SemDados() {
       <Moldura titulo="Seus dados ainda não chegaram" sub="As telas aparecem assim que a primeira sincronização trouxer os seus dados.">
         <p>A primeira pode levar alguns minutos. O relógio também precisa ter enviado os dados para o aplicativo Garmin Connect.</p>
         <p><Ir className="botao cheio" href="/garmin">Ver a conexão com o Garmin</Ir></p>
+        <Envio />
       </Moldura>
     );
   }
@@ -34,6 +45,7 @@ async function SemDados() {
         <li>Espere a primeira sincronização, que traz até 12 meses de sono, recuperação e treinos.</li>
       </ol>
       <p><Ir className="botao cheio" href="/garmin">Conectar o Garmin</Ir></p>
+      <Envio />
     </Moldura>
   );
 }

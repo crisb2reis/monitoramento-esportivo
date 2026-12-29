@@ -51,7 +51,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
           {garmin?.estado === 'desconectado' && s?.ultimo_dia && (
             <p className="sincronizacao">
               <span>
-                {s.origem === 'ficticio' ? 'Estes números são um exemplo. Para ver os seus, conecte o Garmin.' : 'O Garmin está desconectado. As telas mostram só os dados já salvos.'}{' '}
+                {s.origem === 'ficticio' ? 'Estes números são um exemplo. Para ver os seus, conecte o Garmin ou envie um treino em Atividades.' : 'O Garmin está desconectado. As telas mostram só os dados já salvos.'}{' '}
                 <Ir href="/garmin">Ver como conectar</Ir>
               </span>
             </p>

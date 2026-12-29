@@ -87,7 +87,7 @@ test('cadastra, avisa, troca e desconecta', async ({ page }) => {
   expect(erros).toEqual([]);
 });
 
-// O último de todos: deixa o painel sem conta.
+// O último deste arquivo: deixa o painel sem conta, e envio.spec.ts começa daí.
 test('baixa os dados e apaga tudo com a senha', async ({ page, request }) => {
   await page.goto('/garmin');
   const baixando = page.waitForEvent('download');

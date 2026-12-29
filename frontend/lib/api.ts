@@ -42,6 +42,16 @@ export async function enviar(metodo: 'POST' | 'PUT' | 'DELETE', rota: string, co
   });
 }
 
+/** Envia um arquivo como veio. Ler um treino longo pode levar alguns segundos. */
+export const enviarArquivo = async (rota: string, arquivo: Blob): Promise<Response> =>
+  fetch(new URL(rota, BACKEND), {
+    method: 'POST',
+    headers: { ...(await autorizacao()), 'Content-Type': 'application/octet-stream' },
+    body: arquivo,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(120_000),
+  });
+
 /** Todos os dados da pessoa, em JSON. Com anos de histórico, demora mais que uma tela. */
 export const baixarDados = async () =>
   fetch(new URL('/api/dados', BACKEND), { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(60_000) });

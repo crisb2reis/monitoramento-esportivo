@@ -7,11 +7,13 @@ from pydantic import BaseModel
 
 Modalidade = Literal["corrida", "pedal"]
 TipoDeTreino = Literal["longao", "rodagem_leve", "intervalado", "pedal_longo", "pedal_resistencia"]
+# arquivo: enviado pela pessoa na tela Atividades
+Origem = Literal["ficticio", "garmin", "arquivo"]
 NomeFase = Literal["acordado", "rem", "leve", "profundo"]
 
 
 class Situacao(BaseModel):
-    origem: Literal["ficticio", "garmin"] | None
+    origem: Origem | None
     ultimo_dia: date | None
 
 
@@ -99,6 +101,7 @@ class Detalhe(Resumo):
 
 
 class DetalheCompleto(Detalhe):
+    origem: Origem
     # Latitude e longitude em graus, do começo ao fim. Vazio sem GPS
     percurso: list[tuple[float, float]]
     # Vazia sem o arquivo do relógio

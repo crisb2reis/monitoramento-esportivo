@@ -16,3 +16,5 @@ playwright-report/
 !.env.example
 dados-garmin/
 copias/
+# Arquivos de treino têm localização e dados de saúde
+*.[fF][iI][tT]

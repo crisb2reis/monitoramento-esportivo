@@ -20,12 +20,12 @@ from ..banco import motor
 from ..chave import chave_salva
 from ..cofre import CofreFechado
 from ..config import config
-from ..gravacao import gravar
+from ..envio import assumir_enviadas
+from ..gravacao import gravar, tirar_ficticios, travar_atividades
 from ..modelos import (
     Atividade,
     ConexaoGarmin,
     Hrv,
-    Importado,
     Marca,
     Mes,
     Noite,
@@ -80,10 +80,8 @@ Leitor = Callable[[Session, Garmin, date, date], Gravador]
 
 
 def guardar(s: Session, tabela: type, linhas: list[dict]) -> int:
-    """O primeiro dado real tira os fictícios, para os dois nunca se misturarem."""
     if linhas:
-        for importada in Importado.__subclasses__():
-            s.execute(delete(importada).where(importada.origem == "ficticio"))
+        tirar_ficticios(s)
         gravar(s, tabela, linhas)
     return len(linhas)
 
@@ -136,8 +134,11 @@ def atividades(s: Session, g: Garmin, de: date, ate: date) -> Gravador:
     def gravar_atividades() -> int:
         if not linhas:
             return 0
+        # Um envio ou uma exclusão pela tela espera esta gravação terminar.
+        travar_atividades(s)
         do_garmin = Atividade.origem == conversao.ORIGEM
         ids = [x["id_origem"] for x in linhas]
+        assumir_enviadas(s, linhas)
         ja_salvas = s.scalars(select(Atividade).where(do_garmin, Atividade.id_origem.in_(ids)))
         salvas = {a.id_origem: a for a in ja_salvas}
         for x in linhas:
