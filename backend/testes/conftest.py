@@ -15,9 +15,11 @@ from alembic.config import Config as ConfigAlembic  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
-from app.banco import motor  # noqa: E402
+from app.banco import abrir_sessao, motor  # noqa: E402
 from app.ficticios.carregar import carregar  # noqa: E402
 from app.main import app  # noqa: E402
+
+SENHA = "senha-de-teste-123"
 
 assert motor.url.database and motor.url.database.endswith("_teste"), "Use um banco terminado em _teste"
 
@@ -40,12 +42,19 @@ def sessao(migrado):
 
 
 @pytest.fixture
-def api(sessao):
-    from app.banco import abrir_sessao
-
+def visitante(sessao):
+    """Cliente sem sessão."""
     app.dependency_overrides[abrir_sessao] = lambda: sessao
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def api(visitante):
+    """Cliente com a conta criada e a sessão aberta."""
+    r = visitante.post("/api/conta", json={"usuario": "Atleta", "senha": SENHA})
+    visitante.headers["Authorization"] = f"Bearer {r.json()['token']}"
+    return visitante
 
 
 @pytest.fixture

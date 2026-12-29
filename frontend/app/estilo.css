@@ -133,3 +133,16 @@ tr.escolhida { background: var(--painel); }
   .dia { height: 76px; font-size: 14px; }
   .dia .treino { gap: 3px; }
 }
+
+/* Entrada */
+.conta { display: flex; align-items: center; gap: 16px; }
+.pagina-acesso { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--marinho); }
+.pagina-acesso .painel { width: min(420px, 100%); background: #fff; }
+.pagina-acesso h1 { margin: 0; font-size: 36px; }
+.acesso { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.acesso label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.acesso input { min-height: 46px; padding: 0 12px; border: 1px solid #7b8794; border-radius: 8px; font: 400 16px Barlow, system-ui, sans-serif; color: var(--texto); }
+.acesso .botao { justify-content: center; }
+.acesso .nota { margin: -8px 0 0; }
+.erro { color: #b3261e; font-weight: 600; }
+.erro:empty { display: none; }

@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Index, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, Index, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import Integer
@@ -71,3 +71,25 @@ class Mes(Base):
     vo2_pedal: Mapped[float | None]
     ritmo_leve_s_km: Mapped[int | None]
     potencia_20min: Mapped[int | None]
+
+
+class Usuario(Base):
+    """A pessoa dona do painel. O banco só aceita a linha de id 1."""
+
+    __tablename__ = "usuario"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_usuario_unico"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    nome: Mapped[str]
+    senha_hash: Mapped[str]
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SessaoDeAcesso(Base):
+    """Guarda só o resumo do token. Uma cópia do banco não permite entrar no painel."""
+
+    __tablename__ = "sessoes"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

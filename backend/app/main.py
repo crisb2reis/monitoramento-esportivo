@@ -1,11 +1,23 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from . import conta
 from .banco import Sessao
 from .rotas import rotas
 
 app = FastAPI(title="Monitoramento esportivo", version="0.1.0")
-app.include_router(rotas)
+app.include_router(conta.rotas)
+# Toda rota de dados exige sessão. Rotas novas em rotas.py já nascem protegidas.
+app.include_router(rotas, dependencies=[Depends(conta.exigir_token)])
+
+
+@app.exception_handler(RequestValidationError)
+def pedido_invalido(_: Request, erro: RequestValidationError) -> JSONResponse:
+    """A resposta padrão repete o que foi enviado, o que incluiria a senha."""
+    detalhes = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in erro.errors()]
+    return JSONResponse({"detail": detalhes}, status_code=422)
 
 
 @app.get("/saude", tags=["operação"])

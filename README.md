@@ -6,7 +6,7 @@ Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal 
 
 ## Estado atual
 
-A primeira versão tem as telas Hoje, Treino, Evolução, Atividades, Calendário e Comparar. **Todas usam dados fictícios.** Metas, Recordes, a entrada com senha e a sincronização com o Garmin ainda não existem.
+A primeira versão tem as telas Hoje, Treino, Evolução, Atividades, Calendário e Comparar. **Todas usam dados fictícios.** Metas, Recordes e a sincronização com o Garmin ainda não existem.
 
 ## Como rodar
 
@@ -20,7 +20,17 @@ docker compose up --build
 
 Abra http://localhost:3000. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8000/docs.
 
-O painel ainda não tem login, por isso só responde no seu próprio computador. Não publique esta versão na internet.
+### Primeiro acesso
+
+Na primeira vez, o painel pede para criar um usuário e uma senha. Ele aceita uma única conta, então crie a sua logo depois de instalar. A entrada vale por 30 dias.
+
+Se esquecer a senha, rode o comando abaixo no computador do painel. Ele troca a senha, encerra todas as sessões e mantém os dados.
+
+```bash
+docker compose exec backend python -m app.redefinir_senha
+```
+
+O painel só responde no seu próprio computador. Não o publique na internet antes da conclusão da [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), que trata de HTTPS e do limite de tentativas de entrada.
 
 ## Como desenvolver
 
@@ -44,6 +54,7 @@ npm run dev
 | --- | --- |
 | `backend/app/calculos.py` | Fórmulas usadas por todas as telas |
 | `backend/app/rotas.py` | API do painel |
+| `backend/app/conta.py` | Conta única, entrada e saída |
 | `backend/app/modelos.py` e `backend/migracoes/` | Tabelas e migrações do banco |
 | `backend/app/ficticios/` | Dados fictícios |
 | `backend/app/garmin/` | Acesso ao Garmin, desligado sem chave |

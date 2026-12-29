@@ -4,6 +4,61 @@
  */
 
 export interface paths {
+    "/api/conta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Situacao Da Conta
+         * @description Diz só se a configuração inicial já foi feita.
+         */
+        get: operations["situacao_da_conta_api_conta_get"];
+        put?: never;
+        /** Criar Conta */
+        post: operations["criar_conta_api_conta_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Entrar */
+        post: operations["entrar_api_sessoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessoes/atual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Sair */
+        delete: operations["sair_api_sessoes_atual_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/situacao": {
         parameters: {
             query?: never;
@@ -164,6 +219,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Acesso */
+        Acesso: {
+            /** Token */
+            token: string;
+            /**
+             * Expira Em
+             * Format: date-time
+             */
+            expira_em: string;
+        };
         /** Calendario */
         Calendario: {
             /** Mes */
@@ -271,6 +336,16 @@ export interface components {
             /** Treinos */
             treinos: components["schemas"]["Resumo"][];
         };
+        /** Entrada */
+        Entrada: {
+            /** Usuario */
+            usuario: string;
+            /**
+             * Senha
+             * Format: password
+             */
+            senha: string;
+        };
         /** Evolucao */
         Evolucao: {
             /** Meses */
@@ -363,6 +438,16 @@ export interface components {
             /** Fases */
             fases: components["schemas"]["Fase"][];
         };
+        /** NovaConta */
+        NovaConta: {
+            /** Usuario */
+            usuario: string;
+            /**
+             * Senha
+             * Format: password
+             */
+            senha: string;
+        };
         /** Resumo */
         Resumo: {
             /** Id */
@@ -418,6 +503,11 @@ export interface components {
             /** Ultimo Dia */
             ultimo_dia: string | null;
         };
+        /** SituacaoDaConta */
+        SituacaoDaConta: {
+            /** Configurada */
+            configurada: boolean;
+        };
         /** Treino */
         Treino: {
             /** Semanas */
@@ -466,6 +556,110 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    situacao_da_conta_api_conta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDaConta"];
+                };
+            };
+        };
+    };
+    criar_conta_api_conta_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaConta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acesso"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entrar_api_sessoes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Entrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acesso"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sair_api_sessoes_atual_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     situacao_api_situacao_get: {
         parameters: {
             query?: never;
