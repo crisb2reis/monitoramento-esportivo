@@ -57,6 +57,7 @@ def test_faixa_do_hrv_continua_enquanto_a_noite_nao_chega(api, com_dados):
 
 def test_dia_sem_registro_vira_lacuna(api, com_dados):
     com_dados.delete(com_dados.get(Noite, (1, date(2026, 12, 20))))
+    com_dados.flush()
     dias = {d["data"]: d for d in api.get("/api/hoje").json()["dias"]}
     assert len(dias) == 14
     assert dias["2026-12-20"]["sono_min"] is None
@@ -72,6 +73,7 @@ def test_treino_soma_das_modalidades_igual_ao_total(api, com_dados):
 
 def test_evolucao_completa_meses_que_faltam(api, com_dados):
     com_dados.delete(com_dados.get(Mes, (1, date(2026, 5, 1))))
+    com_dados.flush()
     meses = api.get("/api/evolucao").json()["meses"]
     assert [m["mes"] for m in meses][::11] == ["2026-01-01", "2026-12-01"]
     assert meses[4]["vo2_corrida"] is None

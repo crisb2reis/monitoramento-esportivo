@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { defineConfig, devices } from '@playwright/test';
 
 // Portas e banco próprios: os testes não tocam no painel que você usa.
@@ -13,7 +15,12 @@ const BANCO = process.env.DATABASE_URL_TELAS ?? 'postgresql+psycopg://painel:pai
 if (!BANCO.endsWith('_telas')) throw new Error('Use um banco terminado em _telas');
 // O teste do painel vazio também precisa saber qual é o banco.
 process.env.DATABASE_URL_TELAS = BANCO;
-const AMBIENTE = { DATABASE_URL: BANCO, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` };
+// As migrações usam o administrador. A API e a sincronização entram com o usuário delas, como no Docker.
+// A senha segue a regra do docker-compose.yml: ela vale para o servidor inteiro, e outra tiraria o acesso do seu painel.
+const DO_ENV = existsSync('../.env') ? parseEnv(readFileSync('../.env', 'utf8')).POSTGRES_PASSWORD_API : '';
+const SENHA_DA_API = process.env.POSTGRES_PASSWORD_API || DO_ENV || decodeURIComponent(new URL(BANCO).password);
+const BANCO_DA_API = BANCO.replace(/\/\/[^@]*@/, `//painel_api:${encodeURIComponent(SENHA_DA_API)}@`);
+const AMBIENTE = { DATABASE_URL: BANCO_DA_API, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` };
 
 // NAVEGADOR=firefox ou NAVEGADOR=webkit, o motor do Safari. O Edge usa o mesmo motor do Chrome.
 const NAVEGADORES = { chrome: { ...devices['Desktop Chrome'], channel: 'chrome' }, firefox: devices['Desktop Firefox'], webkit: devices['Desktop Safari'] };
@@ -41,9 +48,9 @@ export default defineConfig({
   webServer: [
     { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },
     {
-      command: `uv run alembic downgrade base && uv run alembic upgrade head && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
+      command: `DATABASE_URL=$BANCO uv run sh -c "alembic downgrade base && alembic upgrade head && python -m app.acesso" && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
       cwd: '../backend',
-      env: AMBIENTE,
+      env: { ...AMBIENTE, BANCO, POSTGRES_PASSWORD_API: SENHA_DA_API },
       url: `http://localhost:${BACKEND}/saude`,
     },
     { command: 'node testes/telas/desvio.mjs', env: { PORT: String(DESVIO), BACKEND_URL: `http://localhost:${BACKEND}` }, port: DESVIO },

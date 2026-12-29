@@ -25,6 +25,7 @@ from garmin_falso import (
 from sqlalchemy import select
 
 from app import cofre
+from app.banco import identificar
 from app.chave import situacao
 from app.datas import hoje
 from app.garmin import campos, cliente, conversao, fit, leitura, metricas
@@ -499,6 +500,7 @@ def cadastrar(sessao, cofre_aberto, monkeypatch):
     monkeypatch.setattr(campos, "dia_de_hoje", lambda: DIA)
 
     def guardar(chave: str) -> None:
+        identificar(sessao, 1)  # O comando, sem achar uma chave, deixa a sessão sem conta.
         sessao.merge(ConexaoGarmin(usuario_id=1, chave_cifrada=cofre.cifrar(chave), vence_em=hoje()))
         sessao.commit()
 

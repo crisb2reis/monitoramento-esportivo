@@ -14,20 +14,30 @@ services:
     ports: ["127.0.0.1:5434:5432"]
     volumes: ["dados-banco:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U painel"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U painel"]
       interval: 3s
       retries: 20
+
+  # Cria ou atualiza as tabelas e termina. Só ele e a cópia entram no banco como administrador.
+  migracao:
+    build: ./backend
+    command: ["sh", "-c", "alembic upgrade head && python -m app.acesso"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_PASSWORD:-painel-local}@banco:5432/painel
+      POSTGRES_PASSWORD_API: ${POSTGRES_PASSWORD_API:-${POSTGRES_PASSWORD:-painel-local}}
+    depends_on:
+      banco: { condition: service_healthy }
 
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_PASSWORD:-painel-local}@banco:5432/painel
+      DATABASE_URL: postgresql+psycopg://painel_api:${POSTGRES_PASSWORD_API:-${POSTGRES_PASSWORD:-painel-local}}@banco:5432/painel
       CHAVE_DE_CIFRAGEM: ${CHAVE_DE_CIFRAGEM:-}
       FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}
       DADOS_FICTICIOS: ${DADOS_FICTICIOS:-true}
     ports: ["127.0.0.1:8003:8000"]
     depends_on:
-      banco: { condition: service_healthy }
+      migracao: { condition: service_completed_successfully }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/saude', timeout=3)"]
       interval: 5s
@@ -40,7 +50,7 @@ services:
     init: true
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_PASSWORD:-painel-local}@banco:5432/painel
+      DATABASE_URL: postgresql+psycopg://painel_api:${POSTGRES_PASSWORD_API:-${POSTGRES_PASSWORD:-painel-local}}@banco:5432/painel
       CHAVE_DE_CIFRAGEM: ${CHAVE_DE_CIFRAGEM:-}
       FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}
       SINCRONIZAR_A_CADA_MIN: ${SINCRONIZAR_A_CADA_MIN:-60}

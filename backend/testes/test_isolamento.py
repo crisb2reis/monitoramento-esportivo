@@ -10,12 +10,14 @@ from alembic.config import Config
 from conftest import SENHA, SENHA_CIFRADA
 from fastapi.testclient import TestClient
 from garmin_falso import ATIVIDADES, CHAVE, DIA, corrida, treino_fit
+from pydantic import SecretStr
 from sqlalchemy import delete, event, inspect, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from app import banco, cofre, datas
+from app import acesso, banco, cofre, datas
 from app.banco import identificar, motor
+from app.config import config
 from app.ficticios.carregar import carregar
 from app.garmin import sincronizar
 from app.gravacao import travar_atividades
@@ -107,9 +109,19 @@ def bia(ana):
     return entrar("bia")
 
 
+@pytest.fixture
+def como_a_api(motor_da_api, monkeypatch):
+    """As rotas e a sincronização entram no banco com o usuário delas, sem poder de administrador."""
+    for modulo in (banco, sincronizar):
+        monkeypatch.setattr(modulo, "motor", motor_da_api)
+    return motor_da_api
+
+
 @pytest.fixture(params=["as duas barreiras", "só o filtro", "só o PostgreSQL"])
 def barreira(request, monkeypatch):
     """Cada barreira precisa bastar sozinha."""
+    if request.param != "só o filtro":  # Sem o papel, só um administrador alcança as tabelas.
+        request.getfixturevalue("como_a_api")
     if request.param == "só o filtro":
         monkeypatch.setattr(banco, "PAPEL", "none")
     if request.param == "só o PostgreSQL":
@@ -264,7 +276,9 @@ def test_ninguem_trava_com_a_sincronizacao_nem_com_a_entrada(ana, acao):
         assert resposta.result(10).status_code == (201 if acao == "enviar" else 204)
 
 
-def test_o_problema_de_uma_conta_nao_para_a_sincronizacao_das_outras(ana, bia, falso, monkeypatch, caplog):
+def test_o_problema_de_uma_conta_nao_para_a_sincronizacao_das_outras(
+    ana, bia, como_a_api, falso, monkeypatch, caplog
+):
     monkeypatch.setattr(datas, "hoje", lambda: DIA)
     with Session(motor) as s:
         identificar(s, ANA)
@@ -346,3 +360,41 @@ def test_a_versao_anterior_recusa_mais_de_uma_conta(ana, bia):
     with pytest.raises(DBAPIError):
         command.downgrade(Config("alembic.ini"), "0012")
     assert guardado(ANA)["noites"]
+
+
+def test_a_api_nao_alcanca_os_dados_sem_identificar_a_conta(ana, bia, como_a_api):
+    """Uma consulta escrita à mão que esqueça a conta é recusada, em vez de mostrar dados de alguém."""
+    with como_a_api.connect() as c:
+        limites = "SELECT rolsuper, rolbypassrls, rolcreatedb, rolcreaterole FROM pg_roles"
+        assert not any(c.execute(text(f"{limites} WHERE rolname = current_user")).one())
+        assert c.scalar(text("SELECT current_user")) == acesso.USUARIO_DA_API
+        for tabela in Base.metadata.tables:
+            for acao in ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"):
+                pode = c.scalar(text("SELECT has_table_privilege(:t, :a)"), {"t": tabela, "a": acao})
+                assert not pode or (tabela in FORA and acao in ("SELECT", "INSERT", "DELETE")), (tabela, acao)
+        for comando in ("SELECT * FROM noites", "DELETE FROM usuario", "CREATE TABLE x (y int)"):
+            with pytest.raises(DBAPIError, match="InsufficientPrivilege"):
+                c.execute(text(comando))
+            c.rollback()
+    with Session(como_a_api) as s:
+        identificar(s, ANA)
+        assert set(s.scalars(text("SELECT usuario_id FROM noites"))) == {ANA}
+
+
+def test_criar_a_conta_como_a_api(limpo, como_a_api, monkeypatch):
+    """O primeiro acesso inteiro, com os dados de exemplo, a entrada e a exclusão."""
+    monkeypatch.setattr(config, "dados_ficticios", True)
+    cliente = TestClient(app)
+    assert cliente.post("/api/conta", json={"usuario": "nova", "senha": SENHA}).status_code == 201
+    try:
+        cliente = entrar("nova")
+        assert cliente.get("/api/hoje").json()["dias"]
+    finally:
+        assert cliente.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 204
+    assert cliente.get("/api/conta").json() == {"configurada": False}
+
+
+def test_sem_senha_a_api_nao_e_liberada(migrado, monkeypatch, capsys):
+    monkeypatch.setattr(config, "postgres_password_api", SecretStr(""))
+    assert acesso.principal() == 1
+    assert "POSTGRES_PASSWORD_API" in capsys.readouterr().err

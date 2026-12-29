@@ -211,6 +211,14 @@ Medições e testes com as telas prontas. Siga esses requisitos desde a primeira
 | 28 | [#21 RNF06: Uso no celular e em diferentes navegadores](https://github.com/crisb2reis/monitoramento-esportivo/issues/21) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
 | 29 | [#18 RNF03: Privacidade e regras de uso dos dados do Garmin](https://github.com/crisb2reis/monitoramento-esportivo/issues/18) | [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3), [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5) |
 
+### Fase 6. Várias contas
+
+O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-esportivo/issues/58). O cadastro continua aceitando uma única conta até as etapas dele terminarem.
+
+| Ordem | Tarefa | Depende de |
+| --- | --- | --- |
+| 30 | [#62 RNF10: Usuário próprio da API no banco](https://github.com/crisb2reis/monitoramento-esportivo/issues/62) | [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5), [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17) |
+
 ## Como trabalhar em cada tarefa
 
 1. Confira se as tarefas das quais ela depende estão fechadas.

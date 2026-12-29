@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from . import cofre
-from .banco import Sessao, conta_atual
+from .banco import Sessao, conta_atual, identificar
 from .datas import dia_local, hoje
 from .modelos import ConexaoGarmin, Importado, Progresso, Sincronizacao, Usuario
 
@@ -92,7 +92,13 @@ def conexao(s: Session, **opcoes) -> ConexaoGarmin | None:
 
 def unica_conectada(s: Session) -> int | None:
     """A conta a usar nos comandos do terminal, que servem a painéis de uma pessoa só."""
-    contas = s.scalars(select(ConexaoGarmin.usuario_id), execution_options={"todas_as_contas": True}).all()
+    contas = []
+    for conta in s.scalars(select(Usuario.id)).all():
+        # O banco só mostra a conexão de uma conta por vez.
+        identificar(s, conta)
+        if conexao(s):
+            contas.append(conta)
+    identificar(s, None)
     if len(contas) > 1:
         raise SystemExit("Este comando só funciona em um painel com uma única conta conectada.")
     return contas[0] if contas else None

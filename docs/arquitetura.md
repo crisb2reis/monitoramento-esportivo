@@ -23,7 +23,7 @@ flowchart LR
 - **O navegador fala só com o Next.js.** O Next.js consulta o backend pela rede interna, então o backend não precisa ficar exposto.
 - **As telas leem somente o PostgreSQL.** Assim, continuam funcionando com o Garmin fora do ar.
 - **A sincronização roda em um processo próprio.** É o `app.garmin.sincronizar`, com a mesma imagem do backend e outro comando. O botão das telas só deixa um pedido no banco, que esse processo atende em segundos.
-- **O esquema muda só por migração**, em `backend/migracoes/`. O backend aplica as migrações pendentes ao iniciar.
+- **O esquema muda só por migração**, em `backend/migracoes/`. No Docker, o serviço `migracao` aplica as pendentes antes de o backend iniciar.
 - **O contrato vem do backend.** `npm run tipos:gerar` grava `frontend/openapi.json` e `frontend/lib/contrato.ts`. Um teste do backend falha se o contrato salvo estiver desatualizado.
 - **Dados fictícios têm origem marcada** na coluna `origem`, e as telas mostram o aviso "Dados fictícios". Eles entram ao criar a conta e nunca são gravados em uma que já tenha dados reais.
 
@@ -54,9 +54,12 @@ Depois de conferir a sessão, `identificar` (`backend/app/banco.py`) diz ao banc
 1. **Filtro automático.** Toda consulta do SQLAlchemy a uma tabela `PorConta` recebe o filtro da conta. Ninguém precisa lembrar de escrevê-lo. Não cobre SQL escrito à mão, consultas a `Tabela.__table__`, inserções, nem as tabelas `usuario` e `sessoes`.
 2. **Regra no PostgreSQL (RLS).** Cada transação troca para o papel `painel_conta`, que só enxerga e grava as linhas da conta. Vale também para SQL escrito à mão. O papel é criado pela migração e não tem senha nem entrada própria.
 
-- **Sem conta identificada**, só o filtro automático vale: as consultas do SQLAlchemy às tabelas `PorConta` voltam vazias, e gravar sem dizer a conta falha. SQL escrito à mão ainda alcança o banco inteiro, então chame `identificar` antes de tudo.
+A API e a sincronização entram no banco como `painel_api`, que não é administrador. Antes de identificar a conta, ele só alcança as tabelas da entrada: `usuario`, `sessoes` e `tentativas_de_entrada`. Para ver qualquer outra, precisa trocar para o papel.
+
+- **Sem conta identificada**, o banco recusa qualquer consulta aos dados das pessoas, inclusive em SQL escrito à mão. Chame `identificar` antes de tudo.
 - **Quem trabalha sem conta identificada:** a criação da conta, a entrada, a conferência da sessão, as migrações, o backup, a lista de contas a sincronizar e os comandos de terminal `redefinir_senha`, `ficticios.carregar` e os do Garmin, até escolherem a conta.
-- **Limite conhecido:** a API ainda entra no banco com o usuário `painel`, que é administrador, e só depois troca de papel. Antes de abrir o painel para outras pessoas, ela precisa de um usuário próprio, sem acesso a nada enquanto a conta não for identificada. A migração `0013` cria o papel, então quem a roda precisa poder criar papéis.
+- **Quem entra como administrador (`painel`):** só o serviço `migracao`, que cria as tabelas e define a senha do `painel_api` (`backend/app/acesso.py`), e o backup, que precisa ler e recriar tudo. As migrações `0013` e `0014` criam o papel e o usuário, então quem as roda, e também o `app.acesso`, precisa ser superusuário. O PostgreSQL precisa ser o 16 ou mais novo.
+- **Fora do Docker:** a `DATABASE_URL` padrão usa o administrador para tudo. A separação das contas continua valendo depois de identificar a conta, mas a proteção de antes disso só existe com o `painel_api`. Os testes usam os dois, como no Docker.
 - **Tabela nova com dados da pessoa:** herde de `PorConta` e, na migração, ligue a RLS e dê acesso ao papel, como na `0013`. Um teste falha se faltar algo.
 - **Sincronização:** uma conta por vez, cada uma com a própria trava. O problema de uma não para as outras.
 
@@ -77,6 +80,7 @@ Todas as variáveis são opcionais no uso local. O modelo está em `.env.example
 | Variável | Usada por | Padrão |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
+| `POSTGRES_PASSWORD_API` | Docker Compose e `app.acesso` | a mesma da `POSTGRES_PASSWORD`. Pode mudar a qualquer momento |
 | `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder conectar o Garmin nem fazer backup |
 | `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
 | `PASTA_DAS_COPIAS` | Backup, fora do Docker | `copias`, na raiz do projeto |

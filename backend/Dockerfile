@@ -9,5 +9,5 @@ COPY migracoes ./migracoes
 COPY app ./app
 RUN useradd --create-home painel
 USER painel
-# Cria ou atualiza o banco, carrega os dados fictícios e abre a API.
-CMD ["sh", "-c", "alembic upgrade head && python -m app.ficticios.carregar && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# Carrega os dados fictícios e abre a API. O banco é criado e atualizado antes, pelo serviço migracao.
+CMD ["sh", "-c", "python -m app.ficticios.carregar && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
