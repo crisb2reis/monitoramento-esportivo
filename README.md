@@ -67,13 +67,30 @@ Para parar, use `docker compose down`. Para apagar também o banco, use `docker 
 
 ### Testes
 
-Os testes do backend usam um PostgreSQL real, em um banco separado que é recriado a cada execução.
+Cada pull request roda tudo isto sozinho no GitHub ([testes.yml](.github/workflows/testes.yml)) e fica reprovado se algo falhar. Para rodar no seu computador, com o banco ligado:
 
 ```bash
-docker compose exec banco createdb -U painel painel_teste   # só na primeira vez
-cd backend && uv run pytest && uv run ruff check .
-cd frontend && npm test && npm run tipos
+# só na primeira vez
+docker compose exec banco createdb -U painel painel_teste
+docker compose exec banco createdb -U painel painel_telas
+
+# fórmulas, API, estilo e cobertura
+cd backend
+uv run pytest --cov
+uv run ruff check . && uv run ruff format --check .
+
+# em outro terminal: tipos, estilo e funções do frontend
+cd frontend
+npm install
+npm run tipos && npm run estilo && npm test
+
+# as telas no navegador; precisa do Google Chrome instalado
+npm run test:telas
 ```
+
+Os testes usam só dados fictícios, sem chave do Garmin e sem acesso à API real. Eles rodam em bancos próprios, `painel_teste` e `painel_telas`, que são recriados a cada execução. O seu painel não é alterado.
+
+Se você mudou a senha do banco no `.env`, informe os endereços em `DATABASE_URL_TESTE` e `DATABASE_URL_TELAS`. Ao mudar a API, rode `npm run tipos:gerar` no frontend e versione o resultado.
 
 ## Garmin
 

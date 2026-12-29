@@ -5,10 +5,12 @@ import os
 import pytest
 
 URL = os.environ.get(
-    "DATABASE_URL_TESTE", "postgresql+psycopg://painel:painel-local@localhost:5432/painel_teste"
+    "DATABASE_URL_TESTE", "postgresql+psycopg://painel:painel-local@localhost:5434/painel_teste"
 )
 os.environ["DATABASE_URL"] = URL
 os.environ["GARMIN_PERSONAL_API_KEY"] = ""
+# Endereço sem servidor: um teste que esqueça de simular o Garmin falha em vez de chamar a API real.
+os.environ["GARMIN_PERSONAL_API_BASE_URL"] = "http://127.0.0.1:9"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config as ConfigAlembic  # noqa: E402

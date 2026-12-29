@@ -1,0 +1,36 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Portas e banco próprios: os testes não tocam no painel que você usa.
+const BACKEND = 8100;
+const FRONTEND = 3100;
+// Este banco é apagado e recriado a cada execução.
+const BANCO = process.env.DATABASE_URL_TELAS ?? 'postgresql+psycopg://painel:painel-local@localhost:5434/painel_telas';
+if (!BANCO.endsWith('_telas')) throw new Error('Use um banco terminado em _telas');
+
+const sessao = 'test-results/sessao.json';
+
+export default defineConfig({
+  testDir: 'testes/telas',
+  forbidOnly: !!process.env.CI,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: { baseURL: `http://localhost:${FRONTEND}`, channel: 'chrome', locale: 'pt-BR', trace: 'retain-on-failure' },
+  projects: [
+    { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts' },
+    { name: 'computador', testMatch: '*.spec.ts', dependencies: ['primeiro acesso'], use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: sessao } },
+    { name: 'celular', testMatch: 'telas.spec.ts', dependencies: ['primeiro acesso'], use: { viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
+  ],
+  webServer: [
+    {
+      command: `uv run alembic downgrade base && uv run alembic upgrade head && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
+      cwd: '../backend',
+      env: { DATABASE_URL: BANCO, GARMIN_PERSONAL_API_KEY: '' },
+      url: `http://localhost:${BACKEND}/saude`,
+    },
+    {
+      command: 'npm run build && node testes/telas/servidor.mjs',
+      env: { BACKEND_URL: `http://localhost:${BACKEND}`, PORT: String(FRONTEND), NEXT_TELEMETRY_DISABLED: '1' },
+      url: `http://localhost:${FRONTEND}/configurar`,
+      timeout: 180_000,
+    },
+  ],
+});
