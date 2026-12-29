@@ -213,6 +213,7 @@ def conferir_prova(d: DadosDaProva, data_salva: date | None = None) -> None:
     nome = d.nome.strip()
     # Emojis e acentos valem. Caracteres de controle o banco não aceita.
     controle = any(unicodedata.category(c) in ("Cc", "Cs") for c in nome)
+    visivel = any(c.isprintable() for c in nome)
     # Ritmo de 1:40 a 60:00 por km, sem dividir, para um número enorme não estourar.
     tempo = None
     if d.distancia_m > 0 and d.tempo_desejado_s * 1000 < 100 * d.distancia_m:
@@ -226,7 +227,7 @@ def conferir_prova(d: DadosDaProva, data_salva: date | None = None) -> None:
     elif d.data > hoje + timedelta(days=5 * 366):
         data = "A data precisa ser nos próximos 5 anos"
     recusar(
-        nome=None if 0 < len(nome) <= 80 and not controle else "Escreva um nome de até 80 letras",
+        nome=None if visivel and len(nome) <= 80 and not controle else "Escreva um nome de até 80 letras",
         data=data,
         distancia=None if 100 <= d.distancia_m <= 500_000 else "A distância precisa estar entre 0,1 e 500 km",
         tempo=tempo,

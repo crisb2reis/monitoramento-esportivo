@@ -34,20 +34,22 @@ As telas leem só o PostgreSQL. A sincronização roda em outro processo e já g
 
 ## Telas
 
-A pior de 3 visitas, sem nada guardado no navegador. Celular simulado como no Lighthouse: tela de 412 × 823, processador 4 vezes mais lento, rede de 1,6 Mbps e 150 ms de espera. O INP é o pior toque em um gráfico, em um botão e no menu.
+A pior de 3 visitas, sem nada guardado no navegador. Celular simulado como no Lighthouse: tela de 412 × 823, processador 4 vezes mais lento, rede de 1,6 Mbps e 150 ms de espera. O INP é o pior toque no menu e, onde a tela tem, em um gráfico e em um botão.
 
 | Tela | LCP | INP | CLS |
 | --- | --- | --- | --- |
-| Hoje | 0,68 s | 72 ms | 0,000 |
-| Treino | 0,66 s | 184 ms | 0,000 |
-| Evolução | 0,64 s | 56 ms | 0,000 |
-| Atividades | 0,60 s | 56 ms | 0,000 |
-| Calendário | 0,68 s | 56 ms | 0,000 |
-| Metas | 0,68 s | 56 ms | 0,000 |
-| Comparar | 0,64 s | 56 ms | 0,000 |
-| Recordes | 0,64 s | 56 ms | 0,000 |
+| Hoje | 0,63 s | 72 ms | 0,000 |
+| Treino | 0,64 s | 56 ms | 0,000 |
+| Evolução | 0,62 s | 72 ms | 0,000 |
+| Atividades | 0,62 s | 72 ms | 0,000 |
+| Calendário | 0,68 s | 72 ms | 0,000 |
+| Metas | 0,70 s | 48 ms | 0,000 |
+| Comparar | 0,69 s | 72 ms | 0,000 |
+| Recordes | 0,66 s | 88 ms | 0,000 |
 
-Na primeira medição o CLS era de 0,3 em todas as telas, porque o texto mudava de tamanho quando a fonte chegava. As fontes agora vêm junto com a página, com uma reserva do mesmo tamanho.
+Na primeira medição o CLS era de 0,3 em todas as telas, porque o texto mudava de tamanho quando a fonte chegava. Agora, se a fonte demorar, a visita segue com a fonte do aparelho, e a do painel aparece a partir da próxima.
+
+O Chrome toma o ajuste inicial da tela de celular por uma interação e deixaria esses pulos fora da conta. Por isso, até o primeiro toque a medição soma todos.
 
 ## Como repetir
 

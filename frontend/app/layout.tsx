@@ -3,9 +3,10 @@ import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
 import './estilo.css';
 
-// Carregadas junto com a página e com uma reserva do mesmo tamanho, para o texto não pular.
+// optional: se a fonte demorar, a visita segue com a do aparelho, e o texto não pula no meio da leitura.
 const barlow = localFont({
   variable: '--fonte',
+  display: 'optional',
   src: [
     { path: '../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2', weight: '400' },
     { path: '../node_modules/@fontsource/barlow/files/barlow-latin-500-normal.woff2', weight: '500' },
@@ -14,6 +15,7 @@ const barlow = localFont({
 });
 const condensada = localFont({
   variable: '--fonte-titulo',
+  display: 'optional',
   src: [
     { path: '../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2', weight: '600' },
     { path: '../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2', weight: '700' },

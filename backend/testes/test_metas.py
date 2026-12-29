@@ -98,6 +98,7 @@ def test_provas_da_mais_proxima_para_a_mais_distante_e_as_passadas_no_fim(api, s
         ({"nome": "  "}, "nome"),
         ({"nome": "x" * 81}, "nome"),
         ({"nome": "a\u0000b"}, "nome"),
+        ({"nome": "\u200b"}, "nome"),
         ({"data": "2026-12-09"}, "data"),
         ({"data": "2040-01-01"}, "data"),
         ({"distancia_m": 0}, "distancia"),

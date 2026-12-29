@@ -9,13 +9,16 @@ type Medida = { lcp: number; inp: number; cls: number };
 /** Roda antes da página e guarda o que o navegador mede. */
 function observar() {
   const m: Medida = { lcp: 0, inp: 0, cls: 0 };
+  let tocou = false;
+  addEventListener('pointerdown', () => { tocou = true; }, { capture: true });
   Object.assign(window, { medida: m });
   const ver = (type: string, somar: (e: PerformanceEntry) => void, outros = {}) =>
     new PerformanceObserver((l) => l.getEntries().forEach(somar)).observe({ type, buffered: true, ...outros });
   ver('largest-contentful-paint', (e) => { m.lcp = e.startTime; });
   ver('layout-shift', (e) => {
     const s = e as PerformanceEntry & { value: number; hadRecentInput: boolean };
-    if (!s.hadRecentInput) m.cls += s.value;
+    // Antes do primeiro toque conta tudo: o navegador toma o ajuste inicial da tela de celular por uma interação.
+    if (!tocou || !s.hadRecentInput) m.cls += s.value;
   });
   // Soma tudo e fica com a pior interação, o que é mais rígido que a conta oficial.
   ver('event', (e) => { m.inp = Math.max(m.inp, e.duration); }, { durationThreshold: 16 });
@@ -64,7 +67,7 @@ test('mede as oito telas em um celular intermediário', async ({ page, context }
     const pior = (c: keyof Medida) => Math.max(...medidas.map((m) => m[c]));
     const [lcp, inp, cls] = [pior('lcp'), pior('inp'), pior('cls')];
     linhas.push(`| ${nome} | ${(lcp / 1000).toFixed(2).replace('.', ',')} s | ${Math.round(inp)} ms | ${cls.toFixed(3).replace('.', ',')} |`);
-    if (!lcp || lcp > META.lcp || inp > META.inp || cls > META.cls) ruins.push(nome);
+    if (!lcp || !inp || lcp > META.lcp || inp > META.inp || cls > META.cls) ruins.push(nome);
   }
   console.log(['', '| Tela | LCP | INP | CLS |', '| --- | --- | --- | --- |', ...linhas].join('\n'));
   expect(ruins, 'telas fora da meta').toEqual([]);
