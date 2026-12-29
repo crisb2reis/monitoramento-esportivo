@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import datas
@@ -142,6 +143,9 @@ def encher() -> None:
             s.add(Meta(ano=ano, medida="distancia_corrida", alvo=1_500_000))
             s.add(Meta(ano=ano, medida="noites_de_sono", alvo=250, sono_minimo_s=25_200))
         s.commit()
+    # Em uso, o PostgreSQL faz isto sozinho depois de cada carga grande.
+    with motor.begin() as c:
+        c.execute(text("ANALYZE"))
     print(f"{len(dias)} dias, {len(atividades)} atividades, {len(voltas)} voltas e {len(marcas)} marcas.")
 
 

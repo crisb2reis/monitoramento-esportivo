@@ -6,9 +6,11 @@ import { Fonte } from '../../../ui/Fonte.tsx';
 import { Mapa } from '../../../ui/Mapa.tsx';
 import { Curvas, Medidas, Voltas } from '../../../ui/MedidasDoTreino.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
+import { EnviarTreino } from '../../../ui/EnviarTreino.tsx';
+import { Excluir } from '../../../ui/FormulariosDeMetas.tsx';
 import { TipoDoTreino } from '../../../ui/TipoDoTreino.tsx';
 import { ZONAS } from '../../../ui/zonas.ts';
-import { corrigirTipo } from '../../../lib/acoes.ts';
+import { corrigirTipo, enviarTreino, excluirAtividade } from '../../../lib/acoes.ts';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
@@ -63,7 +65,8 @@ function Painel({ a }: { a: DetalheCompleto }) {
         <p className="nota">
           {NOME[a.modalidade]}, {semanaDiaMes(a.data)}
         </p>
-        <Fonte />
+        {/* Entre os treinos do Garmin, um enviado à mão tem outra fonte. */}
+        <Fonte de={a.origem === 'arquivo' ? a.origem : undefined} />
       </div>
       <Minis itens={numerosDoTreino(a)} />
       <TipoDoTreino key={a.id} a={a} acao={corrigirTipo.bind(null, a.id)} />
@@ -96,6 +99,7 @@ function Painel({ a }: { a: DetalheCompleto }) {
       <Trechos a={a} />
       <Voltas a={a} />
       <Medidas a={a} />
+      {a.origem === 'arquivo' && <div><Excluir key={a.id} nome={a.nome} excluir={excluirAtividade.bind(null, a.id)} /></div>}
     </section>
   );
 }
@@ -107,7 +111,9 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
   const limite = Number.isInteger(pedido) && pedido > 0 ? Math.min(pedido, MAXIMO) : POR_VEZ;
   const id = Number(await parametro(searchParams, 'id'));
 
-  const lista = await api.atividades({ modalidade, limite });
+  const enviado = (await parametro(searchParams, 'enviado')) === 'sim';
+
+  const [lista, situacao] = await Promise.all([api.atividades({ modalidade, limite }), tentar(api.situacao())]);
   let escolhido = Number.isInteger(id) && id > 0 ? id : lista.itens[0]?.id;
   // O detalhe que falha não derruba a lista.
   const detalhe = (n?: number) => (n === undefined ? null : tentar(api.atividade(n)));
@@ -125,6 +131,13 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
       <div className="lado">
         <div className="secao">
           <FiltroModalidade valor={filtro} rota="/atividades" />
+          {/* Sempre na página, para o leitor de tela perceber quando o texto muda. */}
+          <p role="status" className="certo">{enviado && atual?.origem === 'arquivo' && `Treino enviado: ${atual.nome}, ${semanaDiaMes(atual.data)}.`}</p>
+          {/* A chave fecha o formulário depois de um envio. */}
+          <details key={enviado ? escolhido : 'enviar'} className="dobra">
+            <summary>Enviar arquivo .FIT</summary>
+            <EnviarTreino acao={enviarTreino} ficticios={situacao?.origem === 'ficticio'} />
+          </details>
           {lista.itens.length === 0 && <p>Nenhum treino encontrado.</p>}
           <Rolagem nome="Lista de atividades">
             <table style={{ minWidth: 560 }}>

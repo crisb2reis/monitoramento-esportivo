@@ -47,7 +47,7 @@ def test_exporta_tudo_da_pessoa_com_a_fonte_e_sem_segredos(api, sessao, cofre_ab
     api.post("/api/planilha/treinos", json={"data": "2027-06-01", "modalidade": "corrida", "nome": "Leve"})
     r = api.get("/api/dados")
     dados = r.json()
-    assert dados["fonte"].startswith("Garmin.")
+    assert dados["fonte"].startswith("Garmin e arquivos")
     tabelas = dados["tabelas"]
     assert {n: len(t["linhas"]) for n, t in tabelas.items() if t["linhas"]} == {
         "noites": 1,

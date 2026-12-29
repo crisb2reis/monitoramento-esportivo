@@ -7,7 +7,7 @@ from alembic import command
 from alembic.config import Config
 from conftest import SENHA, SENHA_CIFRADA
 from fastapi.testclient import TestClient
-from garmin_falso import ATIVIDADES, CHAVE, DIA, corrida
+from garmin_falso import ATIVIDADES, CHAVE, DIA, corrida, treino_fit
 from sqlalchemy import delete, event, inspect, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -197,6 +197,16 @@ def test_apagar_o_que_e_da_bia_nao_toca_na_ana(ana, bia, barreira, metodo, camin
     if caminho == "/api/dados":
         assert not any(guardado(BIA).values())
         assert bia.get("/api/hoje").status_code == 401
+
+
+def test_as_duas_podem_enviar_o_mesmo_treino(ana, bia, barreira):
+    """Quem treina junto tem arquivos que começam na mesma hora."""
+    arquivo = treino_fit()
+    assert ana.post("/api/atividades/arquivo", content=arquivo).status_code == 201
+    antes = guardado(ANA)
+    assert bia.post("/api/atividades/arquivo", content=arquivo).status_code == 201
+    assert bia.post("/api/atividades/arquivo", content=arquivo).status_code == 409
+    assert guardado(ANA) == antes
 
 
 def test_sincronizar_uma_conta_nao_apaga_os_treinos_da_outra(ana, bia, barreira, falso, monkeypatch):

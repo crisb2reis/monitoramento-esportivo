@@ -70,6 +70,15 @@ O painel guarda só atividades dos grupos corrida e ciclismo do Garmin, incluind
 
 O ritmo e a potência por trecho descontam as pausas do relógio e ignoram o último trecho incompleto. Saltos isolados do sensor são descartados. Se a distância resultar em um ritmo impossível, a atividade fica sem esses trechos. Um salto menor, que não volta, ainda pode deixar um quilômetro rápido demais.
 
+## Treino enviado por arquivo
+
+Em **Atividades**, "Enviar arquivo .FIT" grava um treino sem usar a API. O código fica em `backend/app/envio.py` e usa a mesma leitura da sincronização. Os limites, em `TAMANHO_MAXIMO` e em `frontend/lib/entrada.ts`, precisam ser iguais.
+
+- **O que vem do resumo do arquivo:** início, fuso, modalidade, nome do perfil do relógio, distância, duração, FC média, potência média e carga (`training_load_peak`). O restante vem dos registros, como nos arquivos baixados do Garmin.
+- **Arquivo cortado ou alterado:** é recusado pela soma de verificação do FIT. Já a sincronização aproveita o que der para ler, porque não há como pedir outro arquivo.
+- **O mesmo treino:** modalidade igual e início com até 1 minuto de diferença. O envio repetido é recusado. Se o treino chegar depois pela sincronização, a versão do Garmin assume o lugar da enviada e mantém o tipo escolhido por você.
+- **Carga e médias:** sem o Garmin conectado, os dias sem arquivo contam como descanso. Envie todos os treinos do período para a tela Treino fazer sentido.
+
 ## Medidas do arquivo FIT
 
 O resumo da atividade vem da mensagem `session`, e as curvas, das mensagens `record`. A tabela com os campos, as unidades e os limites é `MEDIDAS`, em `metricas.py`. Um valor fora dos limites é falha do sensor e fica sem dado.

@@ -155,7 +155,11 @@ export interface paths {
         get: operations["atividade_api_atividades__id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Excluir Enviada
+         * @description Só os treinos enviados. Os do Garmin voltariam na próxima sincronização.
+         */
+        delete: operations["excluir_enviada_api_atividades__id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -270,9 +274,29 @@ export interface paths {
         post?: never;
         /**
          * Apagar Tudo
-         * @description Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup são arquivos e não mudam.
+         * @description Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup não mudam.
          */
         delete: operations["apagar_tudo_api_dados_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atividades/arquivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar Arquivo
+         * @description Grava o treino de um arquivo .fit, ou do .zip exportado pelo Garmin Connect.
+         */
+        post: operations["enviar_arquivo_api_atividades_arquivo_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -635,7 +659,7 @@ export interface components {
             exportado_em: string;
             /**
              * Fonte
-             * @default Garmin. Os campos citados em 'calculados' vêm de contas do painel com dados do Garmin
+             * @default Garmin e arquivos enviados por você. Os campos citados em 'calculados' vêm de contas do painel
              */
             fonte: string;
             /** Tabelas */
@@ -736,6 +760,11 @@ export interface components {
             metricas: components["schemas"]["Metricas"];
             /** Deriva Pct */
             deriva_pct: number | null;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "ficticio" | "garmin" | "arquivo";
             /** Percurso */
             percurso: [
                 number,
@@ -802,6 +831,11 @@ export interface components {
              * Format: password
              */
             senha: string;
+        };
+        /** Enviada */
+        Enviada: {
+            /** Id */
+            id: number;
         };
         /**
          * EscolhaDeTipo
@@ -1280,7 +1314,7 @@ export interface components {
         /** Situacao */
         Situacao: {
             /** Origem */
-            origem: ("ficticio" | "garmin") | null;
+            origem: ("ficticio" | "garmin" | "arquivo") | null;
             /** Ultimo Dia */
             ultimo_dia: string | null;
         };
@@ -1669,6 +1703,35 @@ export interface operations {
             };
         };
     };
+    excluir_enviada_api_atividades__id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     corrigir_tipo_api_atividades__id__tipo_put: {
         parameters: {
             query?: never;
@@ -1918,6 +1981,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enviar_arquivo_api_atividades_arquivo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Enviada"];
                 };
             };
         };

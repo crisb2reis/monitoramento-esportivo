@@ -1,11 +1,14 @@
 """Lê o arquivo FIT de uma atividade: resumo, voltas, zonas, percurso, leituras e trechos por distância."""
 
 import math
+from bisect import bisect_left
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from io import BytesIO
+from itertools import accumulate
 from typing import Any
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from garmin_fit_sdk import Decoder, Stream
 
@@ -25,6 +28,10 @@ GRAUS_POR_SEMICIRCULO = 180 / 2**31
 METROS_POR_GRAU = 111_320
 # O bastante para um mapa do tamanho da tela
 PONTOS_DO_PERCURSO = 1000
+# O maior que cabe nas colunas do banco
+MAIOR_INTEIRO = 2**31 - 1
+# O FIT conta os segundos a partir daqui.
+COMECO_DO_FIT = datetime(1989, 12, 31, tzinfo=UTC)
 
 
 class ArquivoInvalido(Exception):
@@ -64,8 +71,14 @@ class Arquivo:
     potencias: list[tuple[float, int | None]]
     # Latitude e longitude em graus. Vazio sem GPS, como na esteira
     percurso: list[tuple[float, float]]
-    # O resumo da atividade como veio no arquivo. Vazio se houver mais de um, como em um triatlo
+    # O que o arquivo é: activity, course, workout...
+    tipo: str | None
+    # O resumo do treino. Vazio quando o arquivo não tem exatamente um, como no triatlo
     sessao: dict
+    # Minutos a somar ao UTC para chegar ao relógio do lugar
+    desvio_utc_min: int | None
+    # Falso quando a leitura parou antes do fim ou a soma de verificação não confere
+    integro: bool
     leituras: list[Leitura]
 
 
@@ -77,7 +90,14 @@ def abrir_zip(conteudo: bytes) -> bytes:
                 raise ArquivoInvalido("O pacote não tem um arquivo FIT")
             if fits[0].file_size > TAMANHO_MAXIMO:
                 raise ArquivoInvalido("O arquivo é grande demais")
-            return pacote.read(fits[0])
+            # Só estes dois param de descompactar no ponto pedido. O tamanho escrito no pacote pode mentir.
+            if fits[0].compress_type not in (ZIP_STORED, ZIP_DEFLATED):
+                raise ArquivoInvalido("O pacote usa uma compressão desconhecida")
+            with pacote.open(fits[0]) as arquivo:
+                conteudo = arquivo.read(TAMANHO_MAXIMO + 1)
+            if len(conteudo) > TAMANHO_MAXIMO:
+                raise ArquivoInvalido("O arquivo é grande demais")
+            return conteudo
     except ArquivoInvalido:
         raise
     except Exception:
@@ -86,8 +106,9 @@ def abrir_zip(conteudo: bytes) -> bytes:
 
 
 def _numero(valor: Any) -> float | None:
-    """Um arquivo corrompido pode trazer listas ou textos no lugar de números."""
-    return valor if isinstance(valor, int | float) else None
+    """Um arquivo corrompido pode trazer listas, textos ou infinito no lugar de números comuns."""
+    # A comparação também recusa o "não é um número" (NaN).
+    return valor if isinstance(valor, int | float) and abs(valor) <= MAIOR_INTEIRO else None
 
 
 def dentro(valor: Any, minimo: float, maximo: float) -> float | None:
@@ -109,20 +130,32 @@ def _pausas(eventos: list[dict]) -> list[tuple[datetime, datetime]]:
     return pausas
 
 
-def _parado(agora: datetime, comeco: datetime, pausas: list[tuple[datetime, datetime]]) -> float:
-    """Segundos de pausa entre o começo e agora."""
-    return sum(max(0.0, (min(fim, agora) - max(de, comeco)).total_seconds()) for de, fim in pausas)
+def _tempo_parado(pausas: list[tuple[datetime, datetime]], comeco: datetime) -> Callable[[datetime], float]:
+    """Devolve a função que diz quantos segundos de pausa houve até um instante. As pausas não se cruzam."""
+    trechos = sorted(((max(de, comeco), fim) for de, fim in pausas if fim > max(de, comeco)))
+    inicios = [de for de, _ in trechos]
+    soma = [0.0, *accumulate((fim - de).total_seconds() for de, fim in trechos)]
+
+    def ate(agora: datetime) -> float:
+        i = bisect_left(inicios, agora)
+        if i == 0:
+            return 0.0
+        de, fim = trechos[i - 1]
+        return soma[i - 1] + (min(fim, agora) - de).total_seconds()
+
+    return ate
 
 
 def _leituras(registros: list[dict], eventos: list[dict]) -> list[Leitura]:
     com_hora = [r for r in registros if r.get("timestamp")]
     if not com_hora:
         return []
-    comeco, pausas = com_hora[0]["timestamp"], _pausas(eventos)
+    comeco = com_hora[0]["timestamp"]
+    tempo_parado = _tempo_parado(_pausas(eventos), comeco)
     leituras: list[Leitura] = []
     for r in com_hora:
         agora = r["timestamp"]
-        segundo = (agora - comeco).total_seconds() - _parado(agora, comeco, pausas)
+        segundo = (agora - comeco).total_seconds() - tempo_parado(agora)
         # Durante a pausa, o tempo não anda, e o registro não faz parte do treino.
         if leituras and segundo <= leituras[-1].segundo:
             continue
@@ -144,7 +177,8 @@ def _pontos(registros: list[dict], eventos: list[dict]) -> list[Ponto]:
     com_hora = [r for r in registros if r.get("timestamp")]
     if not com_hora:
         return []
-    comeco, pausas = com_hora[0]["timestamp"], _pausas(eventos)
+    comeco = com_hora[0]["timestamp"]
+    tempo_parado = _tempo_parado(_pausas(eventos), comeco)
     # A distância pode demorar a aparecer, mas o tempo conta desde o começo.
     pontos = [Ponto(0.0, 0.0, None)]
     for r in com_hora:
@@ -153,7 +187,7 @@ def _pontos(registros: list[dict], eventos: list[dict]) -> list[Ponto]:
             continue
         agora = r["timestamp"]
         relogio = (agora - comeco).total_seconds()
-        ponto = Ponto(relogio - _parado(agora, comeco, pausas), distancia, _numero(r.get("power")), relogio)
+        ponto = Ponto(relogio - tempo_parado(agora), distancia, _numero(r.get("power")), relogio)
         tempo, avanco = ponto.segundo - pontos[-1].segundo, ponto.distancia_m - pontos[-1].distancia_m
         # Um registro no mesmo segundo do anterior ainda pode avançar um pouco.
         if tempo >= 0 and 0 <= avanco <= VELOCIDADE_MAXIMA * max(tempo, 1):
@@ -232,7 +266,20 @@ def _zonas(mensagens: list[dict]) -> list[int] | None:
                 return None
             zonas = tempos[1:6]
             zonas[4] += sum(tempos[6:])
+            if any(z < 0 or z > MAIOR_INTEIRO for z in zonas):
+                return None
             return [round(z) for z in zonas] if any(zonas) else None
+    return None
+
+
+def _desvio(mensagens: list[dict]) -> int | None:
+    """O arquivo traz o mesmo instante nas duas formas: em UTC e no relógio do lugar."""
+    for m in mensagens:
+        utc, local = m.get("timestamp"), _numero(m.get("local_timestamp"))
+        if isinstance(utc, datetime) and local is not None:
+            # Os fusos são múltiplos de 15 minutos. O resto é atraso entre os dois relógios.
+            minutos = round((local - (utc - COMECO_DO_FIT).total_seconds()) / 900) * 15
+            return minutos if -12 * 60 <= minutos <= 14 * 60 else None
     return None
 
 
@@ -259,22 +306,30 @@ def _volta(numero: int, v: dict) -> dict | None:
     }
 
 
+def _soma_confere(conteudo: bytes) -> bool:
+    return Decoder(Stream.from_byte_array(bytearray(conteudo))).check_integrity()
+
+
 def ler(conteudo: bytes) -> Arquivo:
     try:
         decodificador = Decoder(Stream.from_byte_array(bytearray(conteudo)))
         if not decodificador.is_fit():
             raise ArquivoInvalido("O arquivo da atividade não é um FIT")
         # Um arquivo cortado ainda pode trazer dados bons antes do erro.
-        m, _ = decodificador.read()
-        sessoes = m.get("session_mesgs", [])
+        m, erros = decodificador.read()
         voltas = (_volta(i, v) for i, v in enumerate(m.get("lap_mesgs", []), 1))
+        sessoes = m.get("session_mesgs", [])
         return Arquivo(
             voltas=[v for v in voltas if v],
             zonas_s=_zonas(m.get("time_in_zone_mesgs", [])),
             pontos=_pontos(m.get("record_mesgs", []), m.get("event_mesgs", [])),
             potencias=_potencias(m.get("record_mesgs", [])),
             percurso=reduzir(_sem_saltos(m.get("record_mesgs", []))),
+            tipo=next((x.get("type") for x in m.get("file_id_mesgs", [])), None),
             sessao=sessoes[0] if len(sessoes) == 1 else {},
+            desvio_utc_min=_desvio(m.get("activity_mesgs", [])),
+            # Juntar a FC da cinta pode falhar depois de tudo lido. Aí a soma de verificação ainda confere.
+            integro=not erros or _soma_confere(conteudo),
             leituras=_leituras(m.get("record_mesgs", []), m.get("event_mesgs", [])),
         )
     except ArquivoInvalido:
