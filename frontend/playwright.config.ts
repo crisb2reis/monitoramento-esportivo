@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 const BACKEND = 8100;
 const FRONTEND = 3100;
 const GARMIN = 8101;
+const DESVIO = 8102;
 // Chave de cifragem descartável, no formato do Fernet.
 const CIFRAGEM = randomBytes(32).toString('base64').replaceAll('+', '-').replaceAll('/', '_');
 // Este banco é apagado e recriado a cada execução.
@@ -33,6 +34,7 @@ export default defineConfig({
       env: AMBIENTE,
       url: `http://localhost:${BACKEND}/saude`,
     },
+    { command: 'node testes/telas/desvio.mjs', env: { PORT: String(DESVIO), BACKEND_URL: `http://localhost:${BACKEND}` }, port: DESVIO },
     // A sincronização de verdade, sem a pausa entre os pedidos e com pouco histórico.
     {
       command: `uv run python -c "from app.garmin import cliente, sincronizar as s; cliente.INTERVALO_S = 0; s.HISTORICO = 60; s.VERIFICAR_A_CADA_S = 1; s.principal()"`,
@@ -41,7 +43,7 @@ export default defineConfig({
     },
     {
       command: 'npm run build && node testes/telas/servidor.mjs',
-      env: { BACKEND_URL: `http://localhost:${BACKEND}`, PORT: String(FRONTEND), TZ: 'Pacific/Pago_Pago', NEXT_TELEMETRY_DISABLED: '1' },
+      env: { BACKEND_URL: `http://localhost:${DESVIO}`, PORT: String(FRONTEND), TZ: 'Pacific/Pago_Pago', NEXT_TELEMETRY_DISABLED: '1' },
       url: `http://localhost:${FRONTEND}/configurar`,
       timeout: 180_000,
     },

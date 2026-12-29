@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
-import { Secao } from '../../ui/Basicos.tsx';
-import { EscolhaDeTreinos } from '../../ui/EscolhaDeTreinos.tsx';
-import { Linhas } from '../../ui/Graficos.tsx';
-import { Moldura } from '../../ui/Moldura.tsx';
-import { api } from '../../lib/api.ts';
-import { parametro, type Busca } from '../../lib/endereco.ts';
-import { escala } from '../../lib/escala.ts';
-import { bpm, comSinal, diaMes, duracao, inteiro, km, ou, ritmo, ritmoPorKm, segundosPorKm } from '../../lib/formato.ts';
-import type { Detalhe } from '../../lib/tipos.ts';
+import { Secao } from '../../../ui/Basicos.tsx';
+import { EscolhaDeTreinos } from '../../../ui/EscolhaDeTreinos.tsx';
+import { Linhas } from '../../../ui/Graficos.tsx';
+import { Moldura } from '../../../ui/Moldura.tsx';
+import { comDados } from '../../../ui/Tela.tsx';
+import { api } from '../../../lib/api.ts';
+import { parametro, type Busca } from '../../../lib/endereco.ts';
+import { escala } from '../../../lib/escala.ts';
+import { bpm, comSinal, diaMes, duracao, inteiro, km, ou, ritmo, ritmoPorKm, segundosPorKm } from '../../../lib/formato.ts';
+import type { Detalhe } from '../../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Comparar' };
 
@@ -32,7 +33,7 @@ const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v
   { nome: 'Batimentos por km', valor: (t) => t.batimentos_por_km, formatar: inteiro },
 ];
 
-export default async function Comparar({ searchParams }: { searchParams: Busca }) {
+export default comDados(async function Comparar({ searchParams }: { searchParams: Busca }) {
   const { a, b, opcoes } = await api.comparar(await parametro(searchParams, 'a'), await parametro(searchParams, 'b'));
   if (!a || !b) {
     return (
@@ -70,7 +71,7 @@ export default async function Comparar({ searchParams }: { searchParams: Busca }
       }
     >
       <Secao titulo="Resumo" nota="Batimentos por km junta ritmo e frequência cardíaca: quanto menor, menos esforço para a mesma distância">
-        <div className="rolagem">
+          {() => (<><div className="rolagem">
           <table className="folga" style={{ minWidth: 480 }}>
             <thead>
               <tr>
@@ -94,8 +95,8 @@ export default async function Comparar({ searchParams }: { searchParams: Busca }
               })}
             </tbody>
           </table>
-        </div>
-      </Secao>
+        </div></>)}
+        </Secao>
     </Moldura>
   );
-}
+});

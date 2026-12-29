@@ -52,6 +52,7 @@ flowchart LR
 - **`FUSO_HORARIO`:** diz que dia é hoje e serve para um horário que venha sem o lugar. A conversão fica só em `backend/app/datas.py`.
 - **Períodos das telas:** contam a partir do último dia com dados, não do relógio.
 - **Formatação:** números, unidades, durações e datas são escritos só por `frontend/lib/formato.ts`. O `npm run estilo` reprova uma unidade escrita direto na tela.
+- **Estados das telas:** `comDados` (`frontend/ui/Tela.tsx`) explica como conectar o Garmin quando ainda não há dados. Uma falha na consulta principal mostra `error.tsx` com o menu; nas partes do topo e no detalhe, `tentar` esconde ou avisa só naquela parte. Dentro de `Secao`, passe uma função para que um dado inesperado só afete aquele bloco. Os links usam `Ir`, que avisa enquanto a próxima tela carrega.
 
 ## Configuração
 

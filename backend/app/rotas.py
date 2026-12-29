@@ -23,7 +23,9 @@ DIARIAS = (Noite, Hrv, ResumoDiario)
 
 
 def ultima_data(s: Session) -> date | None:
-    return max(filter(None, (s.scalar(select(func.max(t.data))) for t in DIARIAS)), default=None)
+    dias = (s.scalar(select(func.max(t.data))) for t in DIARIAS)
+    # Quem não usa o relógio fora dos treinos só tem atividades.
+    return max(filter(None, dias), default=None) or s.scalar(select(func.max(Atividade.data_local)))
 
 
 def ultimo_dia(s: Session) -> date:
@@ -114,7 +116,8 @@ def detalhe(a: Atividade, tipo: str | None) -> dict:
 @rotas.get("/situacao", response_model=esquemas.Situacao)
 def situacao(s: Sessao):
     dia = ultima_data(s)
-    origens = (s.scalar(select(t.origem).where(t.data == dia)) for t in DIARIAS)
+    datas = (*(t.data for t in DIARIAS), Atividade.data_local)
+    origens = (s.scalar(select(c.class_.origem).where(c == dia).limit(1)) for c in datas)
     return {"origem": next(filter(None, origens), None), "ultimo_dia": dia}
 
 

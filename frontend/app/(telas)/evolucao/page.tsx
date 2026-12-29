@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { Legenda, Numero, Secao } from '../../ui/Basicos.tsx';
-import { Linhas } from '../../ui/Graficos.tsx';
-import { Moldura } from '../../ui/Moldura.tsx';
-import { api } from '../../lib/api.ts';
-import { escala } from '../../lib/escala.ts';
-import { decimal, inteiro, mesCurto, mesLongo, ou, ritmo, ritmoPorKm, watts } from '../../lib/formato.ts';
+import { Legenda, Numero, Secao } from '../../../ui/Basicos.tsx';
+import { Linhas } from '../../../ui/Graficos.tsx';
+import { Moldura } from '../../../ui/Moldura.tsx';
+import { comDados } from '../../../ui/Tela.tsx';
+import { api } from '../../../lib/api.ts';
+import { escala } from '../../../lib/escala.ts';
+import { decimal, inteiro, mesCurto, mesLongo, ou, ritmo, ritmoPorKm, watts } from '../../../lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Evolução' };
 
@@ -32,7 +33,7 @@ function titulo(corrida: Extremos, pedal: Extremos): string {
   return `Seu VO2 máx. ${variacao((corrida ?? pedal)!)} ${corrida ? 'na corrida' : 'no pedal'}`;
 }
 
-export default async function Evolucao() {
+export default comDados(async function Evolucao() {
   const { meses } = await api.evolucao();
   const vc = meses.map((m) => m.vo2_corrida);
   const vp = meses.map((m) => m.vo2_pedal);
@@ -75,7 +76,7 @@ export default async function Evolucao() {
     >
       <div className="grade" style={{ ['--min' as string]: '420px' }}>
         <Secao titulo={leve ? `Corrida: ritmo leve de ${ritmoPorKm(-leve.fim.valor)}` : 'Corrida: ritmo leve'} nota="Média das rodagens leves. Mais alto no gráfico é mais rápido">
-          {leve ? (
+          {() => leve ? (
             <Linhas
               descricao="Ritmo médio leve por mês"
               eixo={escala(ritmos, 15)}
@@ -90,7 +91,7 @@ export default async function Evolucao() {
           )}
         </Secao>
         <Secao titulo={potencia ? `Pedal: ${watts(potencia.fim.valor)} em 20 min` : 'Pedal: potência em 20 min'} nota="Melhor média de 20 minutos no mês. Exige medidor de potência">
-          {potencia ? (
+          {() => potencia ? (
             <Linhas
               descricao="Melhor potência média de 20 minutos por mês"
               eixo={escala(potencias, 10)}
@@ -106,4 +107,4 @@ export default async function Evolucao() {
       </div>
     </Moldura>
   );
-}
+});

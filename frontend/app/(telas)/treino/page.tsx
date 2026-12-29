@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
-import { FiltroModalidade, Legenda, lerFiltro, Numero, Secao } from '../../ui/Basicos.tsx';
-import { BarrasH, Colunas, Linhas } from '../../ui/Graficos.tsx';
-import { Moldura } from '../../ui/Moldura.tsx';
-import { ZONAS } from '../../ui/zonas.ts';
-import { api } from '../../lib/api.ts';
-import { parametro, type Busca } from '../../lib/endereco.ts';
-import { escala } from '../../lib/escala.ts';
-import { decimal, diaMes, duracao, horas, inteiro, km, ou } from '../../lib/formato.ts';
+import { FiltroModalidade, Legenda, lerFiltro, Numero, Secao } from '../../../ui/Basicos.tsx';
+import { BarrasH, Colunas, Linhas } from '../../../ui/Graficos.tsx';
+import { Moldura } from '../../../ui/Moldura.tsx';
+import { ZONAS } from '../../../ui/zonas.ts';
+import { comDados } from '../../../ui/Tela.tsx';
+import { api } from '../../../lib/api.ts';
+import { parametro, type Busca } from '../../../lib/endereco.ts';
+import { escala } from '../../../lib/escala.ts';
+import { decimal, diaMes, duracao, horas, inteiro, km, ou } from '../../../lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Treino' };
 
-export default async function Treino({ searchParams }: { searchParams: Busca }) {
+export default comDados(async function Treino({ searchParams }: { searchParams: Busca }) {
   const filtro = lerFiltro(await parametro(searchParams, 'modalidade'));
   const t = await api.treino();
   const ultima = t.semanas.at(-1)!;
@@ -69,9 +70,9 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
                 (t.atividades_sem_fc ? `. Treinos sem frequência cardíaca, fora da conta: ${t.atividades_sem_fc}` : '')
           }
         >
-          <div style={{ ['--rot' as string]: '122px', ['--val' as string]: '92px', ['--alt' as string]: '22px' }}>
+          {() => <div style={{ ['--rot' as string]: '122px', ['--val' as string]: '92px', ['--alt' as string]: '22px' }}>
             <BarrasH folgada itens={ZONAS.map((z, i) => ({ rotulo: z.nome, valor: duracao(t.zonas_min[i]), largura: (t.zonas_min[i] / maiorZona) * 100, cor: z.cor }))} />
-          </div>
+          </div>}
         </Secao>
         <Secao
           titulo="Carga de treino"
@@ -99,4 +100,4 @@ export default async function Treino({ searchParams }: { searchParams: Busca }) 
       </div>
     </Moldura>
   );
-}
+});
