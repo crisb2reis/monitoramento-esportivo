@@ -38,7 +38,7 @@ flowchart LR
 | Atividades, com o tempo em cada zona na coluna `zonas_s` | `atividades` |
 | Voltas e melhores trechos de cada atividade | `voltas`, `melhores_marcas` |
 | Indicadores do mês | `meses` |
-| Cadastros da pessoa | `provas`, `metas` |
+| Cadastros da pessoa | `provas`, `metas`, `treinos_planejados` |
 
 - **Gravar de novo atualiza.** Dados importados passam por `backend/app/gravacao.py`, que nunca cria duplicata.
 - **Nulo é sem dado; zero é zero.**

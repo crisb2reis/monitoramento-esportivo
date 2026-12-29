@@ -53,7 +53,7 @@ export default async function Garmin() {
           </Secao>
         )}
         <Secao titulo="Seus dados" nota="Ficam só neste painel. Nada é enviado a outros serviços.">
-          <p>O arquivo está em JSON, um formato aberto, e traz sono, HRV, treinos, provas e metas. A chave e a senha não entram.</p>
+          <p>O arquivo está em JSON, um formato aberto, e traz sono, HRV, treinos, planilha, provas e metas. A chave e a senha não entram.</p>
           <p><a className="botao" href="/exportar" download>Baixar meus dados</a></p>
           <ApagarTudo acao={apagarTudo} />
         </Secao>

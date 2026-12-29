@@ -31,11 +31,12 @@ const autorizacao = async (): Promise<Record<string, string>> => {
 };
 
 /** Envia uma ação de conta. Quem chama decide o que fazer com cada resposta. */
-export async function enviar(metodo: 'POST' | 'PUT' | 'DELETE', rota: string, corpo?: object, limiteMs = TEMPO_LIMITE_MS): Promise<Response> {
+export async function enviar(metodo: 'POST' | 'PUT' | 'DELETE', rota: string, corpo?: object | Uint8Array<ArrayBuffer>, limiteMs = TEMPO_LIMITE_MS): Promise<Response> {
+  const arquivo = corpo instanceof Uint8Array;
   return fetch(new URL(rota, BACKEND), {
     method: metodo,
-    headers: { ...(await autorizacao()), 'Content-Type': 'application/json' },
-    body: corpo && JSON.stringify(corpo),
+    headers: { ...(await autorizacao()), 'Content-Type': arquivo ? 'application/octet-stream' : 'application/json' },
+    body: arquivo ? corpo : corpo && JSON.stringify(corpo),
     cache: 'no-store',
     signal: AbortSignal.timeout(limiteMs),
   });
@@ -54,6 +55,7 @@ export const api = {
   hoje: () => consultar('/api/hoje'),
   treino: () => consultar('/api/treino'),
   evolucao: () => consultar('/api/evolucao'),
+  planilha: (semana?: string) => consultar('/api/planilha', { semana }),
   metas: () => consultar('/api/metas'),
   recordes: () => consultar('/api/recordes'),
   atividades: (p: { modalidade?: string; limite?: number }) => consultar('/api/atividades', p),

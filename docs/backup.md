@@ -4,7 +4,7 @@
 
 O serviço `copia` grava um arquivo por dia em `copias/`, como `painel-2026-12-29.copia`, e mantém os 14 mais recentes. Mude a quantidade com `GUARDAR_COPIAS` no `.env`. Enquanto o painel só tiver a conta e dados fictícios, nenhuma cópia é feita, para não ocupar o lugar das boas.
 
-- **Entra tudo:** conta, provas, metas, tipos de treino corrigidos por você, dados importados, progresso da sincronização e a chave do Garmin, que já fica cifrada no banco.
+- **Entra tudo:** conta, planilha de treino, provas, metas, tipos de treino corrigidos por você, dados importados, progresso da sincronização e a chave do Garmin, que já fica cifrada no banco.
 - **Fica de fora:** sessões abertas e tentativas de entrada. Depois de restaurar, entre de novo com o mesmo usuário e senha.
 - **Cifragem:** cada arquivo só abre com a `CHAVE_DE_CIFRAGEM` do `.env`. Sem ela no `.env`, nenhuma cópia é feita, e o motivo aparece em `docker compose logs copia`.
 

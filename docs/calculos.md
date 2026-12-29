@@ -51,6 +51,12 @@ Os números podem ser diferentes dos recordes do Garmin Connect, que usa outras 
 - **Metas do ano:** somam as corridas ou os pedais com data no ano, ou contam as noites com pelo menos o tempo de sono escolhido. O percentual é arredondado para baixo, para só chegar a 100% quando a meta foi mesmo atingida.
 - **Estados:** a meta fica atingida assim que o total chega ao alvo. Se o ano acaba antes disso, fica encerrada.
 
+## Planilha
+
+- **Feito:** há uma atividade da mesma modalidade no mesmo dia. Distância e duração não precisam bater. Cada atividade cumpre um só treino, na ordem do dia.
+- **Não feito:** o dia passou e o painel já tem dados de um dia depois dele, com as atividades também consultadas. Até lá, aparece como sem dados, porque o relógio ainda pode sincronizar.
+- **Totais da semana:** somam só os treinos que têm distância ou duração planejada.
+
 ## Comparação de longões
 
 A tela Comparar oferece só corridas do tipo longão. A sugestão inicial é o longão mais recente e outro de distância parecida, de preferência pelo menos 28 dias antes.
