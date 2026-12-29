@@ -6,7 +6,7 @@ import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { diaDaSemana } from '../../../lib/datas.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
-import { bpm, decimal, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos, SEM_DADO } from '../../../lib/formato.ts';
+import { bpm, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos, SEM_DADO } from '../../../lib/formato.ts';
 import { Ir } from '../../../ui/Ir.tsx';
 
 export const metadata: Metadata = { title: 'Calendário' };
@@ -83,8 +83,8 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
                     {d.treinos.map((a) => (
                       <span className="treino" key={a.id}>
                         <Sinal de={a.modalidade} />
-                        {a.km === null ? '–' : decimal(a.km)}
-                        <span className="so-leitor">{a.km !== null && ' km'}, {a.nome}</span>
+                        <span>{a.km === null ? '–' : km(a.km)}</span>
+                        <span className="so-leitor">, {a.nome}</span>
                       </span>
                     ))}
                   </span>
