@@ -4,9 +4,13 @@ O painel é de uso pessoal e não comercial. Cada instalação tem uma conta, um
 
 ## O que é guardado
 
-Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas e melhores marcas, provas e metas. O trajeto do GPS não é guardado.
+Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas e percurso, provas e metas.
 
-Nada é enviado a outros serviços, nem para análise de uso ou de erros. O painel só fala com o Garmin, para buscar os seus dados.
+O percurso é a linha do GPS com até cerca de 1.000 pontos por atividade. **Ele pode mostrar onde você mora**, porque o começo e o fim não são escondidos. Fica só no seu banco e nas cópias de backup, que são cifradas. Entra no arquivo exportado e sai junto com a atividade. Pense nisso antes de compartilhar o arquivo ou uma imagem do mapa.
+
+Nada é enviado a outros serviços, nem para análise de uso ou de erros. O painel só fala com o Garmin, para buscar os seus dados. A única exceção depende de você:
+
+- **Mostrar ruas**, no mapa de uma atividade, faz o navegador buscar as imagens das ruas no [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). Ele fica sabendo a região do mapa, o seu endereço de internet e o endereço do painel, mas não recebe o percurso nem os dados do treino. As ruas continuam ligadas ao trocar de treino, até você clicar em **Esconder ruas** ou sair da tela.
 
 ## Exportar
 

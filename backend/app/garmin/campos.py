@@ -121,6 +121,7 @@ def conferir_atividades(g: Garmin, nome: str, lista: list[dict]) -> Iterator[tup
     yield f"{nome}: voltas da última atividade", situacao([voltas or None])
     yield f"{nome}: zonas da última atividade, com o arquivo", situacao([colunas["zonas_s"]])
     yield f"{nome}: {serie} da última atividade", situacao([colunas["trechos"]])
+    yield f"{nome}: percurso da última atividade", situacao([colunas["percurso"]])
     yield f"{nome}: melhores marcas da última atividade", situacao([marcas or None])
 
 

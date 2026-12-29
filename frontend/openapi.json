@@ -325,7 +325,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Detalhe"
+                  "$ref": "#/components/schemas/DetalheComPercurso"
                 }
               }
             }
@@ -1565,6 +1565,205 @@
           "trechos"
         ],
         "title": "Detalhe"
+      },
+      "DetalheComPercurso": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "corrida",
+              "pedal"
+            ],
+            "title": "Modalidade"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km"
+          },
+          "minutos": {
+            "type": "number",
+            "title": "Minutos"
+          },
+          "ritmo_s_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ritmo S Km"
+          },
+          "velocidade_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Velocidade Kmh"
+          },
+          "fc_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fc Media"
+          },
+          "carga": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carga"
+          },
+          "potencia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "longao",
+                  "rodagem_leve",
+                  "intervalado",
+                  "pedal_longo",
+                  "pedal_resistencia"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "tipo_corrigido": {
+            "type": "boolean",
+            "title": "Tipo Corrigido"
+          },
+          "batimentos_por_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batimentos Por Km"
+          },
+          "zonas_min": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zonas Min"
+          },
+          "trecho_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho Km"
+          },
+          "trechos": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Trechos"
+          },
+          "percurso": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Percurso"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "data",
+          "modalidade",
+          "nome",
+          "km",
+          "minutos",
+          "ritmo_s_km",
+          "velocidade_kmh",
+          "fc_media",
+          "carga",
+          "potencia",
+          "tipo",
+          "tipo_corrigido",
+          "batimentos_por_km",
+          "zonas_min",
+          "trecho_km",
+          "trechos",
+          "percurso"
+        ],
+        "title": "DetalheComPercurso"
       },
       "DiaDeSaude": {
         "properties": {

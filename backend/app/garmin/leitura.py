@@ -83,6 +83,7 @@ def detalhes(g: Garmin, atividade: dict) -> tuple[dict, list[dict], list[dict]]:
     """As colunas que vêm do arquivo FIT, as voltas e as melhores marcas. Um pedido por atividade."""
     arquivo = fit.ler(fit.abrir_zip(g.arquivo(atividade["id_origem"])))
     colunas = fit.trechos(atividade["modalidade"], arquivo.pontos)
+    colunas["percurso"] = arquivo.percurso or None
     colunas["calculados"] = ["trecho_m", "trechos"]
     colunas["zonas_s"] = atividade["zonas_s"] or arquivo.zonas_s
     return colunas, arquivo.voltas, marcas.melhores(atividade["modalidade"], arquivo)

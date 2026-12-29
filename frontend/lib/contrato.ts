@@ -568,6 +568,54 @@ export interface components {
             /** Trechos */
             trechos: number[];
         };
+        /** DetalheComPercurso */
+        DetalheComPercurso: {
+            /** Id */
+            id: number;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Modalidade
+             * @enum {string}
+             */
+            modalidade: "corrida" | "pedal";
+            /** Nome */
+            nome: string;
+            /** Km */
+            km: number | null;
+            /** Minutos */
+            minutos: number;
+            /** Ritmo S Km */
+            ritmo_s_km: number | null;
+            /** Velocidade Kmh */
+            velocidade_kmh: number | null;
+            /** Fc Media */
+            fc_media: number | null;
+            /** Carga */
+            carga: number | null;
+            /** Potencia */
+            potencia: number | null;
+            /** Tipo */
+            tipo: ("longao" | "rodagem_leve" | "intervalado" | "pedal_longo" | "pedal_resistencia") | null;
+            /** Tipo Corrigido */
+            tipo_corrigido: boolean;
+            /** Batimentos Por Km */
+            batimentos_por_km: number | null;
+            /** Zonas Min */
+            zonas_min: number[] | null;
+            /** Trecho Km */
+            trecho_km: number | null;
+            /** Trechos */
+            trechos: number[];
+            /** Percurso */
+            percurso: [
+                number,
+                number
+            ][];
+        };
         /** DiaDeSaude */
         DiaDeSaude: {
             /**
@@ -1250,7 +1298,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Detalhe"];
+                    "application/json": components["schemas"]["DetalheComPercurso"];
                 };
             };
             /** @description Validation Error */

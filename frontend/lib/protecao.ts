@@ -24,7 +24,8 @@ export function cabecalhos(nonce: string, h: Cabecalhos, desenvolvimento = false
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${desenvolvimento ? " 'unsafe-eval'" : ''}`,
     // Os gráficos usam o atributo style para posições e cores.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    // As ruas do mapa, que só são pedidas quando a pessoa escolhe.
+    "img-src 'self' data: https://tile.openstreetmap.org",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

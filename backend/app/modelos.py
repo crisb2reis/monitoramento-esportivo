@@ -72,6 +72,9 @@ class Atividade(Importado, Base):
     # Corrida: segundos por km. Pedal: watts. Um valor a cada trecho_m metros.
     trecho_m: Mapped[int | None]
     trechos: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
+    # [[latitude, longitude], ...] em graus, do começo ao fim. Vazio sem GPS.
+    # Só é lido quando alguém pede, para não pesar nas listas.
+    percurso: Mapped[list[list[float]] | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
     # Tipo de treino escolhido pela pessoa. A sincronização nunca mexe aqui.
     tipo_manual: Mapped[str | None]
     # Quando o arquivo do relógio foi lido. Vazio: ainda falta buscar.

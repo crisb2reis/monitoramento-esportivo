@@ -293,7 +293,7 @@ class Execucao:
         return False
 
     def arquivos(self) -> None:
-        """Voltas, zonas e ritmo de cada atividade nova, um arquivo por vez, da mais recente para trás."""
+        """Voltas, zonas, ritmo e percurso de cada atividade nova, um por vez, da mais recente para trás."""
         nome = "Detalhes das atividades"
         pendentes = self.s.scalars(
             select(Atividade.id)
@@ -331,7 +331,7 @@ class Execucao:
             return
         lida = {"id_origem": a.id_origem, "modalidade": a.modalidade, "zonas_s": a.zonas_s}
         self.s.commit()
-        colunas, voltas, marcas = {"trecho_m": None, "trechos": None}, [], []
+        colunas, voltas, marcas = {"trecho_m": None, "trechos": None, "percurso": None}, [], []
         try:
             colunas, voltas, marcas = leitura.detalhes(self.g, lida)
         except ArquivoInvalido as erro:

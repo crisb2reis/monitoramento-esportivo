@@ -1,5 +1,6 @@
 import json
 from datetime import date, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ from sqlalchemy import delete, func, select, update
 
 from app import datas
 from app.ficticios.carregar import carregar
+from app.garmin.fit import metros_entre
 from app.main import app
 from app.modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
 
@@ -83,6 +85,19 @@ def test_atividades_filtra_e_pagina(api, com_dados):
     assert not {a["id"] for a in r["itens"]} & {a["id"] for a in outra["itens"]}
     d = api.get(f"/api/atividades/{r['itens'][0]['id']}").json()
     assert sum(d["zonas_min"]) == pytest.approx(d["minutos"], abs=0.1)
+
+
+def test_percurso_so_no_detalhe_e_com_a_distancia_do_treino(api, com_dados):
+    a = api.get("/api/atividades").json()["itens"][0]
+    assert "percurso" not in a
+    assert "percurso" not in api.get("/api/comparar").json()["a"]
+    p = api.get(f"/api/atividades/{a['id']}").json()["percurso"]
+    assert p[0] == p[-1]
+    metros = sum(metros_entre(x, y) for x, y in pairwise(p))
+    assert metros == pytest.approx(a["km"] * 1000, rel=0.01)
+    com_dados.execute(update(Atividade).values(percurso=None))
+    com_dados.expire_all()
+    assert api.get(f"/api/atividades/{a['id']}").json()["percurso"] == []
 
 
 def test_calendario(api, com_dados):

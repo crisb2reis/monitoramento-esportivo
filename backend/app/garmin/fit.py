@@ -1,5 +1,6 @@
-"""Lê o arquivo FIT de uma atividade: voltas, zonas e o ritmo ou a potência ao longo da distância."""
+"""Lê o arquivo FIT de uma atividade: voltas, zonas, percurso e ritmo ou potência por distância."""
 
+import math
 from dataclasses import dataclass
 from datetime import datetime
 from io import BytesIO
@@ -17,6 +18,11 @@ PEDAL_LONGO_M = 60_000
 VELOCIDADE_MAXIMA = 40
 # Nenhuma corrida tem um quilômetro abaixo disso, em segundos.
 RITMO_MINIMO_S = 100
+# O FIT divide a volta inteira da Terra em 2^32 semicírculos.
+GRAUS_POR_SEMICIRCULO = 180 / 2**31
+METROS_POR_GRAU = 111_320
+# O bastante para um mapa do tamanho da tela
+PONTOS_DO_PERCURSO = 1000
 
 
 class ArquivoInvalido(Exception):
@@ -40,6 +46,8 @@ class Arquivo:
     pontos: list[Ponto]
     # Segundos desde o começo, com as pausas, e watts. Existe mesmo sem distância, como no rolo
     potencias: list[tuple[float, int | None]]
+    # Latitude e longitude em graus. Vazio sem GPS, como na esteira
+    percurso: list[tuple[float, float]]
 
 
 def abrir_zip(conteudo: bytes) -> bytes:
@@ -111,6 +119,55 @@ def _potencias(registros: list[dict]) -> list[tuple[float, int | None]]:
     return serie
 
 
+def metros_entre(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Trata a Terra como plana, o que basta entre pontos vizinhos."""
+    norte = (b[0] - a[0]) * METROS_POR_GRAU
+    leste = (b[1] - a[1]) * METROS_POR_GRAU * math.cos(math.radians(a[0]))
+    return math.hypot(norte, leste)
+
+
+def _sem_saltos(registros: list[dict]) -> list[tuple[float, float]]:
+    """Um salto impossível separa a linha em partes. As pequenas são falhas do GPS, como o ponto antigo
+    que o relógio mostra antes de achar o sinal."""
+    partes, anterior = [], None
+    for r in registros:
+        lat, lon, agora = _numero(r.get("position_lat")), _numero(r.get("position_long")), r.get("timestamp")
+        # Zero nos dois, no meio do oceano, também é falta de sinal.
+        if lat is None or lon is None or not agora or not (lat or lon):
+            continue
+        ponto = (lat * GRAUS_POR_SEMICIRCULO, lon * GRAUS_POR_SEMICIRCULO)
+        # O mapa não chega aos polos.
+        if abs(ponto[0]) > 85:
+            continue
+        if anterior:
+            tempo = max((agora - anterior).total_seconds(), 1)
+            salto = metros_entre(partes[-1][-1], ponto) > VELOCIDADE_MAXIMA * tempo
+        if not anterior or salto:
+            partes.append([])
+        partes[-1].append(ponto)
+        anterior = agora
+    # Com muitos saltos, todas as partes são pequenas, e as maiores continuam valendo.
+    tamanhos = [len(parte) for parte in partes]
+    minimo = min(sum(tamanhos) / 20, max(tamanhos, default=0) / 2)
+    return [p for parte in partes if len(parte) >= minimo for p in parte]
+
+
+def reduzir(pontos: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Guarda um ponto a cada tantos metros. Cinco casas decimais são cerca de 1 metro."""
+    total = sum(metros_entre(a, b) for a, b in zip(pontos, pontos[1:], strict=False))
+    passo = max(5, total / PONTOS_DO_PERCURSO)
+    guardados = pontos[:1]
+    for p in pontos[1:]:
+        if metros_entre(guardados[-1], p) >= passo:
+            guardados.append(p)
+    if len(guardados) < 2:
+        return []
+    # A linha acaba onde o treino acabou, mesmo que falte menos de um passo.
+    if guardados[-1] != pontos[-1]:
+        guardados.append(pontos[-1])
+    return [(round(lat, 5), round(lon, 5)) for lat, lon in guardados]
+
+
 def _zonas(mensagens: list[dict]) -> list[int] | None:
     for m in mensagens:
         tempos = m.get("time_in_hr_zone")
@@ -150,6 +207,7 @@ def ler(conteudo: bytes) -> Arquivo:
             zonas_s=_zonas(m.get("time_in_zone_mesgs", [])),
             pontos=_pontos(m.get("record_mesgs", []), m.get("event_mesgs", [])),
             potencias=_potencias(m.get("record_mesgs", [])),
+            percurso=reduzir(_sem_saltos(m.get("record_mesgs", []))),
         )
     except ArquivoInvalido:
         raise

@@ -20,6 +20,7 @@ from garmin_falso import (
     corrida,
     noite,
     pacote,
+    rumo_ao_norte,
 )
 from sqlalchemy import select
 
@@ -416,9 +417,49 @@ def test_salto_que_permanece_nao_gera_ritmo_impossivel():
     assert ritmos(correndo()[:500] + correndo(de=500, extra=5000)) == []
 
 
+def test_percurso_sai_em_graus_e_com_poucos_pontos():
+    p = fit.ler(arquivo_fit(posicao=rumo_ao_norte)).percurso
+    assert p[0] == (-15.0, -45.0)
+    # 1400 s a 3 m/s, no rumo norte. O último ponto é sempre o fim do treino.
+    assert p[-1] == (round(-15 + 4200 / 111_320, 5), -45.0)
+    assert 500 < len(p) <= fit.PONTOS_DO_PERCURSO + 2
+    longo = fit.ler(arquivo_fit(posicao=rumo_ao_norte, segundos=7000)).percurso
+    assert len(longo) <= fit.PONTOS_DO_PERCURSO + 2
+
+
+def percurso_com(falhas: dict[int, dict]) -> list[tuple[float, float]]:
+    return fit.ler(arquivo_fit(posicao=lambda i: falhas.get(i, rumo_ao_norte(i)))).percurso
+
+
+def test_saltos_e_falta_de_sinal_nao_entram_no_percurso():
+    longe = {"position_lat": 2**29, "position_long": 2**29}
+    zero = {"position_lat": 0, "position_long": 0}
+    # O ponto antigo do começo, um salto no meio, um minuto de túnel e zeros no fim
+    falhas = dict.fromkeys(range(20), longe) | {500: longe} | dict.fromkeys(range(700, 760), {})
+    p = percurso_com(falhas | dict.fromkeys(range(1390, 1401), zero))
+    assert {lon for _, lon in p} == {-45.0}
+    assert all(-15 <= lat < -14.96 for lat, _ in p)
+    assert [lat for lat, _ in p] == sorted(lat for lat, _ in p)
+
+
+def test_muitos_saltos_nao_apagam_o_percurso_inteiro():
+    longe = {"position_lat": 2**29, "position_long": 2**29}
+    p = percurso_com(dict.fromkeys(range(30, 1400, 30), longe))
+    assert len(p) > 500
+    assert {lon for _, lon in p} == {-45.0}
+
+
+def test_sem_gps_ou_parado_nao_ha_percurso():
+    assert fit.ler(arquivo_fit()).percurso == []
+    assert fit.ler(arquivo_fit(posicao=lambda _: rumo_ao_norte(0))).percurso == []
+
+
 def test_arquivos_corrompidos_so_dao_o_erro_proprio():
     sorteio = random.Random(4)
-    for original, abrir in ((pacote(arquivo_fit()), fit.abrir_zip), (arquivo_fit(segundos=60), fit.ler)):
+    for original, abrir in (
+        (pacote(arquivo_fit()), fit.abrir_zip),
+        (arquivo_fit(segundos=60, posicao=rumo_ao_norte), fit.ler),
+    ):
         for _ in range(300):
             estragado = bytearray(original)
             for _ in range(5):
@@ -491,7 +532,7 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, cadastrar, capsys):
             ]
         },
         ATIVIDADES: [corrida(7)],
-        ARQUIVO: pacote(arquivo_fit()),
+        ARQUIVO: pacote(arquivo_fit(posicao=rumo_ao_norte)),
         VO2: [],
     }
     falso.falhas[VO2] = [403]
@@ -506,11 +547,23 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, cadastrar, capsys):
         "Body Battery ao acordar: ausente",
         "VO2 máx.: falhou: o Garmin não aceitou esta consulta (código 403)",
         "Corrida: ritmo por km da última atividade: encontrado",
+        "Corrida: percurso da última atividade: encontrado",
         "Pedal: sem atividade nos últimos 28 dias",
         "Histórico de atividades, um ano atrás: encontrado",
     ):
         assert linha in saida
-    for valor in ("27000", "81", "61", "48", "Corrida inventada", "148", "92", "dado-pessoal", CHAVE):
+    for valor in (
+        "27000",
+        "81",
+        "61",
+        "48",
+        "Corrida inventada",
+        "148",
+        "92",
+        "-45.0",
+        "dado-pessoal",
+        CHAVE,
+    ):
         assert valor not in saida
 
 
