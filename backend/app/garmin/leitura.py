@@ -29,9 +29,10 @@ def hrv(g: Garmin, de: date, ate: date) -> list[dict]:
     return list({x["data"]: x for x in converter(conversao.hrv, g.hrv(de, ate))}.values())
 
 
-def fc_repouso(g: Garmin, de: date, ate: date) -> dict[date, int]:
+def fc_repouso(g: Garmin, de: date, ate: date) -> dict[date, int | None]:
+    """Inclui os dias que têm resumo, mas não têm a FC."""
     dias = converter(conversao.resumo_diario, g.resumos(de, ate))
-    return {x["data"]: x["fc_repouso"] for x in dias if x["fc_repouso"] is not None}
+    return {x["data"]: x["fc_repouso"] for x in dias}
 
 
 def body_battery(g: Garmin, de: date, ate: date, noites_do_periodo: list[dict]) -> dict[date, int]:
@@ -54,6 +55,7 @@ def resumos(g: Garmin, de: date, ate: date, noites_do_periodo: list[dict]) -> li
             "body_battery_ao_acordar": bateria.get(dia),
         }
         for dia in sorted(fc.keys() | bateria.keys())
+        if fc.get(dia) is not None or dia in bateria
     ]
 
 

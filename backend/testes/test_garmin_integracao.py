@@ -585,8 +585,18 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, monkeypatch, capsys):
     monkeypatch.setattr(campos, "dia_de_hoje", lambda: DIA)
     falso.respostas = {
         SONO: [noite("2026-12-27", sleepScores=None), noite("2026-12-28")],
-        HRV: {"hrvSummaries": [{"calendarDate": "2026-12-28", "lastNightAvg": 61}]},
-        RESUMOS: {"data": [{"calendarDate": "2026-12-28", "heartRate": {"restingValue": 48}}]},
+        HRV: {
+            "hrvSummaries": [
+                {"calendarDate": "2026-12-27"},
+                {"calendarDate": "2026-12-28", "lastNightAvg": 61},
+            ]
+        },
+        RESUMOS: {
+            "data": [
+                {"calendarDate": "2026-12-27"},
+                {"calendarDate": "2026-12-28", "heartRate": {"restingValue": 48}},
+            ]
+        },
         ATIVIDADES: [corrida(7)],
         ARQUIVO: pacote(arquivo_fit()),
         VO2: [],
@@ -597,9 +607,9 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, monkeypatch, capsys):
     for linha in (
         "Sono: duração: encontrado",
         "Sono: pontuação: parcial",
-        "HRV: média da noite: encontrado",
+        "HRV: média da noite: parcial",
         "HRV: faixa pessoal: ausente",
-        "FC de repouso: encontrado",
+        "FC de repouso: parcial",
         "Body Battery ao acordar: ausente",
         "VO2 máx.: falhou: O Garmin não aceitou esta consulta (código 403).",
         "Corrida: ritmo por km da última atividade: encontrado",

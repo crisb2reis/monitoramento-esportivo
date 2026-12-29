@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 from ..config import config
 from ..datas import hoje as dia_de_hoje
-from . import leitura
+from . import conversao, leitura
 from .cliente import Garmin
 from .conexao import GarminDesligado
 from .conversao import FASES
@@ -64,12 +64,13 @@ def conferir(g: Garmin, hoje: date) -> Iterator[tuple[str, str]]:
             ]
             yield f"Sono: total em {fase}", situacao(totais)
 
-    hrv, falha = consultar(lambda: leitura.hrv(g, de, hoje))
+    # Uma lista por noite, para contar também as que vieram sem a média.
+    hrv, falha = consultar(lambda: leitura.converter(lambda r: [conversao.hrv(r)], g.hrv(de, hoje)))
     if falha:
         yield "HRV", falha
     else:
-        yield "HRV: média da noite", coluna(hrv, "media_ms")
-        yield "HRV: faixa pessoal", coluna(hrv, "faixa_min")
+        yield "HRV: média da noite", situacao([noite for [noite] in hrv])
+        yield "HRV: faixa pessoal", coluna([noite for [noite] in hrv if noite], "faixa_min")
 
     fc, falha = consultar(lambda: leitura.fc_repouso(g, de, hoje))
     yield "FC de repouso", falha or situacao(list(fc.values()))
