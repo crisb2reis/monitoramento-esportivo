@@ -340,6 +340,8 @@ class Execucao:
             # Atividade digitada à mão não tem arquivo: vem 404 ou uma resposta vazia, sem código.
             if erro.codigo not in (None, 404):
                 raise
+            # Se ela já teve um, o que foi lido antes continua valendo.
+            colunas, voltas, marcas = {}, None, None
         self.conferir_chave()
         mudou = self.s.execute(
             update(Atividade)
@@ -349,6 +351,8 @@ class Execucao:
         ).all()
         if mudou:
             for tabela, linhas in ((Volta, voltas), (Marca, marcas)):
+                if linhas is None:
+                    continue
                 self.s.execute(delete(tabela).where(tabela.atividade_id == id_))
                 gravar(self.s, tabela, [x | {"atividade_id": id_} for x in linhas])
         self.confirmar(len(mudou))

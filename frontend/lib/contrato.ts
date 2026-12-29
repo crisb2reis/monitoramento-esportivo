@@ -254,6 +254,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/metas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metas */
+        get: operations["metas_api_metas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/metas/provas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Criar Prova */
+        post: operations["criar_prova_api_metas_provas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/metas/provas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Editar Prova */
+        put: operations["editar_prova_api_metas_provas__id__put"];
+        post?: never;
+        /** Excluir Prova */
+        delete: operations["excluir_prova_api_metas_provas__id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/metas/anuais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Criar Meta */
+        post: operations["criar_meta_api_metas_anuais_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/metas/anuais/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Editar Meta */
+        put: operations["editar_meta_api_metas_anuais__id__put"];
+        post?: never;
+        /** Excluir Meta */
+        delete: operations["excluir_meta_api_metas_anuais__id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sincronizacao": {
         parameters: {
             query?: never;
@@ -306,6 +393,18 @@ export interface components {
              */
             expira_em: string;
         };
+        /** BaseDaEstimativa */
+        BaseDaEstimativa: {
+            /** Atividade Id */
+            atividade_id: number;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Tempo 10Km S */
+            tempo_10km_s: number;
+        };
         /** Calendario */
         Calendario: {
             /** Mes */
@@ -341,6 +440,34 @@ export interface components {
             opcoes: components["schemas"]["Resumo"][];
             a: components["schemas"]["Detalhe"] | null;
             b: components["schemas"]["Detalhe"] | null;
+        };
+        /** DadosDaMeta */
+        DadosDaMeta: {
+            /** Ano */
+            ano: number;
+            /**
+             * Medida
+             * @enum {string}
+             */
+            medida: "distancia_corrida" | "distancia_pedal" | "noites_de_sono";
+            /** Alvo */
+            alvo: number;
+            /** Sono Minimo S */
+            sono_minimo_s?: number | null;
+        };
+        /** DadosDaProva */
+        DadosDaProva: {
+            /** Nome */
+            nome: string;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Distancia M */
+            distancia_m: number;
+            /** Tempo Desejado S */
+            tempo_desejado_s: number;
         };
         /** Detalhe */
         Detalhe: {
@@ -439,6 +566,16 @@ export interface components {
             /** Tipo */
             tipo: ("longao" | "rodagem_leve" | "intervalado" | "pedal_longo" | "pedal_resistencia") | null;
         };
+        /** EstimativaDoMes */
+        EstimativaDoMes: {
+            /**
+             * Mes
+             * Format: date
+             */
+            mes: string;
+            /** Estimativa S */
+            estimativa_s: number | null;
+        };
         /** Evolucao */
         Evolucao: {
             /** Meses */
@@ -505,6 +642,18 @@ export interface components {
             /** Itens */
             itens: components["schemas"]["Resumo"][];
         };
+        /** Longao */
+        Longao: {
+            /** Id */
+            id: number;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Distancia M */
+            distancia_m: number;
+        };
         /** Marca */
         Marca: {
             /** Atividade Id */
@@ -532,6 +681,47 @@ export interface components {
             ritmo_leve_s_km: number | null;
             /** Potencia 20Min */
             potencia_20min: number | null;
+        };
+        /** MetaCadastrada */
+        MetaCadastrada: {
+            /** Ano */
+            ano: number;
+            /**
+             * Medida
+             * @enum {string}
+             */
+            medida: "distancia_corrida" | "distancia_pedal" | "noites_de_sono";
+            /** Alvo */
+            alvo: number;
+            /** Sono Minimo S */
+            sono_minimo_s: number | null;
+            /** Id */
+            id: number;
+            /** Realizado */
+            realizado: number;
+            /** Falta */
+            falta: number;
+            /** Percentual */
+            percentual: number;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "futura" | "em_andamento" | "atingida" | "encerrada";
+        };
+        /** Metas */
+        Metas: {
+            /** Ano */
+            ano: number;
+            /** Provas */
+            provas: components["schemas"]["ProvaCadastrada"][];
+            /** Metas */
+            metas: components["schemas"]["MetaCadastrada"][];
+            base: components["schemas"]["BaseDaEstimativa"] | null;
+            /** Meses */
+            meses: components["schemas"]["EstimativaDoMes"][];
+            /** Longoes */
+            longoes: components["schemas"]["Longao"][];
         };
         /** Noite */
         Noite: {
@@ -585,6 +775,30 @@ export interface components {
             atual: number | null;
             /** Anterior */
             anterior: number | null;
+        };
+        /** ProvaCadastrada */
+        ProvaCadastrada: {
+            /** Nome */
+            nome: string;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Distancia M */
+            distancia_m: number;
+            /** Tempo Desejado S */
+            tempo_desejado_s: number;
+            /** Id */
+            id: number;
+            /** Ritmo S Km */
+            ritmo_s_km: number;
+            /** Dias Restantes */
+            dias_restantes: number;
+            /** Estimativa S */
+            estimativa_s: number | null;
+            /** Diferenca S */
+            diferenca_s: number | null;
         };
         /** RecordeDeCorrida */
         RecordeDeCorrida: {
@@ -1182,6 +1396,212 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SituacaoDoGarmin"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metas_api_metas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Metas"];
+                };
+            };
+        };
+    };
+    criar_prova_api_metas_provas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DadosDaProva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_prova_api_metas_provas__id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DadosDaProva"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    excluir_prova_api_metas_provas__id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_meta_api_metas_anuais_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DadosDaMeta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_meta_api_metas_anuais__id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DadosDaMeta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    excluir_meta_api_metas_anuais__id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

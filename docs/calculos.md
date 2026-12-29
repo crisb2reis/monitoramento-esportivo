@@ -36,6 +36,14 @@ O painel procura o melhor trecho contínuo dentro do arquivo de cada atividade, 
 
 Os números podem ser diferentes dos recordes do Garmin Connect, que usa outras regras.
 
+## Metas
+
+- **Estimativa da prova:** fórmula de Riegel, `T2 = T1 × (D2 / D1)^1,06`, em que `T1` é o melhor 10 km contínuo do mês e `D2` é a distância da prova. É um cálculo do painel, não um dado do Garmin.
+- **Mês da base:** o atual ou, se ele ainda não tiver um 10 km, o anterior. Sem nenhum dos dois, não há estimativa. Provas que já passaram também não têm.
+- **Longões:** os das últimas 8 semanas, com a parte da distância da prova que cada um representa.
+- **Metas do ano:** somam as corridas ou os pedais com data no ano, ou contam as noites com pelo menos o tempo de sono escolhido. O percentual é arredondado para baixo, para só chegar a 100% quando a meta foi mesmo atingida.
+- **Estados:** a meta fica atingida assim que o total chega ao alvo. Se o ano acaba antes disso, fica encerrada.
+
 ## Comparação de longões
 
 A tela Comparar oferece só corridas do tipo longão. A sugestão inicial é o longão mais recente e outro de distância parecida, de preferência pelo menos 28 dias antes.

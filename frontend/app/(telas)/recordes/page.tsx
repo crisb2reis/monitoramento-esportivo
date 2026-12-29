@@ -26,7 +26,7 @@ function titulo({ corrida, potencia }: Recordes): string {
 
 function Corrida({ ano, corrida }: Recordes) {
   if (corrida.every((r) => r.atual === null)) {
-    return <p>Nenhuma corrida de {ano} tem o ritmo registrado pelo relógio em pelo menos {trecho(1)} contínuo.</p>;
+    return <p>Nenhuma corrida de {ano} tem o ritmo registrado pelo relógio em pelo menos {trecho(1)} contínuo. Treinos com falha de GPS ficam de fora.</p>;
   }
   return (
     <div className="rolagem">
