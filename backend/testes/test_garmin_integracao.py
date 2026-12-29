@@ -2,13 +2,14 @@
 
 import base64
 import json
+import random
 import threading
 import time
 from datetime import UTC, date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
 from urllib.parse import parse_qs, urlparse
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 from garmin_fit_sdk import Encoder, Profile
@@ -17,7 +18,13 @@ from sqlalchemy import select
 from app.config import Config
 from app.garmin import campos, cliente, conversao, fit, leitura
 from app.garmin.cliente import Garmin, periodos
-from app.garmin.erros import ChaveRecusada, ConsultaRecusada, GarminIndisponivel, LimiteAtingido
+from app.garmin.erros import (
+    ChaveRecusada,
+    ConsultaRecusada,
+    FormatoInesperado,
+    GarminIndisponivel,
+    LimiteAtingido,
+)
 from app.gravacao import gravar
 from app.modelos import Atividade, Hrv, Noite, ResumoDiario, Volta
 
@@ -103,7 +110,7 @@ def arquivo_fit(
 
 def pacote(conteudo: bytes, nome: str = "1_ACTIVITY.fit") -> bytes:
     saida = BytesIO()
-    with ZipFile(saida, "w") as z:
+    with ZipFile(saida, "w", ZIP_DEFLATED) as z:
         z.writestr(nome, conteudo)
     return saida.getvalue()
 
@@ -265,6 +272,20 @@ def test_respeita_o_intervalo_entre_os_pedidos(falso, monkeypatch):
     assert time.monotonic() - comeco >= 0.4
 
 
+@pytest.mark.parametrize("chave", ["", "\u201caspas\u201d", "quebra\nde-linha", "com espaço"])
+def test_chave_mal_colada_e_recusada_sem_ser_enviada(falso, chave):
+    with pytest.raises(ChaveRecusada), Garmin(chave):
+        pass
+    assert falso.trocas == 0
+
+
+def test_formato_desconhecido_nao_mostra_o_valor(falso):
+    falso.respostas[SONO] = [noite("2026-12-28", sleepTimeSeconds="valor-pessoal")]
+    with Garmin(CHAVE) as g, pytest.raises(FormatoInesperado) as erro:
+        leitura.noites(g, DIA, DIA)
+    assert "valor-pessoal" not in str(erro.value) and erro.value.__suppress_context__
+
+
 # Períodos e páginas
 
 
@@ -290,6 +311,12 @@ def test_atividades_em_paginas_sem_repetir(falso):
     with Garmin(CHAVE) as g:
         ids = [a["id_origem"] for a in leitura.atividades(g, DIA, DIA)]
     assert ids == [str(i) for i in range(1, 52)]
+
+
+def test_servidor_que_repete_a_mesma_pagina_nao_prende_a_consulta(falso):
+    falso.respostas[ATIVIDADES] = [corrida(i) for i in range(50)]
+    with Garmin(CHAVE) as g:
+        assert len(g.atividades(DIA, DIA)) == 50
 
 
 # Conversão
@@ -450,7 +477,7 @@ def test_zonas_do_arquivo_somam_o_tempo_acima_da_z5():
 def test_potencia_do_pedal_por_trecho():
     curto = fit.ler(arquivo_fit(metros_por_s=10, potencia=200)).pontos
     assert fit.trechos("pedal", curto) == {"trecho_m": 5000, "trechos": [200, 200]}
-    longo = fit.ler(arquivo_fit(metros_por_s=50, potencia=0)).pontos
+    longo = fit.ler(arquivo_fit(metros_por_s=30, potencia=0, segundos=2500)).pontos
     assert fit.trechos("pedal", longo) == {"trecho_m": 10_000, "trechos": [0] * 7}
     sem_medidor = fit.ler(arquivo_fit(metros_por_s=10)).pontos
     assert fit.trechos("pedal", sem_medidor) == {"trecho_m": None, "trechos": None}
@@ -475,7 +502,82 @@ def test_arquivo_cortado_aproveita_o_que_der():
     assert len(fit.ler(inteiro[: len(inteiro) // 2]).pontos) > 100
 
 
+def registros(*pares: tuple[int, float | None]) -> list[dict]:
+    comeco = datetime(2026, 12, 28, 9, tzinfo=UTC)
+    return [{"timestamp": comeco + timedelta(seconds=s), "distance": d} for s, d in pares]
+
+
+def correndo(de: int = 0, extra: float = 0) -> list[tuple[int, float]]:
+    return [(s, s * 3.0 + extra) for s in range(de, 1401)]
+
+
+def ritmos(pares: list[tuple[int, float | None]]) -> list[int]:
+    return fit.ritmo_por_km(fit._pontos(registros(*pares), []))
+
+
+def test_tempo_conta_desde_o_comeco_mesmo_com_a_distancia_atrasada():
+    assert ritmos([(s, None) for s in range(300)] + correndo(de=300)) == [333] * 4
+
+
+def test_comeco_nao_registrado_fica_sem_ritmo():
+    assert ritmos(correndo(extra=2500)) == []
+
+
+@pytest.mark.parametrize("salto", [9000.0, 40_000_000.0])
+def test_salto_isolado_do_sensor_e_ignorado(salto):
+    pares = correndo()
+    pares[500] = (500, salto)
+    assert ritmos(pares) == [333] * 4
+
+
+def test_salto_que_permanece_nao_gera_ritmo_impossivel():
+    assert ritmos(correndo()[:500] + correndo(de=500, extra=5000)) == []
+
+
+def test_arquivos_corrompidos_so_dao_o_erro_proprio():
+    sorteio = random.Random(4)
+    for original, abrir in ((pacote(arquivo_fit()), fit.abrir_zip), (arquivo_fit(segundos=60), fit.ler)):
+        for _ in range(300):
+            estragado = bytearray(original)
+            for _ in range(5):
+                estragado[sorteio.randrange(len(estragado))] = sorteio.randrange(256)
+            try:
+                lido = abrir(bytes(estragado))
+                if isinstance(lido, fit.Arquivo):
+                    fit.trechos("corrida", lido.pontos)
+                    fit.trechos("pedal", lido.pontos)
+            except fit.ArquivoInvalido:
+                pass
+
+
+def test_zona_faltando_deixa_as_cinco_sem_dado_e_o_arquivo_completa(falso):
+    falso.respostas = {ATIVIDADES: [corrida(7, hrTimeInZone_3=None)], ARQUIVO: pacote(arquivo_fit())}
+    with Garmin(CHAVE) as g:
+        [lida] = leitura.atividades(g, DIA, DIA)
+        assert lida["zonas_s"] is None
+        assert leitura.detalhes(g, lida)[0]["zonas_s"] == [10, 20, 30, 40, 55]
+
+
 # Comando que confere os campos
+
+
+def test_relatorio_nao_chama_de_ausente_o_que_nao_conseguiu_consultar(falso, monkeypatch, capsys):
+    monkeypatch.setattr(campos, "config", Config(garmin_personal_api_key=CHAVE))
+    monkeypatch.setattr(campos, "dia_de_hoje", lambda: DIA)
+    falso.respostas = {
+        SONO: [noite("2026-12-28", sleepEndTimestampGMT="valor-pessoal")],
+        HRV: {},
+        RESUMOS: {"data": [{"calendarDate": "2026-12-28", "heartRate": {"restingValue": 48}}]},
+    }
+    falso.falhas[HRV] = [503] * 3
+    assert campos.principal() == 0
+    saida, erros = capsys.readouterr()
+    assert "Sono: falhou: O Garmin respondeu em um formato que o painel não conhece." in saida
+    assert "HRV: falhou: O Garmin está fora do ar" in saida
+    assert "Sono: duração" not in saida and "HRV: média" not in saida
+    assert "FC de repouso: encontrado" in saida
+    assert "Body Battery ao acordar: não conferido" in saida
+    assert "valor-pessoal" not in saida + erros
 
 
 def test_relatorio_de_campos_nao_mostra_valores(falso, monkeypatch, capsys):

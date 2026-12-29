@@ -26,6 +26,13 @@ class GarminIndisponivel(ErroDoGarmin):
         super().__init__("O Garmin está fora do ar ou demorou para responder. Tente de novo mais tarde.")
 
 
+class FormatoInesperado(ErroDoGarmin):
+    """A resposta mudou ou veio diferente da documentação. O valor não entra na mensagem."""
+
+    def __init__(self) -> None:
+        super().__init__("O Garmin respondeu em um formato que o painel não conhece.")
+
+
 class ConsultaRecusada(ErroDoGarmin):
     """A chave vale, mas esta consulta não foi aceita. As outras podem continuar."""
 

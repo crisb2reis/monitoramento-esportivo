@@ -4,7 +4,7 @@ uv run python -m app.garmin.campos
 """
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 
 from ..config import config
@@ -13,10 +13,18 @@ from . import leitura
 from .cliente import Garmin
 from .conexao import GarminDesligado
 from .conversao import FASES
-from .erros import ChaveRecusada, ConsultaRecusada, ErroDoGarmin
+from .erros import ChaveRecusada, ConsultaRecusada, ErroDoGarmin, FormatoInesperado, GarminIndisponivel
 from .fit import ArquivoInvalido
 
 DIAS = 28
+ESPORTES = (("corrida", "Corrida"), ("pedal", "Pedal"))
+COLUNAS_DA_ATIVIDADE = (
+    ("distancia_m", "distância"),
+    ("fc_media", "FC média"),
+    ("potencia_media", "potência média"),
+    ("carga", "carga"),
+    ("zonas_s", "tempo nas zonas"),
+)
 
 
 def situacao(valores: list) -> str:
@@ -27,77 +35,88 @@ def situacao(valores: list) -> str:
     return "encontrado" if com_dado == len(valores) else "parcial"
 
 
+def consultar[T](consulta: Callable[[], T]) -> tuple[T | None, str | None]:
+    """O resultado ou o motivo da falha. Chave recusada e limite de uso param tudo."""
+    try:
+        return consulta(), None
+    except (ConsultaRecusada, GarminIndisponivel, FormatoInesperado, ArquivoInvalido) as erro:
+        return None, f"falhou: {erro}"
+
+
 def coluna(linhas: list[dict], nome: str) -> str:
     return situacao([x.get(nome) for x in linhas])
 
 
-def conferir(g: Garmin, hoje: date) -> list[tuple[str, str]]:
-    """Pares de dado e situação. Uma consulta recusada não impede as demais."""
+def conferir(g: Garmin, hoje: date) -> Iterator[tuple[str, str]]:
+    """Pares de dado e situação. Uma consulta que falha não impede as demais nem vira "ausente"."""
     de = hoje - timedelta(days=DIAS - 1)
-    resultado: list[tuple[str, str]] = []
 
-    def consultar[T](nome: str, consulta: Callable[[], T], vazio: T) -> T:
-        try:
-            return consulta()
-        except (ConsultaRecusada, ArquivoInvalido) as erro:
-            resultado.append((nome, f"falhou: {erro}"))
-            return vazio
-
-    noites = consultar("Sono", lambda: leitura.noites(g, de, hoje), [])
-    resultado += [
-        ("Sono: duração", coluna(noites, "duracao_s")),
-        ("Sono: horários", coluna(noites, "fim")),
-        ("Sono: pontuação", coluna(noites, "pontuacao")),
-    ]
-    for fase in FASES:
-        totais = [next((f["segundos"] for f in n["fases"] or [] if f["fase"] == fase), None) for n in noites]
-        resultado.append((f"Sono: total em {fase}", situacao(totais)))
-
-    hrv = consultar("HRV", lambda: leitura.hrv(g, de, hoje), [])
-    resultado += [
-        ("HRV: média da noite", coluna(hrv, "media_ms")),
-        ("HRV: faixa pessoal", coluna(hrv, "faixa_min")),
-    ]
-
-    resumos = consultar("Resumo do dia", lambda: leitura.resumos(g, de, hoje, noites), [])
-    resultado += [
-        ("FC de repouso", coluna(resumos, "fc_repouso")),
-        ("Body Battery ao acordar", coluna(resumos, "body_battery_ao_acordar")),
-    ]
-
-    vo2 = consultar("VO2 máx.", lambda: leitura.vo2(g, de, hoje), [])
-    atividades = consultar("Atividades", lambda: leitura.atividades(g, de, hoje), [])
-    for esporte, nome in (("corrida", "Corrida"), ("pedal", "Pedal")):
-        achou_vo2 = any(x[0] == esporte for x in vo2)
-        resultado.append((f"{nome}: VO2 máx.", "encontrado" if achou_vo2 else "ausente"))
-        lista = [a for a in atividades if a["modalidade"] == esporte]
-        if not lista:
-            resultado.append((nome, f"sem atividade nos últimos {DIAS} dias"))
-            continue
-        for campo, titulo in (
-            ("distancia_m", "distância"),
-            ("fc_media", "FC média"),
-            ("potencia_media", "potência média"),
-            ("carga", "carga"),
-            ("zonas_s", "tempo nas zonas"),
-        ):
-            resultado.append((f"{nome}: {titulo}", coluna(lista, campo)))
-        detalhes = consultar(f"{nome}: arquivo da atividade", lambda a=lista[0]: leitura.detalhes(g, a), None)
-        if detalhes:
-            serie = "ritmo por km" if esporte == "corrida" else "potência por trecho"
-            resultado += [
-                (f"{nome}: voltas da última atividade", situacao([detalhes[1] or None])),
-                (f"{nome}: {serie} da última atividade", situacao([detalhes[0]["trechos"]])),
+    noites, falha = consultar(lambda: leitura.noites(g, de, hoje))
+    if falha:
+        yield "Sono", falha
+    else:
+        yield "Sono: duração", coluna(noites, "duracao_s")
+        yield "Sono: horários", coluna(noites, "fim")
+        yield "Sono: pontuação", coluna(noites, "pontuacao")
+        for fase in FASES:
+            totais = [
+                next((f["segundos"] for f in n["fases"] or [] if f["fase"] == fase), None) for n in noites
             ]
+            yield f"Sono: total em {fase}", situacao(totais)
+
+    hrv, falha = consultar(lambda: leitura.hrv(g, de, hoje))
+    if falha:
+        yield "HRV", falha
+    else:
+        yield "HRV: média da noite", coluna(hrv, "media_ms")
+        yield "HRV: faixa pessoal", coluna(hrv, "faixa_min")
+
+    fc, falha = consultar(lambda: leitura.fc_repouso(g, de, hoje))
+    yield "FC de repouso", falha or situacao(list(fc.values()))
+
+    if noites is None:
+        yield "Body Battery ao acordar", "não conferido, porque depende do sono"
+    else:
+        bateria, falha = consultar(lambda: leitura.body_battery(g, de, hoje, noites))
+        yield "Body Battery ao acordar", falha or situacao([bateria.get(n["data"]) for n in noites])
+
+    vo2, falha = consultar(lambda: leitura.vo2(g, de, hoje))
+    if falha:
+        yield "VO2 máx.", falha
+    else:
+        for esporte, nome in ESPORTES:
+            yield f"{nome}: VO2 máx.", situacao([v for tipo, _, v in vo2 if tipo == esporte])
+
+    atividades, falha = consultar(lambda: leitura.atividades(g, de, hoje))
+    if falha:
+        yield "Atividades", falha
+    else:
+        for esporte, nome in ESPORTES:
+            yield from conferir_atividades(g, nome, [a for a in atividades if a["modalidade"] == esporte])
 
     # Quanto histórico existe: basta saber se há algo perto de um ano atrás.
     antes = hoje - timedelta(days=365)
     mes = (antes - timedelta(days=DIAS - 1), antes)
     for nome, consulta in (("sono", leitura.noites), ("atividades", leitura.atividades)):
-        antigos = consultar(f"Histórico de {nome}", lambda c=consulta: c(g, *mes), None)
-        if antigos is not None:
-            resultado.append((f"Histórico de {nome}, um ano atrás", "encontrado" if antigos else "ausente"))
-    return resultado
+        antigos, falha = consultar(lambda c=consulta: c(g, *mes))
+        yield f"Histórico de {nome}, um ano atrás", falha or ("encontrado" if antigos else "ausente")
+
+
+def conferir_atividades(g: Garmin, nome: str, lista: list[dict]) -> Iterator[tuple[str, str]]:
+    if not lista:
+        yield nome, f"sem atividade nos últimos {DIAS} dias"
+        return
+    for campo, titulo in COLUNAS_DA_ATIVIDADE:
+        yield f"{nome}: {titulo}", coluna(lista, campo)
+    detalhes, falha = consultar(lambda: leitura.detalhes(g, lista[0]))
+    if falha:
+        yield f"{nome}: arquivo da última atividade", falha
+        return
+    colunas, voltas = detalhes
+    serie = "ritmo por km" if lista[0]["modalidade"] == "corrida" else "potência por trecho"
+    yield f"{nome}: voltas da última atividade", situacao([voltas or None])
+    yield f"{nome}: zonas da última atividade, com o arquivo", situacao([colunas["zonas_s"]])
+    yield f"{nome}: {serie} da última atividade", situacao([colunas["trechos"]])
 
 
 def principal() -> int:
@@ -109,7 +128,7 @@ def principal() -> int:
     try:
         with Garmin(chave) as g:
             for nome, estado in conferir(g, dia_de_hoje()):
-                print(f"{nome}: {estado}")
+                print(f"{nome}: {estado}", flush=True)
     except ChaveRecusada as erro:
         print(erro, file=sys.stderr)
         return 1

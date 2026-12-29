@@ -51,10 +51,13 @@ class Garmin:
     """Usar com `with`. O token fica em uma pasta temporária, apagada ao sair."""
 
     def __init__(self, chave: str) -> None:
-        self._chave = chave
+        self._chave = chave.strip()
         self._ultimo_pedido: float | None = None
 
     def __enter__(self) -> "Garmin":
+        # Aspas ou quebras de linha coladas junto nem chegariam a ser enviadas.
+        if not self._chave or not all("!" <= letra <= "~" for letra in self._chave):
+            raise ChaveRecusada
         self._pasta = TemporaryDirectory()
         self._sessao = requests.Session()
         self._autenticador = PersonalApiAuthenticator(
@@ -155,8 +158,9 @@ class Garmin:
                 )
             )
             # Uma atividade nova no meio da consulta empurra as outras, e uma delas pode vir duas vezes.
+            antes = len(achadas)
             achadas.update({a.get("activityId"): a for a in pagina})
-            if len(pagina) < ATIVIDADES_POR_PAGINA:
+            if len(pagina) < ATIVIDADES_POR_PAGINA or len(achadas) == antes:
                 return list(achadas.values())
             inicio += ATIVIDADES_POR_PAGINA
 

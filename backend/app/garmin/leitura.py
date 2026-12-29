@@ -1,52 +1,65 @@
-"""Dados de um período já no formato do banco. Um dia sem dado simplesmente não aparece."""
+"""Dados de um período já com as colunas do banco. Um dia sem dado simplesmente não aparece."""
 
+from collections.abc import Callable
 from datetime import date, timedelta
 
 from . import conversao, fit
 from .cliente import Garmin
+from .erros import FormatoInesperado
+
+
+def converter[T](funcao: Callable[[dict], T | None], respostas: list[dict]) -> list[T]:
+    """Um formato desconhecido vira erro próprio, porque o original traria o valor na mensagem."""
+    try:
+        return [x for r in respostas if (x := funcao(r))]
+    except (ArithmeticError, AttributeError, LookupError, OSError, TypeError, ValueError):
+        raise FormatoInesperado from None
 
 
 def noites(g: Garmin, de: date, ate: date) -> list[dict]:
     por_dia: dict[date, dict] = {}
-    for resposta in g.sono(de, ate):
-        noite = conversao.noite(resposta)
+    for noite in converter(conversao.noite, g.sono(de, ate)):
         # Dois registros no mesmo dia: fica o sono mais longo.
-        if noite and (noite["duracao_s"] or 0) >= (por_dia.get(noite["data"], {}).get("duracao_s") or 0):
+        if (noite["duracao_s"] or 0) >= (por_dia.get(noite["data"], {}).get("duracao_s") or 0):
             por_dia[noite["data"]] = noite
     return list(por_dia.values())
 
 
 def hrv(g: Garmin, de: date, ate: date) -> list[dict]:
-    return list({x["data"]: x for r in g.hrv(de, ate) if (x := conversao.hrv(r))}.values())
+    return list({x["data"]: x for x in converter(conversao.hrv, g.hrv(de, ate))}.values())
+
+
+def fc_repouso(g: Garmin, de: date, ate: date) -> dict[date, int]:
+    dias = converter(conversao.resumo_diario, g.resumos(de, ate))
+    return {x["data"]: x["fc_repouso"] for x in dias if x["fc_repouso"] is not None}
+
+
+def body_battery(g: Garmin, de: date, ate: date, noites_do_periodo: list[dict]) -> dict[date, int]:
+    """O valor ao acordar não vem pronto: é a leitura mais próxima do fim do sono."""
+    # Quem acorda perto da meia-noite, ou em outro fuso, pode ter a leitura no relatório vizinho.
+    relatorios = g.body_battery(de - timedelta(days=1), ate)
+    leituras = [x for lista in converter(conversao.leituras_de_body_battery, relatorios) for x in lista]
+    niveis = {n["data"]: conversao.body_battery_ao_acordar(leituras, n["fim"]) for n in noites_do_periodo}
+    return {dia: nivel for dia, nivel in niveis.items() if nivel is not None}
 
 
 def resumos(g: Garmin, de: date, ate: date, noites_do_periodo: list[dict]) -> list[dict]:
-    """O Body Battery ao acordar não vem pronto: é a leitura mais próxima do fim do sono."""
-    # Quem acorda perto da meia-noite, ou em outro fuso, pode ter a leitura no relatório vizinho.
-    relatorios = g.body_battery(de - timedelta(days=1), ate)
-    leituras = [x for r in relatorios for x in conversao.leituras_de_body_battery(r)]
-    acordou = {n["data"]: n["fim"] for n in noites_do_periodo}
-    por_dia = {x["data"]: x for r in g.resumos(de, ate) if (x := conversao.resumo_diario(r))}
-    linhas = []
-    for dia in sorted(por_dia.keys() | acordou.keys()):
-        nivel = conversao.body_battery_ao_acordar(leituras, acordou.get(dia))
-        fc = por_dia.get(dia, {}).get("fc_repouso")
-        if fc is not None or nivel is not None:
-            linhas.append(
-                {
-                    "data": dia,
-                    "origem": conversao.ORIGEM,
-                    "calculados": ["body_battery_ao_acordar"],
-                    "fc_repouso": fc,
-                    "body_battery_ao_acordar": nivel,
-                }
-            )
-    return linhas
+    fc, bateria = fc_repouso(g, de, ate), body_battery(g, de, ate, noites_do_periodo)
+    return [
+        {
+            "data": dia,
+            "origem": conversao.ORIGEM,
+            "calculados": ["body_battery_ao_acordar"],
+            "fc_repouso": fc.get(dia),
+            "body_battery_ao_acordar": bateria.get(dia),
+        }
+        for dia in sorted(fc.keys() | bateria.keys())
+    ]
 
 
 def atividades(g: Garmin, de: date, ate: date) -> list[dict]:
     """Só corrida e pedal, sem os dados que dependem do arquivo de cada uma."""
-    return [x for r in g.atividades(de, ate) if (x := conversao.atividade(r))]
+    return converter(conversao.atividade, g.atividades(de, ate))
 
 
 def detalhes(g: Garmin, atividade: dict) -> tuple[dict, list[dict]]:
@@ -59,4 +72,4 @@ def detalhes(g: Garmin, atividade: dict) -> tuple[dict, list[dict]]:
 
 
 def vo2(g: Garmin, de: date, ate: date) -> list[tuple[str, date, float]]:
-    return [x for r in g.vo2(de, ate) for x in conversao.vo2(r)]
+    return [x for lista in converter(conversao.vo2, g.vo2(de, ate)) for x in lista]

@@ -166,8 +166,8 @@ def atividade(a: dict) -> dict | None:
         "fc_media": inteiro(a.get("averageHR")) or None,
         "carga": None if carga is None or carga < 0 else carga,
         "potencia_media": inteiro(a.get("avgPower")),
-        # Sem frequência cardíaca, o Garmin pode omitir as zonas ou mandar todas zeradas.
-        "zonas_s": [z or 0 for z in zonas] if any(zonas) else None,
+        # Com uma zona faltando, as cinco ficam sem dado. O arquivo da atividade pode completar.
+        "zonas_s": zonas if None not in zonas and any(zonas) else None,
     }
 
 
