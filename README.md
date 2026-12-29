@@ -6,7 +6,9 @@ Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal 
 
 ## Estado atual
 
-A primeira versão tem as oito telas: Hoje, Treino, Evolução, Atividades, Calendário, Metas, Comparar e Recordes. Elas começam com dados fictícios, que dão lugar aos seus quando você conecta o Garmin. As provas e as metas são cadastradas por você.
+A primeira versão tem nove telas: Hoje, Treino, Evolução, Atividades, Calendário, Planilha, Metas, Comparar e Recordes. Elas começam com dados fictícios, que dão lugar aos seus quando você conecta o Garmin. A planilha de treino, as provas e as metas são cadastradas por você.
+
+A planilha pode ser importada de um arquivo `.xlsx` ou `.csv`, com um treino por linha, ou criada na própria tela, que também oferece um modelo para baixar.
 
 O painel segue o tema claro ou escuro do seu aparelho. Para fixar um deles, use a escolha de tema no topo das telas.
 
@@ -63,6 +65,7 @@ npm run dev
 | `backend/app/conta.py` | Conta única, entrada e saída |
 | `backend/app/modelos.py` e `backend/migracoes/` | Tabelas e migrações do banco |
 | `backend/app/gravacao.py` | Gravação de dados importados, sem duplicar |
+| `backend/app/planilha.py` e `backend/app/arquivo_de_treinos.py` | Planilha de treino e leitura do arquivo importado |
 | `backend/app/ficticios/` | Dados fictícios |
 | `backend/app/chave.py` | Cadastro da chave do Garmin e aviso de vencimento |
 | `backend/app/garmin/` | Acesso ao Garmin, desligado sem chave |
@@ -124,7 +127,7 @@ O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` 
 
 ## Backup
 
-Com a `CHAVE_DE_CIFRAGEM` no `.env`, o painel guarda uma cópia cifrada do banco por dia na pasta `copias`. Provas e metas só existem ali, porque o Garmin não os tem. Veja como guardar fora do computador e como restaurar em [docs/backup.md](docs/backup.md).
+Com a `CHAVE_DE_CIFRAGEM` no `.env`, o painel guarda uma cópia cifrada do banco por dia na pasta `copias`. Planilha, provas e metas só existem ali, porque o Garmin não os tem. Veja como guardar fora do computador e como restaurar em [docs/backup.md](docs/backup.md).
 
 O tempo de resposta da API e das telas com 5 anos de dados, e como medir de novo, está em [docs/desempenho.md](docs/desempenho.md).
 
@@ -187,17 +190,18 @@ Entregue uma tela por vez. Hoje e Atividades vêm primeiro porque permitem confe
 | 19 | [#16 RF15: Tela Recordes: melhores marcas e curva de potência](https://github.com/crisb2reis/monitoramento-esportivo/issues/16) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
 | 20 | [#14 RF13: Tela Metas: prova e objetivos do ano](https://github.com/crisb2reis/monitoramento-esportivo/issues/14) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
 | 21 | [#47 RF16: Tela Atividades: mapa do percurso](https://github.com/crisb2reis/monitoramento-esportivo/issues/47) | [#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4), [#12](https://github.com/crisb2reis/monitoramento-esportivo/issues/12) |
+| 22 | [#51 RF19: Planilha de treino: importar ou criar](https://github.com/crisb2reis/monitoramento-esportivo/issues/51) | [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
 
 ### Fase 5. Verificação final
 
-Medições e testes com as oito telas prontas. Siga esses requisitos desde a primeira tela: esta fase serve para conferir e fechar as issues.
+Medições e testes com as telas prontas. Siga esses requisitos desde a primeira tela: esta fase serve para conferir e fechar as issues.
 
 | Ordem | Tarefa | Depende de |
 | --- | --- | --- |
-| 22 | [#19 RNF04: Desempenho das telas e da API](https://github.com/crisb2reis/monitoramento-esportivo/issues/19) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
-| 23 | [#20 RNF05: Acessibilidade das telas e dos gráficos](https://github.com/crisb2reis/monitoramento-esportivo/issues/20) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
-| 24 | [#21 RNF06: Uso no celular e em diferentes navegadores](https://github.com/crisb2reis/monitoramento-esportivo/issues/21) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
-| 25 | [#18 RNF03: Privacidade e regras de uso dos dados do Garmin](https://github.com/crisb2reis/monitoramento-esportivo/issues/18) | [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3), [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5) |
+| 23 | [#19 RNF04: Desempenho das telas e da API](https://github.com/crisb2reis/monitoramento-esportivo/issues/19) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
+| 24 | [#20 RNF05: Acessibilidade das telas e dos gráficos](https://github.com/crisb2reis/monitoramento-esportivo/issues/20) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 25 | [#21 RNF06: Uso no celular e em diferentes navegadores](https://github.com/crisb2reis/monitoramento-esportivo/issues/21) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 26 | [#18 RNF03: Privacidade e regras de uso dos dados do Garmin](https://github.com/crisb2reis/monitoramento-esportivo/issues/18) | [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3), [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5) |
 
 ## Como trabalhar em cada tarefa
 

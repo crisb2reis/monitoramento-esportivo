@@ -365,6 +365,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/planilha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Planilha
+         * @description A semana que contém o dia pedido, ou a atual.
+         */
+        get: operations["planilha_api_planilha_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Excluir Tudo
+         * @description Só a planilha. As atividades ficam.
+         */
+        delete: operations["excluir_tudo_api_planilha_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planilha/treinos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Criar */
+        post: operations["criar_api_planilha_treinos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planilha/treinos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Editar */
+        put: operations["editar_api_planilha_treinos__id__put"];
+        post?: never;
+        /** Excluir */
+        delete: operations["excluir_api_planilha_treinos__id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planilha/leitura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ler Arquivo
+         * @description Mostra o que seria importado. Não grava nada.
+         */
+        post: operations["ler_arquivo_api_planilha_leitura_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/planilha/importar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Importar
+         * @description Recebe os treinos já conferidos na prévia e confere de novo.
+         */
+        post: operations["importar_api_planilha_importar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sincronizacao": {
         parameters: {
             query?: never;
@@ -501,6 +600,27 @@ export interface components {
             /** Tempo Desejado S */
             tempo_desejado_s: number;
         };
+        /** DadosDoTreino */
+        DadosDoTreino: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Modalidade
+             * @enum {string}
+             */
+            modalidade: "corrida" | "pedal";
+            /** Nome */
+            nome: string;
+            /** Distancia M */
+            distancia_m?: number | null;
+            /** Duracao S */
+            duracao_s?: number | null;
+            /** Observacoes */
+            observacoes?: string | null;
+        };
         /** DadosExportados */
         DadosExportados: {
             /**
@@ -615,6 +735,16 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        /** DiaDaPlanilha */
+        DiaDaPlanilha: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Treinos */
+            treinos: components["schemas"]["TreinoNaPlanilha"][];
         };
         /** DiaDeSaude */
         DiaDeSaude: {
@@ -738,6 +868,51 @@ export interface components {
             /** Dias */
             dias: components["schemas"]["DiaDeSaude"][];
             ultimo_treino: components["schemas"]["Resumo"] | null;
+        };
+        /** Importacao */
+        Importacao: {
+            /** Treinos */
+            treinos: components["schemas"]["DadosDoTreino"][];
+            /**
+             * Substituir
+             * @default false
+             */
+            substituir: boolean;
+        };
+        /** Importados */
+        Importados: {
+            /** Importados */
+            importados: number;
+            /** Repetidos */
+            repetidos: number;
+            /**
+             * Primeiro Dia
+             * Format: date
+             */
+            primeiro_dia: string;
+            /**
+             * Ultimo Dia
+             * Format: date
+             */
+            ultimo_dia: string;
+        };
+        /** Leitura */
+        Leitura: {
+            /** Treinos */
+            treinos: components["schemas"]["DadosDoTreino"][];
+            /** Recusadas */
+            recusadas: components["schemas"]["LinhaRecusada"][];
+            /** Avisos */
+            avisos: string[];
+            /** Descansos */
+            descansos: number;
+        };
+        /** LinhaRecusada */
+        LinhaRecusada: {
+            /** Linha */
+            linha: number;
+            /** Motivo */
+            motivo: string;
         };
         /** ListaDeAtividades */
         ListaDeAtividades: {
@@ -873,6 +1048,48 @@ export interface components {
              */
             senha: string;
         };
+        /** NovoTreino */
+        NovoTreino: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Modalidade
+             * @enum {string}
+             */
+            modalidade: "corrida" | "pedal";
+            /** Nome */
+            nome: string;
+            /** Distancia M */
+            distancia_m?: number | null;
+            /** Duracao S */
+            duracao_s?: number | null;
+            /** Observacoes */
+            observacoes?: string | null;
+            /**
+             * Semanas
+             * @default 1
+             */
+            semanas: number;
+        };
+        /** Planilha */
+        Planilha: {
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            /** Total */
+            total: number;
+            /** Primeiro Dia */
+            primeiro_dia: string | null;
+            /** Ultimo Dia */
+            ultimo_dia: string | null;
+            /** Dias */
+            dias: components["schemas"]["DiaDaPlanilha"][];
+        };
         /** PotenciaPorDuracao */
         PotenciaPorDuracao: {
             /** Segundos */
@@ -905,6 +1122,15 @@ export interface components {
             estimativa_s: number | null;
             /** Diferenca S */
             diferenca_s: number | null;
+        };
+        /** Realizado */
+        Realizado: {
+            /** Atividade Id */
+            atividade_id: number;
+            /** Distancia M */
+            distancia_m: number | null;
+            /** Duracao S */
+            duracao_s: number;
         };
         /** RecordeDeCorrida */
         RecordeDeCorrida: {
@@ -1034,6 +1260,35 @@ export interface components {
             carga: components["schemas"]["CargaDoDia"][];
             /** Diferenca Carga Pct */
             diferenca_carga_pct: number | null;
+        };
+        /** TreinoNaPlanilha */
+        TreinoNaPlanilha: {
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /**
+             * Modalidade
+             * @enum {string}
+             */
+            modalidade: "corrida" | "pedal";
+            /** Nome */
+            nome: string;
+            /** Distancia M */
+            distancia_m?: number | null;
+            /** Duracao S */
+            duracao_s?: number | null;
+            /** Observacoes */
+            observacoes?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "planejado" | "feito" | "nao_feito" | "sem_dados";
+            realizado: components["schemas"]["Realizado"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1759,6 +2014,214 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planilha_api_planilha_get: {
+        parameters: {
+            query?: {
+                semana?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Planilha"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    excluir_tudo_api_planilha_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    criar_api_planilha_treinos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovoTreino"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_api_planilha_treinos__id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DadosDoTreino"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    excluir_api_planilha_treinos__id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ler_arquivo_api_planilha_leitura_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Leitura"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    importar_api_planilha_importar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Importacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Importados"];
+                };
             };
             /** @description Validation Error */
             422: {

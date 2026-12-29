@@ -4,7 +4,7 @@ O painel é de uso pessoal e não comercial. Cada instalação tem uma conta, um
 
 ## O que é guardado
 
-Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas e percurso, provas e metas.
+Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas e percurso, planilha de treino, provas e metas. Do arquivo importado ficam só os treinos, não o arquivo.
 
 O percurso é a linha do GPS com até cerca de 1.000 pontos por atividade. **Ele pode mostrar onde você mora**, porque o começo e o fim não são escondidos. Fica só no seu banco e nas cópias de backup, que são cifradas. Entra no arquivo exportado e sai junto com a atividade. Pense nisso antes de compartilhar o arquivo ou uma imagem do mapa.
 
@@ -20,7 +20,7 @@ Se compartilhar o arquivo ou uma imagem das telas, mantenha a indicação "Fonte
 
 ## Apagar
 
-- **Só os dados do Garmin:** em **Garmin**, desconecte e escolha apagar. As provas e as metas ficam.
+- **Só os dados do Garmin:** em **Garmin**, desconecte e escolha apagar. A planilha de treino, as provas e as metas ficam.
 - **Tudo:** em **Garmin**, "Apagar tudo e recomeçar" pede a sua senha e esvazia o banco, inclusive a conta. O painel volta à configuração inicial.
 
 O banco fica vazio na hora. **As cópias de backup não mudam:** os arquivos da pasta `copias` continuam lá, cifrados, até você apagar. Com o painel vazio, nenhuma cópia nova é feita, então as antigas também não saem sozinhas. Apague a pasta e o que tiver copiado para outros lugares.

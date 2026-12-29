@@ -27,6 +27,7 @@ from app.modelos import (
     Noite,
     Prova,
     SessaoDeAcesso,
+    TreinoPlanejado,
     Usuario,
     Volta,
 )
@@ -66,6 +67,7 @@ def cheio(outro_banco, cofre_aberto):
                 ConexaoGarmin(id=1, chave_cifrada=cifrar("chave-inventada"), vence_em=hoje()),
                 Prova(**NOVA_PROVA, tempo_desejado_s=7200),
                 Meta(ano=2027, medida="distancia_corrida", alvo=1_000_000),
+                TreinoPlanejado(data=hoje(), modalidade="corrida", nome="Rodagem", observacoes="a\nb"),
                 Volta(atividade_id=id_, numero=1, distancia_m=1000, duracao_s=300),
                 SessaoDeAcesso(token_hash="x", expira_em=datetime.now(UTC) + timedelta(days=1)),
             ]
@@ -96,7 +98,10 @@ def test_restauracao_completa_em_banco_vazio(cheio, tmp_path):
     depois = conteudo(cheio)
     assert antes.pop("sessoes") and not depois.pop("sessoes")
     assert depois == antes
-    assert all(depois[t] for t in ("provas", "metas", "usuario", "voltas", "noites", "conexao_garmin"))
+    assert all(
+        depois[t]
+        for t in ("provas", "metas", "treinos_planejados", "usuario", "voltas", "noites", "conexao_garmin")
+    )
     with Session(cheio) as s:
         assert chave_salva(s) == "chave-inventada"
         # O próximo cadastro não repete um id.
@@ -177,7 +182,7 @@ def test_copia_na_hora_nao_troca_a_do_dia_nem_entra_no_rodizio(cheio, tmp_path, 
 
 def test_painel_vazio_nao_toma_o_lugar_das_copias_boas(cheio, tmp_path):
     with Session(cheio) as s:
-        for tabela in (Prova, Meta, ConexaoGarmin, Atividade):
+        for tabela in (Prova, Meta, TreinoPlanejado, ConexaoGarmin, Atividade):
             s.execute(delete(tabela))
         s.commit()
     assert not copia.se_faltar(tmp_path)

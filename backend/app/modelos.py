@@ -207,6 +207,26 @@ class Meta(Base):
     sono_minimo_s: Mapped[int | None]
 
 
+class TreinoPlanejado(Base):
+    """Um treino da planilha da pessoa. Não existe no Garmin."""
+
+    __tablename__ = "treinos_planejados"
+    __table_args__ = (
+        CheckConstraint("modalidade IN ('corrida', 'pedal')", name="ck_treinos_planejados_modalidade"),
+        CheckConstraint("distancia_m > 0 AND duracao_s > 0", name="ck_treinos_planejados_positivos"),
+        Index("ix_treinos_planejados_data", "data", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    data: Mapped[date]
+    modalidade: Mapped[str]
+    nome: Mapped[str]
+    # Vazias quando a pessoa não planejou por distância ou por tempo
+    distancia_m: Mapped[int | None]
+    duracao_s: Mapped[int | None]
+    observacoes: Mapped[str | None]
+
+
 class ConexaoGarmin(Base):
     """A chave pessoal, só cifrada. O banco só aceita a linha de id 1."""
 

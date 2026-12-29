@@ -4,6 +4,7 @@ import { diaDaSemana, diasEntre, somarDias } from '../lib/datas.ts';
 import { endereco, parametro } from '../lib/endereco.ts';
 import { lerNumero, lerTempo } from '../lib/entrada.ts';
 import { escala } from '../lib/escala.ts';
+import { modeloDaPlanilha } from '../lib/modelo.ts';
 import { cabecalhos, recusar } from '../lib/protecao.ts';
 import { bpm, comSinal, decimal, diaMes, diaMesAno, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
 
@@ -78,4 +79,11 @@ test('lê os números e tempos que a pessoa digita', () => {
   for (const [texto, valor] of numeros) assert.equal(lerNumero(texto), valor, texto);
   const tempos = [['1:45:00', 6300], ['50:00', 3000], ['100:00', 6000], ['1:75:00', null], ['50:60', null], ['45', null], ['1:5', null], ['', null]] as const;
   for (const [texto, valor] of tempos) assert.equal(lerTempo(texto), valor, texto);
+});
+
+test('o modelo da planilha começa na próxima semana e abre no Excel em português', () => {
+  const linhas = modeloDaPlanilha('2026-12-30').split('\r\n');
+  assert.equal(linhas[0], '\uFEFFData;Modalidade;Treino;Distância (km);Duração;Observações');
+  assert.equal(linhas[1], '05/01/2027;corrida;Rodagem leve;8;50 min;Ritmo de conversa');
+  for (const l of linhas.slice(0, -1)) assert.equal(l.split(';').length, 6, l);
 });

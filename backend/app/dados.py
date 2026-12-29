@@ -22,6 +22,7 @@ from .modelos import (
     Noite,
     Prova,
     ResumoDiario,
+    TreinoPlanejado,
     Usuario,
     Volta,
 )
@@ -41,6 +42,7 @@ EXPORTADAS = {
     "melhores_marcas": (Marca, CALCULADO),
     "provas": (Prova, VOCE),
     "metas": (Meta, VOCE),
+    "treinos_planejados": (TreinoPlanejado, VOCE),
 }
 
 

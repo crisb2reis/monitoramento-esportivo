@@ -4,11 +4,11 @@ import { useActionState, useId, useState, type InputHTMLAttributes, type ReactNo
 import type { RetornoDoCadastro } from '../lib/acoes.ts';
 import { useFocoAoSair, useFocoNaVolta } from './foco.ts';
 
-type Salvar = (dados: FormData) => Promise<RetornoDoCadastro>;
+export type Salvar = (dados: FormData) => Promise<RetornoDoCadastro>;
 type Envio = { retorno: RetornoDoCadastro | null; vez: number };
 export type Valores = Record<string, string>;
 
-function Campo({ rotulo, erro, ajuda, ...input }: { rotulo: string; erro?: string; ajuda?: string } & InputHTMLAttributes<HTMLInputElement>) {
+export function Campo({ rotulo, erro, ajuda, ...input }: { rotulo: string; erro?: string; ajuda?: string } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
     <div className="campo-texto">
@@ -19,7 +19,7 @@ function Campo({ rotulo, erro, ajuda, ...input }: { rotulo: string; erro?: strin
   );
 }
 
-function Escolha({ rotulo, name, inicial, erro, opcoes, aoMudar }: {
+export function Escolha({ rotulo, name, inicial, erro, opcoes, aoMudar }: {
   rotulo: string;
   name: string;
   inicial: string;
@@ -40,7 +40,7 @@ function Escolha({ rotulo, name, inicial, erro, opcoes, aoMudar }: {
   );
 }
 
-function Formulario({ salvar, iniciais, botao, children }: {
+export function Formulario({ salvar, iniciais, botao, children }: {
   salvar: Salvar;
   iniciais: Valores;
   botao: string;

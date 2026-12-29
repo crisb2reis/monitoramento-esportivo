@@ -8,6 +8,7 @@ import { lerNumero, lerTempo } from './entrada.ts';
 import { apagarToken, guardarToken } from './sessao.ts';
 import { guardarTema } from './temaSalvo.ts';
 import { lerOpcao } from './tema.ts';
+import type { Importados, LeituraDaPlanilha } from './tipos.ts';
 
 type Acesso = components['schemas']['Acesso'];
 export interface Estado {
@@ -137,11 +138,11 @@ export interface RetornoDoCadastro {
   certo: boolean;
 }
 
-async function cadastrar(rota: 'provas' | 'anuais', id: number | null, corpo: object, valores: Record<string, string>): Promise<RetornoDoCadastro> {
+async function cadastrar(rota: 'metas/provas' | 'metas/anuais' | 'planilha/treinos', id: number | null, corpo: object, valores: Record<string, string>): Promise<RetornoDoCadastro> {
   const falhou = (erros: Record<string, string>) => ({ erros, valores, certo: false });
   let r: Response;
   try {
-    r = await enviar(id === null ? 'POST' : 'PUT', `/api/metas/${rota}${id === null ? '' : `/${Number(id)}`}`, corpo);
+    r = await enviar(id === null ? 'POST' : 'PUT', `/api/${rota}${id === null ? '' : `/${Number(id)}`}`, corpo);
   } catch {
     return falhou({ geral: SEM_RESPOSTA });
   }
@@ -153,7 +154,7 @@ async function cadastrar(rota: 'provas' | 'anuais', id: number | null, corpo: ob
     const porCampo = detail && typeof detail === 'object' && !Array.isArray(detail);
     return falhou(porCampo ? detail : { geral: 'Não deu para salvar. Confira os campos e tente de novo.' });
   }
-  revalidatePath('/metas');
+  revalidatePath(`/${rota.split('/')[0]}`);
   return { erros: {}, valores: {}, certo: true };
 }
 
@@ -169,7 +170,7 @@ export async function salvarProva(id: number | null, dados: FormData): Promise<R
     ...(tempo === null ? { tempo: 'Escreva como 1:45:00 ou 50:00' } : {}),
   };
   if (km === null || tempo === null || Object.keys(erros).length) return { erros, valores: v, certo: false };
-  return cadastrar('provas', id, { nome: v.nome, data: v.data, distancia_m: Math.round(km * 1000), tempo_desejado_s: tempo }, v);
+  return cadastrar('metas/provas', id, { nome: v.nome, data: v.data, distancia_m: Math.round(km * 1000), tempo_desejado_s: tempo }, v);
 }
 
 export async function salvarMeta(id: number | null, dados: FormData): Promise<RetornoDoCadastro> {
@@ -182,7 +183,7 @@ export async function salvarMeta(id: number | null, dados: FormData): Promise<Re
   };
   if (alvo === null || Object.keys(erros).length) return { erros, valores: v, certo: false };
   const corpo = { ano: Number(v.ano), medida: v.medida, alvo: sono ? alvo : Math.round(alvo * 1000), sono_minimo_s: horas === null ? null : Math.round(horas * 3600) };
-  return cadastrar('anuais', id, corpo, v);
+  return cadastrar('metas/anuais', id, corpo, v);
 }
 
 /** Devolve o erro, ou vazio se deu certo. */
@@ -197,6 +198,68 @@ export async function excluirCadastro(rota: 'provas' | 'anuais', id: number): Pr
   // Quem já foi excluído em outra janela também some da tela.
   revalidatePath('/metas');
   return r.ok || r.status === 404 ? '' : 'Não deu para excluir. Tente de novo.';
+}
+
+export async function salvarTreino(id: number | null, dados: FormData): Promise<RetornoDoCadastro> {
+  const v = digitado(dados, ['data', 'modalidade', 'nome', 'distancia', 'duracao', 'observacoes', 'semanas']);
+  const opcional = (t: string) => (t.trim() ? lerNumero(t) : undefined);
+  const [km, minutos, semanas] = [opcional(v.distancia), opcional(v.duracao), id === null ? lerNumero(v.semanas) : 1];
+  const erros = {
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(v.data) ? {} : { data: 'Escolha a data do treino' }),
+    ...(km === null ? { distancia: 'Escreva a distância em km, como 10,5' } : {}),
+    ...(minutos === null ? { duracao: 'Escreva a duração em minutos, como 50' } : {}),
+    ...(semanas === null || !Number.isInteger(semanas) ? { semanas: 'Escreva o número de semanas, como 4' } : {}),
+  };
+  if (Object.keys(erros).length) return { erros, valores: v, certo: false };
+  const corpo = {
+    data: v.data, modalidade: v.modalidade, nome: v.nome, observacoes: v.observacoes,
+    distancia_m: km == null ? null : Math.round(km * 1000), duracao_s: minutos == null ? null : Math.round(minutos * 60),
+    ...(id === null ? { semanas } : {}),
+  };
+  return cadastrar('planilha/treinos', id, corpo, v);
+}
+
+/** Sem id, exclui a planilha inteira. Devolve o erro, ou vazio se deu certo. */
+export async function excluirTreino(id: number | null): Promise<string> {
+  let r: Response;
+  try {
+    r = await enviar('DELETE', id === null ? '/api/planilha' : `/api/planilha/treinos/${Number(id)}`);
+  } catch {
+    return SEM_RESPOSTA;
+  }
+  if (r.status === 401) redirect('/entrar');
+  revalidatePath('/planilha');
+  return r.ok || r.status === 404 ? '' : 'Não deu para excluir. Tente de novo.';
+}
+
+type Resultado<T> = { erro: string; valor: null } | { erro: ''; valor: T };
+
+async function pedirPlanilha<T>(rota: string, corpo: object | Uint8Array<ArrayBuffer>): Promise<Resultado<T>> {
+  const falhou = (erro: string): Resultado<T> => ({ erro, valor: null });
+  let r: Response;
+  try {
+    r = await enviar('POST', rota, corpo, 30_000);
+  } catch {
+    return falhou(SEM_RESPOSTA);
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (r.ok) return { erro: '', valor: await r.json() };
+  // O backend explica por que recusou o arquivo.
+  const { detail } = await r.json().catch(() => ({}));
+  return falhou(typeof detail === 'string' ? `${detail}.` : 'Não deu para importar. Confira o arquivo e tente de novo.');
+}
+
+/** Lê o arquivo e devolve a prévia. Nada é gravado. */
+export async function lerPlanilha(dados: FormData): Promise<Resultado<LeituraDaPlanilha>> {
+  const arquivo = dados.get('arquivo');
+  if (!(arquivo instanceof File) || !arquivo.size) return { erro: 'Escolha um arquivo que não esteja vazio.', valor: null };
+  return pedirPlanilha('/api/planilha/leitura', new Uint8Array(await arquivo.arrayBuffer()));
+}
+
+export async function importarPlanilha(treinos: LeituraDaPlanilha['treinos'], substituir: boolean): Promise<Resultado<Importados>> {
+  const r = await pedirPlanilha<Importados>('/api/planilha/importar', { treinos, substituir });
+  revalidatePath('/planilha');
+  return r;
 }
 
 /** Apaga tudo, inclusive a conta. O painel volta à configuração inicial. */

@@ -26,7 +26,7 @@ test('com o backend falhando, cada tela explica o erro, mantém o menu e se recu
     await desviar(page, { [consulta!]: { codigo: 500 } });
     await page.goto(rota);
     await expect(h1(page)).toHaveText('Não deu para carregar esta tela');
-    await expect(menu(page).getByRole('link')).toHaveCount(8);
+    await expect(menu(page).getByRole('link')).toHaveCount(TELAS.length);
     await desviar(page, {});
     await page.getByRole('button', { name: 'Tentar de novo' }).click();
     await expect(h1(page)).toHaveText(titulo);
