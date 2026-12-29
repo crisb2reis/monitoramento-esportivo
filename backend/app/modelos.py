@@ -6,7 +6,17 @@ Instantes ficam em UTC. O dia do treino ou da noite, no lugar onde aconteceu, fi
 from datetime import date, datetime
 from typing import Annotated
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import Integer
@@ -24,7 +34,24 @@ def dia_confere(instante: str, dia: str, nome: str) -> CheckConstraint:
     return CheckConstraint(f"CAST({local} AS date) = {dia}", name=nome)
 
 
-class Importado:
+# O papel do PostgreSQL usado depois de identificar a conta. As regras das linhas valem para ele.
+PAPEL = "painel_conta"
+# O próprio banco preenche a dona da linha. Sem conta identificada, ele recusa a gravação.
+CONTA_ATUAL = text("(current_setting('app.usuario_id'))::integer")
+
+
+def da_conta(**opcoes) -> Mapped[int]:
+    dona = ForeignKey("usuario.id", ondelete="CASCADE")
+    return mapped_column(dona, server_default=CONTA_ATUAL, autoincrement=False, **opcoes)
+
+
+class PorConta:
+    """Toda tabela com dados de uma pessoa. As consultas são filtradas em banco.py."""
+
+    usuario_id: Mapped[int] = da_conta()
+
+
+class Importado(PorConta):
     """Colunas de tudo o que vem do Garmin ou dos dados fictícios."""
 
     origem: Mapped[str]
@@ -35,7 +62,9 @@ class Importado:
 class Atividade(Importado, Base):
     __tablename__ = "atividades"
     __table_args__ = (
-        UniqueConstraint("origem", "id_origem", name="uq_atividades_origem"),
+        UniqueConstraint("usuario_id", "origem", "id_origem", name="uq_atividades_origem"),
+        # Para voltas e marcas só poderem ser da mesma conta que a atividade
+        UniqueConstraint("usuario_id", "id", name="uq_atividades_conta"),
         CheckConstraint("modalidade IN ('corrida', 'pedal')", name="ck_atividades_modalidade"),
         CheckConstraint("cardinality(zonas_s) = 5", name="ck_atividades_cinco_zonas"),
         CheckConstraint(
@@ -48,8 +77,8 @@ class Atividade(Importado, Base):
             "(inicio IS NULL) = (desvio_utc_min IS NULL)", name="ck_atividades_inicio_com_desvio"
         ),
         dia_confere("inicio", "data_local", "ck_atividades_data_local"),
-        Index("ix_atividades_data", "data_local", "id"),
-        Index("ix_atividades_modalidade_data", "modalidade", "data_local"),
+        Index("ix_atividades_data", "usuario_id", "data_local", "id"),
+        Index("ix_atividades_modalidade_data", "usuario_id", "modalidade", "data_local"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -89,14 +118,23 @@ class Atividade(Importado, Base):
     arquivo_tentativas: Mapped[int] = mapped_column(server_default="0")
 
 
-class Volta(Base):
+class Volta(PorConta, Base):
     """Voltas marcadas no relógio. Saem junto com a atividade."""
 
     __tablename__ = "voltas"
-
-    atividade_id: Mapped[int] = mapped_column(
-        ForeignKey("atividades.id", ondelete="CASCADE"), primary_key=True
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["usuario_id", "atividade_id"],
+            ["atividades.usuario_id", "atividades.id"],
+            name="fk_voltas_atividade",
+            ondelete="CASCADE",
+        ),
+        Index("ix_voltas_conta", "usuario_id", "atividade_id"),
     )
+
+    # A conta vem da atividade, pela chave composta.
+    usuario_id: Mapped[int] = mapped_column(server_default=CONTA_ATUAL)
+    atividade_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     numero: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     distancia_m: Mapped[int]
     duracao_s: Mapped[int]
@@ -108,18 +146,25 @@ class Volta(Base):
     subida_m: Mapped[int | None]
 
 
-class Marca(Base):
+class Marca(PorConta, Base):
     """Melhor trecho de cada atividade, sempre calculado pelo painel. Sai junto com a atividade."""
 
     __tablename__ = "melhores_marcas"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["usuario_id", "atividade_id"],
+            ["atividades.usuario_id", "atividades.id"],
+            name="fk_melhores_marcas_atividade",
+            ondelete="CASCADE",
+        ),
         CheckConstraint("medida IN ('tempo', 'potencia')", name="ck_melhores_marcas_medida"),
-        Index("ix_melhores_marcas_medida", "medida", "referencia", "valor"),
+        Index("ix_melhores_marcas_medida", "usuario_id", "medida", "referencia", "valor"),
+        Index("ix_melhores_marcas_conta", "usuario_id", "atividade_id"),
     )
 
-    atividade_id: Mapped[int] = mapped_column(
-        ForeignKey("atividades.id", ondelete="CASCADE"), primary_key=True
-    )
+    # A conta vem da atividade, pela chave composta.
+    usuario_id: Mapped[int] = mapped_column(server_default=CONTA_ATUAL)
+    atividade_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     # tempo: segundos para percorrer a referência em metros.
     # potencia: watts médios durante a referência em segundos.
     medida: Mapped[str] = mapped_column(primary_key=True)
@@ -138,6 +183,7 @@ class Noite(Importado, Base):
         dia_confere("fim", "data", "ck_noites_data_em_que_acordou"),
     )
 
+    usuario_id: Mapped[int] = da_conta(primary_key=True)
     data: Mapped[date] = mapped_column(primary_key=True)
     duracao_s: Mapped[int | None]
     pontuacao: Mapped[int | None]
@@ -153,6 +199,7 @@ class Noite(Importado, Base):
 class Hrv(Importado, Base):
     __tablename__ = "hrv"
 
+    usuario_id: Mapped[int] = da_conta(primary_key=True)
     data: Mapped[date] = mapped_column(primary_key=True)
     media_ms: Mapped[int | None]
     faixa_min: Mapped[int | None]
@@ -162,6 +209,7 @@ class Hrv(Importado, Base):
 class ResumoDiario(Importado, Base):
     __tablename__ = "resumos_diarios"
 
+    usuario_id: Mapped[int] = da_conta(primary_key=True)
     data: Mapped[date] = mapped_column(primary_key=True)
     fc_repouso: Mapped[int | None]
     body_battery_ao_acordar: Mapped[int | None]
@@ -172,6 +220,7 @@ class Mes(Importado, Base):
 
     __tablename__ = "meses"
 
+    usuario_id: Mapped[int] = da_conta(primary_key=True)
     mes: Mapped[date] = mapped_column(primary_key=True)
     vo2_corrida: Mapped[float | None]
     vo2_pedal: Mapped[float | None]
@@ -179,12 +228,13 @@ class Mes(Importado, Base):
     potencia_20min: Mapped[int | None]
 
 
-class Prova(Base):
+class Prova(PorConta, Base):
     """Cadastrada pela pessoa. Não existe no Garmin."""
 
     __tablename__ = "provas"
     __table_args__ = (
         CheckConstraint("distancia_m > 0 AND tempo_desejado_s > 0", name="ck_provas_valores_positivos"),
+        Index("ix_provas_conta", "usuario_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -194,12 +244,12 @@ class Prova(Base):
     tempo_desejado_s: Mapped[int]
 
 
-class Meta(Base):
+class Meta(PorConta, Base):
     """Meta anual cadastrada pela pessoa. Não existe no Garmin."""
 
     __tablename__ = "metas"
     __table_args__ = (
-        UniqueConstraint("ano", "medida", name="uq_metas_ano_medida"),
+        UniqueConstraint("usuario_id", "ano", "medida", name="uq_metas_ano_medida"),
         CheckConstraint(
             "medida IN ('distancia_corrida', 'distancia_pedal', 'noites_de_sono')", name="ck_metas_medida"
         ),
@@ -217,14 +267,14 @@ class Meta(Base):
     sono_minimo_s: Mapped[int | None]
 
 
-class TreinoPlanejado(Base):
+class TreinoPlanejado(PorConta, Base):
     """Um treino da planilha da pessoa. Não existe no Garmin."""
 
     __tablename__ = "treinos_planejados"
     __table_args__ = (
         CheckConstraint("modalidade IN ('corrida', 'pedal')", name="ck_treinos_planejados_modalidade"),
         CheckConstraint("distancia_m > 0 AND duracao_s > 0", name="ck_treinos_planejados_positivos"),
-        Index("ix_treinos_planejados_data", "data", "id"),
+        Index("ix_treinos_planejados_data", "usuario_id", "data", "id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -237,13 +287,12 @@ class TreinoPlanejado(Base):
     observacoes: Mapped[str | None]
 
 
-class ConexaoGarmin(Base):
-    """A chave pessoal, só cifrada. O banco só aceita a linha de id 1."""
+class ConexaoGarmin(PorConta, Base):
+    """A chave pessoal de cada conta, só cifrada."""
 
     __tablename__ = "conexao_garmin"
-    __table_args__ = (CheckConstraint("id = 1", name="ck_conexao_garmin_unica"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    usuario_id: Mapped[int] = da_conta(primary_key=True)
     chave_cifrada: Mapped[bytes]
     vence_em: Mapped[date]
     cadastrada_em: Mapped[Instante] = mapped_column(server_default=func.now())
@@ -253,14 +302,14 @@ class ConexaoGarmin(Base):
     pedida_em: Mapped[Instante | None]
 
 
-class Sincronizacao(Base):
+class Sincronizacao(PorConta, Base):
     """Uma execução da sincronização. Sem resultado, ela ainda está em andamento."""
 
     __tablename__ = "sincronizacoes"
     __table_args__ = (
         CheckConstraint("resultado IN ('sucesso', 'parcial', 'falha')", name="ck_sincronizacoes_resultado"),
         CheckConstraint("(terminada_em IS NULL) = (resultado IS NULL)", name="ck_sincronizacoes_fim"),
-        Index("ix_sincronizacoes_iniciada_em", "iniciada_em"),
+        Index("ix_sincronizacoes_iniciada_em", "usuario_id", "iniciada_em"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -272,12 +321,13 @@ class Sincronizacao(Base):
     mensagem: Mapped[str | None]
 
 
-class Progresso(Base):
+class Progresso(PorConta, Base):
     """Dias já consultados no Garmin, por tipo de dado. É daqui que a carga inicial continua."""
 
     __tablename__ = "progresso_da_sincronizacao"
     __table_args__ = (CheckConstraint("de <= ate", name="ck_progresso_periodo"),)
 
+    usuario_id: Mapped[int] = da_conta(primary_key=True)
     tipo: Mapped[str] = mapped_column(primary_key=True)
     de: Mapped[date]
     ate: Mapped[date]
@@ -286,12 +336,12 @@ class Progresso(Base):
 
 
 class Usuario(Base):
-    """A pessoa dona do painel. O banco só aceita a linha de id 1."""
+    """Uma conta. Tudo o que é da pessoa sai junto com ela."""
 
     __tablename__ = "usuario"
-    __table_args__ = (CheckConstraint("id = 1", name="ck_usuario_unico"),)
+    __table_args__ = (UniqueConstraint("nome", name="uq_usuario_nome"),)
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    id: Mapped[int] = mapped_column(primary_key=True)
     nome: Mapped[str]
     senha_hash: Mapped[str]
     criado_em: Mapped[Instante] = mapped_column(server_default=func.now())
@@ -303,6 +353,7 @@ class SessaoDeAcesso(Base):
     __tablename__ = "sessoes"
 
     token_hash: Mapped[str] = mapped_column(primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuario.id", ondelete="CASCADE"), index=True)
     criada_em: Mapped[Instante] = mapped_column(server_default=func.now())
     expira_em: Mapped[Instante] = mapped_column(index=True)
 

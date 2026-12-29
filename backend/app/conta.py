@@ -1,6 +1,7 @@
-"""Conta única, entrada e saída."""
+"""Conta, entrada e saída. O banco aceita várias contas, mas o cadastro só abre a primeira."""
 
 import hashlib
+import logging
 import secrets
 from datetime import UTC, datetime, timedelta
 from math import ceil
@@ -12,11 +13,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AfterValidator, BaseModel, SecretStr, StringConstraints
 from sqlalchemy import delete, func, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .banco import Sessao
+from .banco import Sessao, identificar
+from .config import config
 from .modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
+
+registro = logging.getLogger(__name__)
 
 DURACAO = timedelta(days=30)
 SENHA_MINIMA = 10
@@ -42,11 +46,12 @@ def resumir(token: str) -> str:
 def exigir_token(
     s: Sessao, credencial: Annotated[HTTPAuthorizationCredentials | None, Depends(cabecalho)]
 ) -> str:
-    """Devolve o resumo do token de uma sessão válida, ou responde 401."""
+    """Identifica a conta e devolve o resumo do token de uma sessão válida, ou responde 401."""
     if credencial:
         token_hash = resumir(credencial.credentials)
         sessao = s.get(SessaoDeAcesso, token_hash)
         if sessao and sessao.expira_em > datetime.now(UTC):
+            identificar(s, sessao.usuario_id)
             return token_hash
     raise HTTPException(
         status.HTTP_401_UNAUTHORIZED, "Entre para continuar", headers={"WWW-Authenticate": "Bearer"}
@@ -87,17 +92,17 @@ class Acesso(BaseModel):
     expira_em: datetime
 
 
-def abrir_acesso(s: Session) -> Acesso:
+def abrir_acesso(s: Session, usuario_id: int) -> Acesso:
     agora = datetime.now(UTC)
     s.execute(delete(SessaoDeAcesso).where(SessaoDeAcesso.expira_em <= agora))
     acesso = Acesso(token=secrets.token_urlsafe(32), expira_em=agora + DURACAO)
-    s.add(SessaoDeAcesso(token_hash=resumir(acesso.token), expira_em=acesso.expira_em))
+    s.add(SessaoDeAcesso(token_hash=resumir(acesso.token), usuario_id=usuario_id, expira_em=acesso.expira_em))
     s.commit()
     return acesso
 
 
 def registrar_tentativa(s: Session) -> None:
-    """Recusa depois de muitas senhas erradas. O limite é do painel todo, que só tem um usuário."""
+    """Recusa depois de muitas senhas erradas. O limite ainda é do painel todo, e não de cada conta."""
     agora = datetime.now(UTC)
     # Uma por vez, para pedidos simultâneos não passarem do limite.
     s.execute(select(func.pg_advisory_xact_lock(func.hashtext("tentativas_de_entrada"))))
@@ -124,20 +129,34 @@ rotas = APIRouter(prefix="/api", tags=["conta"])
 @rotas.get("/conta")
 def situacao_da_conta(s: Sessao) -> SituacaoDaConta:
     """Diz só se a configuração inicial já foi feita."""
-    return SituacaoDaConta(configurada=s.scalar(select(Usuario.id)) is not None)
+    return SituacaoDaConta(configurada=s.scalar(select(Usuario.id).limit(1)) is not None)
 
 
 @rotas.post("/conta", status_code=status.HTTP_201_CREATED)
 def criar_conta(s: Sessao, dados: NovaConta) -> Acesso:
-    if s.scalar(select(Usuario.id)) is not None:
+    if s.scalar(select(Usuario.id).limit(1)) is not None:
         raise JA_TEM_CONTA
-    # O banco decide quem chegou primeiro, mesmo com dois pedidos ao mesmo tempo.
-    nova = insert(Usuario).values(
-        id=1, nome=normalizar(dados.usuario), senha_hash=cifra.hash(dados.senha.get_secret_value())
-    )
-    if s.scalar(nova.on_conflict_do_nothing().returning(Usuario.id)) is None:
+    nova = Usuario(nome=normalizar(dados.usuario), senha_hash=cifra.hash(dados.senha.get_secret_value()))
+    # Uma por vez: de dois pedidos ao mesmo tempo, só o primeiro cria a conta.
+    s.execute(select(func.pg_advisory_xact_lock(func.hashtext("criar_conta"))))
+    if s.scalar(select(Usuario.id).limit(1)) is not None:
         raise JA_TEM_CONTA
-    return abrir_acesso(s)
+    s.add(nova)
+    s.flush()
+    usuario_id = nova.id
+    acesso = abrir_acesso(s, usuario_id)
+    if config.dados_ficticios:
+        # Só quem usa os dados de exemplo carrega este módulo.
+        from .ficticios.carregar import carregar
+
+        identificar(s, usuario_id)
+        try:
+            carregar(s)
+        except SQLAlchemyError as erro:
+            # A conta já existe. Sem os exemplos, o painel só começa vazio.
+            s.rollback()
+            registro.error("Os dados de exemplo não foram gravados (%s)", type(erro).__name__)
+    return acesso
 
 
 @rotas.post("/sessoes", status_code=status.HTTP_201_CREATED)
@@ -154,7 +173,7 @@ def entrar(s: Sessao, dados: Entrada) -> Acesso:
     s.execute(delete(TentativaDeEntrada))
     if cifra.check_needs_rehash(usuario.senha_hash):
         usuario.senha_hash = cifra.hash(senha)
-    return abrir_acesso(s)
+    return abrir_acesso(s, usuario.id)
 
 
 @rotas.delete("/sessoes/atual", status_code=status.HTTP_204_NO_CONTENT)

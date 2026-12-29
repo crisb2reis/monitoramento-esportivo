@@ -9,12 +9,13 @@ from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from . import cofre
-from .banco import Sessao
+from .banco import Sessao, conta_atual
 from .chave import chave_salva
+from .chave import conexao as conexao_atual
 from .config import config
 from .modelos import ConexaoGarmin, Progresso, Sincronizacao
 
-# Quem sincroniza segura esta trava no banco. Ela se solta sozinha se o processo cair.
+# Quem sincroniza uma conta segura a trava (TRAVA, conta) no banco. Ela se solta sozinha se o processo cair.
 TRAVA = 604
 INTERROMPIDA = "a sincronização foi interrompida e vai continuar de onde parou"
 PARADA = "o processo que busca os dados no Garmin não está rodando. Reinicie o painel"
@@ -37,8 +38,8 @@ class SituacaoDaSincronizacao(BaseModel):
 def em_andamento(s: Session) -> bool:
     consulta = """SELECT EXISTS (SELECT FROM pg_locks WHERE locktype = 'advisory' AND granted
         AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
-        AND classid = 0 AND objid = :trava AND objsubid = 1)"""
-    return bool(s.scalar(text(consulta), {"trava": TRAVA}))
+        AND classid = :trava AND objid = :conta AND objsubid = 2)"""
+    return bool(s.scalar(text(consulta), {"trava": TRAVA, "conta": conta_atual(s)}))
 
 
 def pedida_desde(conexao: ConexaoGarmin, ultima: Sincronizacao | None) -> datetime | None:
@@ -50,7 +51,7 @@ def pedida_desde(conexao: ConexaoGarmin, ultima: Sincronizacao | None) -> dateti
 
 
 def estado_atual(s: Session, ultima: Sincronizacao | None) -> tuple[Estado, str | None]:
-    conexao = s.get(ConexaoGarmin, 1)
+    conexao = conexao_atual(s)
     if conexao is None:
         return "desconectado", None
     if ultima and ultima.resultado is None:
@@ -97,6 +98,6 @@ def sincronizar_agora(s: Sessao) -> SituacaoDaSincronizacao:
     except cofre.CofreFechado as erro:
         raise HTTPException(409, f"{erro}") from None
     if situacao(s).estado != "em_andamento":
-        s.get(ConexaoGarmin, 1).pedida_em = datetime.now(UTC)
+        conexao_atual(s).pedida_em = datetime.now(UTC)
         s.commit()
     return situacao(s)

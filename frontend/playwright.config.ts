@@ -11,6 +11,8 @@ const CIFRAGEM = randomBytes(32).toString('base64').replaceAll('+', '-').replace
 // Este banco é apagado e recriado a cada execução.
 const BANCO = process.env.DATABASE_URL_TELAS ?? 'postgresql+psycopg://painel:painel-local@localhost:5434/painel_telas';
 if (!BANCO.endsWith('_telas')) throw new Error('Use um banco terminado em _telas');
+// O teste do painel vazio também precisa saber qual é o banco.
+process.env.DATABASE_URL_TELAS = BANCO;
 const AMBIENTE = { DATABASE_URL: BANCO, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` };
 
 // NAVEGADOR=firefox ou NAVEGADOR=webkit, o motor do Safari. O Edge usa o mesmo motor do Chrome.

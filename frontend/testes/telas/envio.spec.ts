@@ -7,6 +7,10 @@ function treino(expressao: string): Buffer {
   const codigo = `import sys; sys.path.insert(0, "testes"); from garmin_falso import *; sys.stdout.buffer.write(${expressao})`;
   return execFileSync('uv', ['run', 'python', '-c', codigo], { cwd: '../backend', maxBuffer: 32 * 1024 * 1024 });
 }
+function tirarExemplos() {
+  const codigo = 'from sqlalchemy import select; from sqlalchemy.orm import Session; from app.banco import identificar, motor; from app.gravacao import tirar_ficticios; from app.modelos import Usuario; s = Session(motor); identificar(s, s.scalars(select(Usuario.id)).one()); tirar_ficticios(s); s.commit()';
+  execFileSync('uv', ['run', 'python', '-c', codigo], { cwd: '../backend', env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL_TELAS } });
+}
 const arquivo = (name: string, buffer: Buffer) => ({ name, mimeType: 'application/octet-stream', buffer });
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 
@@ -20,6 +24,11 @@ test('envia, recusa e exclui treinos a partir do painel vazio', async ({ page })
   await page.getByLabel('Senha', { exact: true }).fill(SENHA);
   await page.getByLabel('Repita a senha').fill(SENHA);
   await page.getByRole('button', { name: 'Criar conta' }).click();
+
+  // Uma conta nova começa com os dados de exemplo. Sem eles, é o painel de quem usa DADOS_FICTICIOS=false.
+  await expect(h1(page)).toContainText('Você dormiu');
+  tirarExemplos();
+  await page.reload();
 
   // Sem nenhum dado, o envio já aparece ao lado do convite para conectar o Garmin.
   await expect(h1(page)).toHaveText('Conecte o Garmin para começar');

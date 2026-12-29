@@ -1,4 +1,4 @@
-"""Grava os dados fictícios no banco. Pode rodar quantas vezes quiser, sem duplicar."""
+"""Grava os dados fictícios em cada conta sem dados reais. Pode rodar quantas vezes quiser, sem duplicar."""
 
 import json
 import math
@@ -10,11 +10,12 @@ from pathlib import Path
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
-from ..banco import motor
+from ..banco import identificar, motor
+from ..config import config
 from ..garmin.fit import Ponto, metros_entre, reduzir
 from ..garmin.marcas import melhores_tempos
 from ..gravacao import gravar
-from ..modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario, Volta
+from ..modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario, Usuario, Volta
 from . import medidas
 
 ORIGEM = "ficticio"
@@ -72,10 +73,10 @@ def marcar(s: Session) -> None:
     gravar(s, Marca, linhas)
 
 
-def carregar(s: Session) -> None:
+def carregar(s: Session) -> bool:
+    """Só na conta identificada. Falso quando ela já tem dados reais."""
     if any(s.scalar(select(exists().where(t.origem != ORIGEM))) for t in IMPORTADAS):
-        print("O banco já tem dados reais. Nada foi alterado.")
-        return
+        return False
     d = json.loads(Path(__file__).with_name("dados.json").read_text(encoding="utf-8"))
     hoje = date.fromisoformat(d["hoje"])
     ultima = d["ultimaNoite"]
@@ -142,9 +143,21 @@ def carregar(s: Session) -> None:
     gravar(s, Volta, [v | {"atividade_id": ids[a["id"]]} for a in d["atividades"] for v in medidas.voltas(a)])
     marcar(s)
     s.commit()
-    print(f"Dados fictícios prontos: {len(noites)} dias e {len(atividades)} atividades.")
+    return True
+
+
+def principal() -> None:
+    if not config.dados_ficticios:
+        return
+    with Session(motor) as s:
+        contas = s.scalars(select(Usuario.id)).all()
+    feitas = 0
+    for conta in contas:
+        with Session(motor) as s:
+            identificar(s, conta)
+            feitas += carregar(s)
+    print(f"Dados fictícios prontos em {feitas} de {len(contas)} contas. As outras já têm dados reais.")
 
 
 if __name__ == "__main__":
-    with Session(motor) as sessao:
-        carregar(sessao)
+    principal()

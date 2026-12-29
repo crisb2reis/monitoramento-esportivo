@@ -287,7 +287,7 @@ def test_muitas_pausas_dao_o_mesmo_tempo_que_a_soma_direta():
 def presa() -> bool:
     """Se outra conexão ainda não consegue a trava das atividades."""
     with motor.connect() as outra:
-        return not outra.scalar(select(func.pg_try_advisory_xact_lock(TRAVA_DAS_ATIVIDADES)))
+        return not outra.scalar(select(func.pg_try_advisory_xact_lock(TRAVA_DAS_ATIVIDADES, 1)))
 
 
 @pytest.mark.parametrize("quem", ["envio", "exclusão", "sincronização"])

@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from . import cofre
-from .banco import Sessao
+from .banco import Sessao, conta_atual
 from .datas import dia_local, hoje
 from .modelos import ConexaoGarmin, Importado, Progresso, Sincronizacao, Usuario
 
@@ -67,7 +67,7 @@ def situacao(s: Session) -> SituacaoDoGarmin:
     tem_dados = any(
         s.scalar(select(exists().where(t.origem != "ficticio"))) for t in Importado.__subclasses__()
     )
-    c = s.get(ConexaoGarmin, 1)
+    c = conexao(s)
     if c is None:
         return SituacaoDoGarmin(
             estado="desconectado", cadastrada_em=None, vence_em=None, dias_restantes=None, tem_dados=tem_dados
@@ -86,15 +86,27 @@ def situacao(s: Session) -> SituacaoDoGarmin:
     )
 
 
+def conexao(s: Session, **opcoes) -> ConexaoGarmin | None:
+    return s.get(ConexaoGarmin, conta_atual(s), **opcoes)
+
+
+def unica_conectada(s: Session) -> int | None:
+    """A conta a usar nos comandos do terminal, que servem a painéis de uma pessoa só."""
+    contas = s.scalars(select(ConexaoGarmin.usuario_id), execution_options={"todas_as_contas": True}).all()
+    if len(contas) > 1:
+        raise SystemExit("Este comando só funciona em um painel com uma única conta conectada.")
+    return contas[0] if contas else None
+
+
 def chave_salva(s: Session) -> str | None:
     """A chave pronta para uso, ou None com o Garmin desconectado."""
-    c = s.get(ConexaoGarmin, 1)
+    c = conexao(s)
     return cofre.decifrar(c.chave_cifrada) if c else None
 
 
 def registrar_resposta(s: Session, chave: str, recusada: bool) -> None:
     """Guarda se o Garmin aceitou a chave usada. Não altera uma chave cadastrada nesse meio-tempo."""
-    c = s.get(ConexaoGarmin, 1, with_for_update=True, populate_existing=True)
+    c = conexao(s, with_for_update=True, populate_existing=True)
     if c and cofre.decifrar(c.chave_cifrada) == chave:
         c.recusada_em = datetime.now(UTC) if recusada else None
     s.commit()
@@ -129,7 +141,8 @@ def cadastrar_chave(s: Sessao, dados: NovaChave) -> SituacaoDoGarmin:
     except ErroDoGarmin as erro:
         raise HTTPException(502, f"Não deu para testar a chave: {erro}. Nada foi alterado") from None
     # A conta pode ter sido apagada durante o teste, que leva alguns segundos.
-    if s.scalar(select(Usuario.id).with_for_update(read=True)) is None:
+    eu = conta_atual(s)
+    if s.scalar(select(Usuario.id).where(Usuario.id == eu).with_for_update(read=True)) is None:
         raise HTTPException(401, "Entre para continuar")
     novos = {
         "chave_cifrada": cifrada,
@@ -138,7 +151,9 @@ def cadastrar_chave(s: Sessao, dados: NovaChave) -> SituacaoDoGarmin:
         "recusada_em": None,
     }
     s.execute(
-        insert(ConexaoGarmin).values(id=1, **novos).on_conflict_do_update(index_elements=["id"], set_=novos)
+        insert(ConexaoGarmin)
+        .values(usuario_id=eu, **novos)
+        .on_conflict_do_update(index_elements=["usuario_id"], set_=novos)
     )
     # Com outra chave, o Garmin pode aceitar dias que antes recusava.
     s.execute(update(Progresso).values(recusas=0))

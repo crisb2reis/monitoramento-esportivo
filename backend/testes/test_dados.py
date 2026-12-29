@@ -30,7 +30,7 @@ def encher(s) -> None:
     for a in s.scalars(select(Atividade)):
         gravar(s, Volta, [{"atividade_id": a.id, "numero": 1, "distancia_m": 1000, "duracao_s": 300}])
         gravar(s, Marca, [{"atividade_id": a.id, "medida": "tempo", "referencia": 1000, "valor": 300}])
-    s.add(ConexaoGarmin(id=1, chave_cifrada=cofre.cifrar("chave-secreta"), vence_em=DIA))
+    s.add(ConexaoGarmin(usuario_id=1, chave_cifrada=cofre.cifrar("chave-secreta"), vence_em=DIA))
     s.commit()
 
 

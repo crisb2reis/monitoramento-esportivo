@@ -8,18 +8,21 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import datas
-from app.banco import motor
+from app.banco import identificar, motor
+from app.conta import cifra
 from app.ficticios.carregar import CURVA, percurso
 from app.garmin.conversao import ORIGEM
 from app.garmin.metricas import CURVAS, NOMES, PONTOS_DA_SERIE
 from app.gravacao import gravar
-from app.modelos import Atividade, Hrv, Marca, Mes, Meta, Noite, Prova, ResumoDiario, Volta
+from app.modelos import Atividade, Hrv, Marca, Mes, Meta, Noite, Prova, ResumoDiario, Usuario, Volta
 
 DIAS = 5 * 365 + 1
 TREINOS = 2000
+SENHA = "senha-de-medida-123"
 FASES = [("leve", 60), ("profundo", 45), ("leve", 40), ("rem", 25), ("acordado", 5)]
 
 
@@ -74,6 +77,9 @@ def encher() -> None:
         a["deriva_pct"] = 3.0
         a["trechos"] = [round(ritmo * r.uniform(0.95, 1.05)) for _ in range(a["distancia_m"] // trecho)]
     with Session(motor) as s:
+        s.add(Usuario(id=1, nome="medida", senha_hash=cifra.hash(SENHA)))
+        s.commit()
+        identificar(s, 1)
         gravar(
             s,
             Noite,
@@ -137,6 +143,9 @@ def encher() -> None:
             s.add(Meta(ano=ano, medida="distancia_corrida", alvo=1_500_000))
             s.add(Meta(ano=ano, medida="noites_de_sono", alvo=250, sono_minimo_s=25_200))
         s.commit()
+    # Em uso, o PostgreSQL faz isto sozinho depois de cada carga grande.
+    with motor.begin() as c:
+        c.execute(text("ANALYZE"))
     print(f"{len(dias)} dias, {len(atividades)} atividades, {len(voltas)} voltas e {len(marcas)} marcas.")
 
 

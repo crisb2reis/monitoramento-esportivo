@@ -13,6 +13,7 @@ URL = os.environ.get(
 )
 os.environ["DATABASE_URL"] = URL
 os.environ["CHAVE_DE_CIFRAGEM"] = ""
+os.environ["DADOS_FICTICIOS"] = "false"
 os.environ["FUSO_HORARIO"] = "America/Sao_Paulo"
 # Endereço sem servidor: um teste que esqueça de simular o Garmin falha em vez de chamar a API real.
 os.environ["GARMIN_PERSONAL_API_BASE_URL"] = "http://127.0.0.1:9"
@@ -25,12 +26,15 @@ from garmin_falso import falso  # noqa: E402, F401
 from pydantic import SecretStr  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
-from app.banco import abrir_instante, abrir_sessao, motor  # noqa: E402
+from app.banco import abrir_instante, abrir_sessao, identificar, motor  # noqa: E402
 from app.config import config  # noqa: E402
+from app.conta import cifra  # noqa: E402
 from app.ficticios.carregar import carregar  # noqa: E402
 from app.main import app  # noqa: E402
+from app.modelos import Usuario  # noqa: E402
 
 SENHA = "senha-de-teste-123"
+SENHA_CIFRADA = cifra.hash(SENHA)
 
 assert motor.url.database and motor.url.database.endswith("_teste"), "Use um banco terminado em _teste"
 
@@ -43,8 +47,8 @@ def migrado():
 
 
 @pytest.fixture
-def sessao(migrado):
-    """Tudo o que o teste grava é desfeito no final."""
+def sem_conta(migrado):
+    """Um painel sem nenhuma conta. Tudo o que o teste grava é desfeito no final."""
     with motor.connect() as conexao:
         transacao = conexao.begin()
         with Session(conexao, join_transaction_mode="create_savepoint") as s:
@@ -53,18 +57,35 @@ def sessao(migrado):
 
 
 @pytest.fixture
-def visitante(sessao):
+def sessao(sem_conta):
+    """Com a conta 1 criada e identificada."""
+    sem_conta.add(Usuario(id=1, nome="atleta", senha_hash=SENHA_CIFRADA))
+    sem_conta.commit()
+    identificar(sem_conta, 1)
+    return sem_conta
+
+
+@pytest.fixture
+def visitante(sem_conta):
     """Cliente sem sessão."""
-    app.dependency_overrides[abrir_sessao] = lambda: sessao
-    app.dependency_overrides[abrir_instante] = lambda: sessao
+
+    def emprestar():
+        """Cada pedido começa sem conta, como em uma sessão nova do banco."""
+        conta = sem_conta.info.get("usuario_id")
+        identificar(sem_conta, None)
+        yield sem_conta
+        identificar(sem_conta, conta)
+
+    app.dependency_overrides[abrir_sessao] = emprestar
+    app.dependency_overrides[abrir_instante] = lambda: sem_conta
     yield TestClient(app)
     app.dependency_overrides.clear()
 
 
 @pytest.fixture
-def api(visitante):
+def api(sessao, visitante):
     """Cliente com a conta criada e a sessão aberta."""
-    r = visitante.post("/api/conta", json={"usuario": "Atleta", "senha": SENHA})
+    r = visitante.post("/api/sessoes", json={"usuario": "Atleta", "senha": SENHA})
     visitante.headers["Authorization"] = f"Bearer {r.json()['token']}"
     return visitante
 

@@ -10,11 +10,10 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from . import conta
-from .banco import Instante, Sessao
+from .banco import Instante, Sessao, conta_atual, identificar
 from .gravacao import travar_atividades
 from .modelos import (
     Atividade,
-    Base,
     ConexaoGarmin,
     Hrv,
     Marca,
@@ -23,6 +22,7 @@ from .modelos import (
     Noite,
     Prova,
     ResumoDiario,
+    TentativaDeEntrada,
     TreinoPlanejado,
     Usuario,
     Volta,
@@ -66,18 +66,22 @@ rotas = APIRouter(prefix="/api/dados", tags=["dados"])
 
 
 def linhas(s: Session, tabela: type) -> list[dict]:
-    colunas = tabela.__table__.columns
-    consulta = select(*colunas).order_by(*tabela.__table__.primary_key)
-    if "origem" in colunas:
-        consulta = consulta.where(colunas.origem != "ficticio")
-    elif "atividade_id" in colunas:
+    # Todos são da mesma conta, então o número dela não diz nada à pessoa.
+    nomes = [c.key for c in tabela.__table__.columns if c.key != "usuario_id"]
+    chave = [getattr(tabela, c.key) for c in tabela.__table__.primary_key]
+    consulta = select(*(getattr(tabela, n) for n in nomes)).order_by(*chave)
+    if "origem" in nomes:
+        consulta = consulta.where(tabela.origem != "ficticio")
+    elif "atividade_id" in nomes:
         consulta = consulta.join(Atividade).where(Atividade.origem != "ficticio")
     return [dict(x._mapping) for x in s.execute(consulta)]
 
 
 @rotas.get("")
-def exportar(s: Instante) -> DadosExportados:
+def exportar(s: Instante, da_entrada: Sessao) -> DadosExportados:
     """Tudo o que é da pessoa, sem os dados fictícios."""
+    # A conta foi conferida na outra sessão do banco, a que leu o token.
+    identificar(s, conta_atual(da_entrada))
     return DadosExportados(
         exportado_em=datetime.now(UTC),
         tabelas={
@@ -89,10 +93,12 @@ def exportar(s: Instante) -> DadosExportados:
 
 @rotas.delete("", status_code=204)
 def apagar_tudo(s: Sessao, confirmacao: Confirmacao) -> Response:
-    """Deixa o banco como novo, sem a conta. As cópias de backup são arquivos e não mudam."""
+    """Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup não mudam."""
     conta.registrar_tentativa(s)
     # Bloqueada, para uma chave que está sendo cadastrada agora não entrar no banco já vazio.
-    usuario = s.scalars(select(Usuario).with_for_update()).one()
+    # key_share: a sincronização e uma entrada em andamento terminam, em vez de travar com esta.
+    eu = select(Usuario).where(Usuario.id == conta_atual(s)).with_for_update(key_share=True)
+    usuario = s.scalars(eu).one()
     try:
         conta.cifra.verify(usuario.senha_hash, confirmacao.senha.get_secret_value())
     except VerifyMismatchError:
@@ -101,7 +107,9 @@ def apagar_tudo(s: Sessao, confirmacao: Confirmacao) -> Response:
     s.execute(delete(ConexaoGarmin))
     # Um treino pode estar sendo excluído agora, em outra janela.
     travar_atividades(s)
-    for tabela in reversed(Base.metadata.sorted_tables):
-        s.execute(delete(tabela))
+    # Antes da conta, na mesma ordem de quem está entrando.
+    s.execute(delete(TentativaDeEntrada))
+    # O restante sai junto com a conta, pelas chaves estrangeiras.
+    s.execute(delete(Usuario).where(Usuario.id == usuario.id))
     s.commit()
     return Response(status_code=204)

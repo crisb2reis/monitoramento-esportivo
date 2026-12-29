@@ -499,7 +499,7 @@ def cadastrar(sessao, cofre_aberto, monkeypatch):
     monkeypatch.setattr(campos, "dia_de_hoje", lambda: DIA)
 
     def guardar(chave: str) -> None:
-        sessao.merge(ConexaoGarmin(id=1, chave_cifrada=cofre.cifrar(chave), vence_em=hoje()))
+        sessao.merge(ConexaoGarmin(usuario_id=1, chave_cifrada=cofre.cifrar(chave), vence_em=hoje()))
         sessao.commit()
 
     return guardar

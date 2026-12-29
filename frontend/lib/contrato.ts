@@ -274,7 +274,7 @@ export interface paths {
         post?: never;
         /**
          * Apagar Tudo
-         * @description Deixa o banco como novo, sem a conta. As cópias de backup são arquivos e não mudam.
+         * @description Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup não mudam.
          */
         delete: operations["apagar_tudo_api_dados_delete"];
         options?: never;

@@ -4,15 +4,16 @@ from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from .banco import conta_atual
 from .modelos import Atividade, Hrv, Importado, Marca, Mes, Noite, ResumoDiario, Volta
 
-# O que identifica cada linha. O banco garante que ela seja única.
+# O que identifica cada linha. O banco garante que ela seja única e preenche a conta sozinho.
 CHAVES = {
-    Atividade: ("origem", "id_origem"),
-    Noite: ("data",),
-    Hrv: ("data",),
-    ResumoDiario: ("data",),
-    Mes: ("mes",),
+    Atividade: ("usuario_id", "origem", "id_origem"),
+    Noite: ("usuario_id", "data"),
+    Hrv: ("usuario_id", "data"),
+    ResumoDiario: ("usuario_id", "data"),
+    Mes: ("usuario_id", "mes"),
     Volta: ("atividade_id", "numero"),
     Marca: ("atividade_id", "medida", "referencia"),
 }
@@ -22,8 +23,8 @@ TRAVA_DAS_ATIVIDADES = 605
 
 
 def travar_atividades(s: Session) -> None:
-    """Até o fim da transação, só um grava entre a sincronização e os envios. Assim, nenhum treino duplica."""
-    s.execute(select(func.pg_advisory_xact_lock(TRAVA_DAS_ATIVIDADES)))
+    """Até o fim da transação, só um grava na conta: a sincronização ou um envio. Nenhum treino duplica."""
+    s.execute(select(func.pg_advisory_xact_lock(TRAVA_DAS_ATIVIDADES, conta_atual(s))))
 
 
 def tirar_ficticios(s: Session) -> None:

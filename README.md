@@ -30,13 +30,13 @@ cd monitoramento-esportivo
 docker compose up --build
 ```
 
-Abra http://localhost:3003. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8003/docs.
+Abra http://localhost:3003. O comando cria o banco e sobe o backend e o frontend. Os dados fictícios entram quando você cria a conta. A documentação da API fica em http://localhost:8003/docs.
 
 ### Primeiro acesso
 
 Na primeira vez, o painel pede para criar um usuário e uma senha. Ele aceita uma única conta, então crie a sua logo depois de instalar. A entrada vale por 30 dias.
 
-Se esquecer a senha, rode o comando abaixo no computador do painel. Ele troca a senha, encerra todas as sessões e mantém os dados.
+Se esquecer a senha, rode o comando abaixo no computador do painel. Ele troca a senha, encerra todas as sessões da conta e mantém os dados.
 
 ```bash
 docker compose exec backend python -m app.redefinir_senha
@@ -53,7 +53,6 @@ docker compose up -d banco
 
 cd backend
 uv run alembic upgrade head
-uv run python -m app.ficticios.carregar
 uv run uvicorn app.main:app --reload
 
 # em outro terminal

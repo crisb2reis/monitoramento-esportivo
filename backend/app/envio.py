@@ -13,7 +13,7 @@ from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from . import datas
-from .banco import Sessao
+from .banco import Sessao, conta_atual
 from .config import config
 from .gravacao import gravar, tirar_ficticios, travar_atividades
 from .modelos import Atividade, Marca, Usuario, Volta
@@ -203,7 +203,9 @@ def enviar_arquivo(s: Sessao, conteudo: Annotated[bytes, Depends(corpo)]) -> Env
         # Um campo com um tipo que o formato não prevê. O texto do erro poderia trazer dados.
         raise HTTPException(422, INCOMPLETO) from None
     # Bloqueia a conta: dois envios do mesmo treino esperam um pelo outro, e nada entra se ela foi apagada.
-    if s.scalar(select(Usuario.id).with_for_update()) is None:
+    # key_share: a sincronização, que também grava linhas da conta, não fica presa neste bloqueio.
+    eu = select(Usuario.id).where(Usuario.id == conta_atual(s)).with_for_update(key_share=True)
+    if s.scalar(eu) is None:
         raise HTTPException(401, "Entre para continuar")
     travar_atividades(s)
     tirar_ficticios(s)

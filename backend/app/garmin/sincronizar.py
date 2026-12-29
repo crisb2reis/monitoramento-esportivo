@@ -16,8 +16,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .. import datas, registros
-from ..banco import motor
-from ..chave import chave_salva
+from ..banco import conta_atual, identificar, motor
+from ..chave import chave_salva, conexao
 from ..cofre import CofreFechado
 from ..config import config
 from ..envio import assumir_enviadas
@@ -184,11 +184,12 @@ class Execucao:
         self.avisos: dict[str, str] = {}
         self.sem_resposta = 0
 
+    def progresso(self, tipo: str) -> Progresso | None:
+        return self.s.get(Progresso, (conta_atual(self.s), tipo))
+
     def conferir_chave(self) -> None:
         """Abre cada gravação. Quem desconectou ou trocou a chave não recebe dados depois disso."""
-        atual = self.s.scalar(
-            select(ConexaoGarmin.cadastrada_em).where(ConexaoGarmin.id == 1).with_for_update(read=True)
-        )
+        atual = self.s.scalar(select(ConexaoGarmin.cadastrada_em).with_for_update(read=True))
         if atual != self.cadastrada_em:
             raise Desconectado
 
@@ -231,7 +232,7 @@ class Execucao:
         gravador = ler(self.s, self.g, de, ate)
         self.conferir_chave()
         itens = gravador()
-        p = self.s.get(Progresso, tipo)
+        p = self.progresso(tipo)
         if p is None:
             self.s.add(Progresso(tipo=tipo, de=de, ate=ate))
         else:
@@ -247,7 +248,7 @@ class Execucao:
         for tipo, (nome, _) in TIPOS.items():
             if self.pular(tipo):
                 continue
-            p = self.s.get(Progresso, tipo)
+            p = self.progresso(tipo)
             # Depois de dias parado, volta até o último dia consultado.
             anterior = p.ate - timedelta(days=RECONSULTAR - 1) if p else None
             with self.anotar_falha(nome):
@@ -266,7 +267,7 @@ class Execucao:
         while faltam:
             for tipo in list(faltam):
                 nome = TIPOS[tipo][0]
-                p = self.s.get(Progresso, tipo)
+                p = self.progresso(tipo)
                 if self.pular(tipo) or p is None or p.de <= alvo or p.recusas >= RECUSAS_DO_HISTORICO:
                     faltam.remove(tipo)
                     continue
@@ -288,7 +289,7 @@ class Execucao:
                 self.s.rollback()
                 if erro.codigo not in NAO_EXISTE:
                     raise
-        p = self.s.get(Progresso, tipo)
+        p = self.progresso(tipo)
         p.recusas += 1
         if p.recusas < RECUSAS_DO_HISTORICO:
             self.avisos[TIPOS[tipo][0]] = (
@@ -370,10 +371,10 @@ class Execucao:
 
 def sincronizar(s: Session, chave: str) -> str:
     """Roda uma sincronização, registra e devolve o resultado."""
-    conexao = s.get(ConexaoGarmin, 1, populate_existing=True)
-    if conexao is None:
+    c = conexao(s, populate_existing=True)
+    if c is None:
         return "falha"
-    cadastrada_em, conexao.pedida_em = conexao.cadastrada_em, None
+    cadastrada_em, c.pedida_em = c.cadastrada_em, None
     atual = Sincronizacao(iniciada_em=datetime.now(UTC))
     s.add(atual)
     s.flush()
@@ -416,7 +417,7 @@ def sincronizar(s: Session, chave: str) -> str:
 
 def esta_na_hora(s: Session) -> bool:
     """Só vale para quem está com a trava: uma sincronização aberta aqui é uma que caiu no meio."""
-    c = s.get(ConexaoGarmin, 1, populate_existing=True)
+    c = conexao(s, populate_existing=True)
     if c is None:
         return False
     if c.pedida_em:
@@ -430,22 +431,22 @@ def esta_na_hora(s: Session) -> bool:
 
 
 @contextmanager
-def com_a_trava() -> Iterator[bool]:
-    """Falso quando outro processo já está sincronizando. Se este cair, o banco solta a trava."""
-    with motor.connect().execution_options(isolation_level="AUTOCOMMIT") as conexao:
-        minha = bool(conexao.scalar(select(func.pg_try_advisory_lock(TRAVA))))
+def com_a_trava(conta: int) -> Iterator[bool]:
+    """Falso quando outro processo já está sincronizando esta conta. Se este cair, o banco solta a trava."""
+    with motor.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+        minha = bool(c.scalar(select(func.pg_try_advisory_lock(TRAVA, conta))))
         try:
             yield minha
         finally:
             if minha:
-                conexao.execute(select(func.pg_advisory_unlock(TRAVA)))
+                c.execute(select(func.pg_advisory_unlock(TRAVA, conta)))
 
 
 def verificar(s: Session, agora: bool = False) -> str | None:
-    """Sincroniza se for a hora. Devolve o resultado, ou None quando não havia o que fazer."""
+    """Sincroniza a conta identificada, se for a hora. None: não havia o que fazer."""
     if not (agora or esta_na_hora(s)):
         return None
-    with com_a_trava() as minha:
+    with com_a_trava(conta_atual(s)) as minha:
         # Outro processo pode ter terminado entre a primeira conferência e a trava.
         if not minha or not (agora or esta_na_hora(s)):
             return None
@@ -460,25 +461,48 @@ def verificar(s: Session, agora: bool = False) -> str | None:
         return sincronizar(s, chave)
 
 
+def contas() -> list[int]:
+    """Todas as contas com uma chave. É a única consulta que não fica dentro de uma conta."""
+    with Session(motor) as s:
+        consulta = select(ConexaoGarmin.usuario_id).order_by(ConexaoGarmin.usuario_id)
+        return list(s.scalars(consulta, execution_options={"todas_as_contas": True}))
+
+
+def verificar_todas(avisadas: set[int], agora: bool = False) -> list[str | None]:
+    """Uma conta por vez, cada uma com a própria sessão. O problema de uma não impede as outras."""
+    resultados = []
+    for conta in contas():
+        try:
+            with Session(motor) as s:
+                identificar(s, conta)
+                resultados.append(verificar(s, agora))
+            avisadas.discard(conta)
+        except (CofreFechado, SQLAlchemyError) as erro:
+            # Banco reiniciando ou chave de cifragem trocada: avisa uma vez e continua tentando.
+            if conta not in avisadas:
+                registro.warning("A sincronização da conta %d está parada (%s)", conta, type(erro).__name__)
+            avisadas.add(conta)
+            resultados.append("falha")
+    return resultados
+
+
 def principal() -> int:
     registros.configurar()
     if "--uma-vez" in sys.argv[1:]:
-        with Session(motor) as s:
-            resultado = verificar(s, agora=True)
-        print(f"Resultado: {resultado or 'nada a fazer'}")
-        return 0 if resultado in ("sucesso", None) else 1
+        resultados = verificar_todas(set(), agora=True)
+        print(f"Resultado: {', '.join(r or 'nada a fazer' for r in resultados) or 'nada a fazer'}")
+        return 0 if set(resultados) <= {"sucesso", None} else 1
     registro.info("Sincronização ligada, a cada %d minutos", config.sincronizar_a_cada_min)
-    avisou = False
+    avisadas: set[int] = set()
+    sem_banco = False
     while True:
         try:
-            with Session(motor) as s:
-                verificar(s)
-            avisou = False
-        except (CofreFechado, SQLAlchemyError) as erro:
-            # Banco reiniciando ou chave de cifragem trocada: avisa uma vez e continua tentando.
-            if not avisou:
+            verificar_todas(avisadas)
+            sem_banco = False
+        except SQLAlchemyError as erro:
+            if not sem_banco:
                 registro.warning("A sincronização está parada (%s)", type(erro).__name__)
-            avisou = True
+            sem_banco = True
         time.sleep(VERIFICAR_A_CADA_S)
 
 

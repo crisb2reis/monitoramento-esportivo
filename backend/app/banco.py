@@ -2,11 +2,12 @@ from collections.abc import Iterator
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import create_engine, event
+from sqlalchemy import Connection, create_engine, event, text
 from sqlalchemy.engine import ExceptionContext
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from .config import config
+from .modelos import PAPEL, PorConta
 
 # Sem hide_parameters, um erro de SQL escreveria os valores gravados no log.
 motor = create_engine(
@@ -27,6 +28,53 @@ def tirar_valores_do_erro(contexto: ExceptionContext) -> None:
     original.args = (resumo,)
     if contexto.sqlalchemy_exception is not None:
         contexto.sqlalchemy_exception.args = (resumo,)
+
+
+# Separação das contas. São duas barreiras, para um descuido em uma não mostrar dados de outra pessoa:
+# 1. toda consulta do SQLAlchemy às tabelas PorConta recebe sozinha o filtro da conta;
+# 2. o PostgreSQL só mostra ao PAPEL as linhas da conta (RLS). Vale também para SQL escrito à mão.
+
+
+def identificar(s: Session, usuario_id: int | None) -> None:
+    """Daqui em diante, a sessão do banco só vê e só grava o que é desta conta."""
+    s.info["usuario_id"] = usuario_id
+    if s.in_transaction():
+        _avisar_o_banco(s.connection(), usuario_id)
+
+
+def conta_atual(s: Session) -> int:
+    usuario_id = s.info.get("usuario_id")
+    if usuario_id is None:
+        raise RuntimeError("Falta identificar a conta")
+    return usuario_id
+
+
+def _avisar_o_banco(c: Connection, usuario_id: int | None) -> None:
+    # O terceiro valor limita os dois à transação: a conexão volta limpa para o próximo pedido.
+    comando = text("SELECT set_config('app.usuario_id', :conta, true), set_config('role', :papel, true)")
+    conhecida = usuario_id is not None
+    c.execute(
+        comando, {"conta": str(usuario_id) if conhecida else "", "papel": PAPEL if conhecida else "none"}
+    )
+
+
+@event.listens_for(Session, "after_begin")
+def _comecar_transacao(s: Session, _, c: Connection) -> None:
+    _avisar_o_banco(c, s.info.get("usuario_id"))
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _filtrar_pela_conta(e: ORMExecuteState) -> None:
+    """Sem conta identificada, nenhuma linha das tabelas PorConta aparece por aqui.
+
+    A opção todas_as_contas é para a sincronização e os comandos de terminal.
+    """
+    if e.execution_options.get("todas_as_contas") or not (e.is_select or e.is_update or e.is_delete):
+        return
+    # Nenhuma conta tem o número 0. Um None aqui viraria outro comando, "IS NULL".
+    conta = e.session.info.get("usuario_id") or 0
+    filtro = with_loader_criteria(PorConta, lambda t: t.usuario_id == conta, include_aliases=True)
+    e.statement = e.statement.options(filtro)
 
 
 def abrir_sessao() -> Iterator[Session]:

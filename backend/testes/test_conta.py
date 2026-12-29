@@ -2,9 +2,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, insert, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
+from app.banco import identificar
+from app.config import config
 from app.conta import JANELA, TENTATIVAS
+from app.ficticios import carregar
 from app.main import app
 from app.modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
 from app.redefinir_senha import redefinir
@@ -31,18 +34,41 @@ def test_a_lista_de_rotas_protegidas_nao_esta_vazia():
     assert ("GET", "/api/hoje") in PROTEGIDAS and len(PROTEGIDAS) >= 9
 
 
-def test_conta_unica(visitante, sessao):
+def test_conta_unica(visitante, sem_conta):
     assert visitante.get("/api/conta").json() == {"configurada": False}
     assert visitante.post("/api/conta", json={"usuario": "Ana", "senha": SENHA}).status_code == 201
     assert visitante.get("/api/conta").json() == {"configurada": True}
     r = visitante.post("/api/conta", json={"usuario": "Bia", "senha": SENHA})
     assert r.status_code == 409
-    assert list(sessao.scalars(select(Usuario.nome))) == ["ana"]
+    assert list(sem_conta.scalars(select(Usuario.nome))) == ["ana"]
 
 
-def test_o_banco_tambem_recusa_segunda_conta(sessao):
-    with pytest.raises(IntegrityError):
-        sessao.execute(insert(Usuario).values(id=2, nome="x", senha_hash="x"))
+def test_o_banco_recusa_duas_contas_com_o_mesmo_usuario(sem_conta, sessao):
+    identificar(sem_conta, None)
+    with pytest.raises(IntegrityError, match="uq_usuario_nome"):
+        sem_conta.execute(insert(Usuario).values(id=2, nome="atleta", senha_hash="x"))
+
+
+def test_conta_nova_comeca_com_os_dados_ficticios(visitante, sem_conta, monkeypatch):
+    monkeypatch.setattr(config, "dados_ficticios", True)
+    r = visitante.post("/api/conta", json={"usuario": "Ana", "senha": SENHA})
+    entrada = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert visitante.get("/api/situacao", headers=entrada).json()["origem"] == "ficticio"
+
+
+def test_redefinir_senha_com_mais_de_uma_conta(sem_conta):
+    sem_conta.add_all(Usuario(id=i, nome=n, senha_hash=n) for i, n in ((1, "ana"), (2, "bia")))
+    fim = datetime.now(UTC) + JANELA
+    sem_conta.flush()
+    sem_conta.add_all(SessaoDeAcesso(token_hash=str(i), usuario_id=i, expira_em=fim) for i in (1, 2))
+    sem_conta.commit()
+    with pytest.raises(ValueError, match="mais de uma conta"):
+        redefinir(sem_conta, "outra-senha-456")
+    with pytest.raises(ValueError, match="Não há conta"):
+        redefinir(sem_conta, "outra-senha-456", "carla")
+    assert redefinir(sem_conta, "outra-senha-456", " Bia ") == "bia"
+    assert list(sem_conta.scalars(select(SessaoDeAcesso.token_hash))) == ["1"]
+    assert sem_conta.get(Usuario, 1).senha_hash == "ana"
 
 
 def test_entrar_e_sair(api):
@@ -117,3 +143,13 @@ def test_redefinir_senha_desfaz_o_bloqueio(api, sessao):
         api.post("/api/sessoes", json={"usuario": "atleta", "senha": "senha-errada-1"})
     redefinir(sessao, "outra-senha-456")
     assert api.post("/api/sessoes", json={"usuario": "atleta", "senha": "outra-senha-456"}).status_code == 201
+
+
+def test_falha_nos_dados_ficticios_nao_impede_a_conta_nova(visitante, sem_conta, monkeypatch, caplog):
+    def falhar(s):
+        raise OperationalError("segredo", {}, Exception())
+
+    monkeypatch.setattr(config, "dados_ficticios", True)
+    monkeypatch.setattr(carregar, "carregar", falhar)
+    assert visitante.post("/api/conta", json={"usuario": "eu", "senha": SENHA}).status_code == 201
+    assert "Os dados de exemplo não foram gravados (OperationalError)" in caplog.text
