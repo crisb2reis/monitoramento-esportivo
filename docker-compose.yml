@@ -1,0 +1,41 @@
+# Sobe tudo com: docker compose up --build
+# As portas ficam só neste computador (127.0.0.1), porque o painel ainda não tem login.
+name: monitoramento-esportivo
+
+services:
+  banco:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: painel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-painel-local}
+      POSTGRES_DB: painel
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["dados-banco:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U painel"]
+      interval: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_PASSWORD:-painel-local}@banco:5432/painel
+      GARMIN_PERSONAL_API_KEY: ${GARMIN_PERSONAL_API_KEY:-}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      banco: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/saude', timeout=3)"]
+      interval: 5s
+      retries: 20
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  dados-banco:

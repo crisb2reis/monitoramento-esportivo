@@ -1,0 +1,1361 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Monitoramento esportivo",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/situacao": {
+      "get": {
+        "summary": "Situacao",
+        "operationId": "situacao_api_situacao_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Situacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hoje": {
+      "get": {
+        "summary": "Hoje",
+        "operationId": "hoje_api_hoje_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hoje"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/treino": {
+      "get": {
+        "summary": "Treino",
+        "operationId": "treino_api_treino_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Treino"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/evolucao": {
+      "get": {
+        "summary": "Evolucao",
+        "operationId": "evolucao_api_evolucao_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evolucao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/atividades": {
+      "get": {
+        "summary": "Atividades",
+        "operationId": "atividades_api_atividades_get",
+        "parameters": [
+          {
+            "name": "modalidade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "corrida",
+                    "pedal"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Modalidade"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 12,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Inicio"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaDeAtividades"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/atividades/{id}": {
+      "get": {
+        "summary": "Atividade",
+        "operationId": "atividade_api_atividades__id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detalhe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendario": {
+      "get": {
+        "summary": "Calendario",
+        "operationId": "calendario_api_calendario_get",
+        "parameters": [
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Calendario"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/comparar": {
+      "get": {
+        "summary": "Comparar",
+        "operationId": "comparar_api_comparar_get",
+        "parameters": [
+          {
+            "name": "a",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "A"
+            }
+          },
+          {
+            "name": "b",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "B"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/saude": {
+      "get": {
+        "tags": [
+          "operação"
+        ],
+        "summary": "Saude",
+        "description": "Responde se o backend e o banco estão no ar.",
+        "operationId": "saude_saude_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Saude Saude Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Calendario": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "title": "Mes"
+          },
+          "meses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Meses"
+          },
+          "total_treinos": {
+            "type": "integer",
+            "title": "Total Treinos"
+          },
+          "total_min": {
+            "type": "number",
+            "title": "Total Min"
+          },
+          "dias_sem_treino": {
+            "type": "integer",
+            "title": "Dias Sem Treino"
+          },
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDoCalendario"
+            },
+            "type": "array",
+            "title": "Dias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "meses",
+          "total_treinos",
+          "total_min",
+          "dias_sem_treino",
+          "dias"
+        ],
+        "title": "Calendario"
+      },
+      "CargaDoDia": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "curta": {
+            "type": "number",
+            "title": "Curta"
+          },
+          "longa": {
+            "type": "number",
+            "title": "Longa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "curta",
+          "longa"
+        ],
+        "title": "CargaDoDia"
+      },
+      "Comparacao": {
+        "properties": {
+          "opcoes": {
+            "items": {
+              "$ref": "#/components/schemas/Resumo"
+            },
+            "type": "array",
+            "title": "Opcoes"
+          },
+          "a": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Detalhe"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "b": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Detalhe"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "opcoes",
+          "a",
+          "b"
+        ],
+        "title": "Comparacao"
+      },
+      "Detalhe": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "corrida",
+              "pedal"
+            ],
+            "title": "Modalidade"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "km": {
+            "type": "number",
+            "title": "Km"
+          },
+          "minutos": {
+            "type": "number",
+            "title": "Minutos"
+          },
+          "ritmo_s_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ritmo S Km"
+          },
+          "velocidade_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Velocidade Kmh"
+          },
+          "fc_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fc Media"
+          },
+          "carga": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carga"
+          },
+          "potencia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia"
+          },
+          "batimentos_por_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batimentos Por Km"
+          },
+          "zonas_min": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zonas Min"
+          },
+          "trecho_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho Km"
+          },
+          "trechos": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Trechos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "data",
+          "modalidade",
+          "nome",
+          "km",
+          "minutos",
+          "ritmo_s_km",
+          "velocidade_kmh",
+          "fc_media",
+          "carga",
+          "potencia",
+          "batimentos_por_km",
+          "zonas_min",
+          "trecho_km",
+          "trechos"
+        ],
+        "title": "Detalhe"
+      },
+      "DiaDeSaude": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "sono_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sono Min"
+          },
+          "hrv": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv"
+          },
+          "fc_repouso": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fc Repouso"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "sono_min",
+          "hrv",
+          "fc_repouso"
+        ],
+        "title": "DiaDeSaude"
+      },
+      "DiaDoCalendario": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "futuro": {
+            "type": "boolean",
+            "title": "Futuro"
+          },
+          "carga": {
+            "type": "number",
+            "title": "Carga"
+          },
+          "nivel": {
+            "type": "integer",
+            "title": "Nivel"
+          },
+          "sono_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sono Min"
+          },
+          "hrv": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv"
+          },
+          "treinos": {
+            "items": {
+              "$ref": "#/components/schemas/Resumo"
+            },
+            "type": "array",
+            "title": "Treinos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "futuro",
+          "carga",
+          "nivel",
+          "sono_min",
+          "hrv",
+          "treinos"
+        ],
+        "title": "DiaDoCalendario"
+      },
+      "Evolucao": {
+        "properties": {
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesDeEvolucao"
+            },
+            "type": "array",
+            "title": "Meses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meses"
+        ],
+        "title": "Evolucao"
+      },
+      "FaixaHrv": {
+        "properties": {
+          "minimo": {
+            "type": "integer",
+            "title": "Minimo"
+          },
+          "maximo": {
+            "type": "integer",
+            "title": "Maximo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minimo",
+          "maximo"
+        ],
+        "title": "FaixaHrv"
+      },
+      "Fase": {
+        "properties": {
+          "fase": {
+            "type": "string",
+            "enum": [
+              "acordado",
+              "rem",
+              "leve",
+              "profundo"
+            ],
+            "title": "Fase"
+          },
+          "minutos": {
+            "type": "number",
+            "title": "Minutos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fase",
+          "minutos"
+        ],
+        "title": "Fase"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Hoje": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "noite": {
+            "$ref": "#/components/schemas/Noite"
+          },
+          "faixa_hrv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaixaHrv"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "posicao_hrv": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "abaixo",
+                  "dentro",
+                  "acima"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posicao Hrv"
+          },
+          "media_sono_14": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Sono 14"
+          },
+          "media_pontuacao_14": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Pontuacao 14"
+          },
+          "media_fc_repouso_7": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Fc Repouso 7"
+          },
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDeSaude"
+            },
+            "type": "array",
+            "title": "Dias"
+          },
+          "ultimo_treino": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resumo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "data",
+          "noite",
+          "faixa_hrv",
+          "posicao_hrv",
+          "media_sono_14",
+          "media_pontuacao_14",
+          "media_fc_repouso_7",
+          "dias",
+          "ultimo_treino"
+        ],
+        "title": "Hoje"
+      },
+      "ListaDeAtividades": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "ultimas_4_semanas": {
+            "type": "integer",
+            "title": "Ultimas 4 Semanas"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/Resumo"
+            },
+            "type": "array",
+            "title": "Itens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "ultimas_4_semanas",
+          "itens"
+        ],
+        "title": "ListaDeAtividades"
+      },
+      "MesDeEvolucao": {
+        "properties": {
+          "mes": {
+            "type": "string",
+            "format": "date",
+            "title": "Mes"
+          },
+          "vo2_corrida": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vo2 Corrida"
+          },
+          "vo2_pedal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vo2 Pedal"
+          },
+          "ritmo_leve_s_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ritmo Leve S Km"
+          },
+          "potencia_20min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia 20Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mes",
+          "vo2_corrida",
+          "vo2_pedal",
+          "ritmo_leve_s_km",
+          "potencia_20min"
+        ],
+        "title": "MesDeEvolucao"
+      },
+      "Noite": {
+        "properties": {
+          "sono_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sono Min"
+          },
+          "pontuacao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pontuacao"
+          },
+          "hrv": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv"
+          },
+          "fc_repouso": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fc Repouso"
+          },
+          "body_battery": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Battery"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          },
+          "fases": {
+            "items": {
+              "$ref": "#/components/schemas/Fase"
+            },
+            "type": "array",
+            "title": "Fases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sono_min",
+          "pontuacao",
+          "hrv",
+          "fc_repouso",
+          "body_battery",
+          "inicio",
+          "fim",
+          "fases"
+        ],
+        "title": "Noite"
+      },
+      "Resumo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "modalidade": {
+            "type": "string",
+            "enum": [
+              "corrida",
+              "pedal"
+            ],
+            "title": "Modalidade"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "km": {
+            "type": "number",
+            "title": "Km"
+          },
+          "minutos": {
+            "type": "number",
+            "title": "Minutos"
+          },
+          "ritmo_s_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ritmo S Km"
+          },
+          "velocidade_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Velocidade Kmh"
+          },
+          "fc_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fc Media"
+          },
+          "carga": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carga"
+          },
+          "potencia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "data",
+          "modalidade",
+          "nome",
+          "km",
+          "minutos",
+          "ritmo_s_km",
+          "velocidade_kmh",
+          "fc_media",
+          "carga",
+          "potencia"
+        ],
+        "title": "Resumo"
+      },
+      "Semana": {
+        "properties": {
+          "inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Inicio"
+          },
+          "fim": {
+            "type": "string",
+            "format": "date",
+            "title": "Fim"
+          },
+          "quantidade": {
+            "type": "integer",
+            "title": "Quantidade"
+          },
+          "corrida": {
+            "$ref": "#/components/schemas/Volume"
+          },
+          "pedal": {
+            "$ref": "#/components/schemas/Volume"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inicio",
+          "fim",
+          "quantidade",
+          "corrida",
+          "pedal"
+        ],
+        "title": "Semana"
+      },
+      "Situacao": {
+        "properties": {
+          "origem": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ficticio",
+                  "garmin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem"
+          },
+          "ultimo_dia": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Dia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origem",
+          "ultimo_dia"
+        ],
+        "title": "Situacao"
+      },
+      "Treino": {
+        "properties": {
+          "semanas": {
+            "items": {
+              "$ref": "#/components/schemas/Semana"
+            },
+            "type": "array",
+            "title": "Semanas"
+          },
+          "total_ultima_min": {
+            "type": "integer",
+            "title": "Total Ultima Min"
+          },
+          "media_anterior_min": {
+            "type": "integer",
+            "title": "Media Anterior Min"
+          },
+          "zonas_min": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Zonas Min"
+          },
+          "percentual_leve": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentual Leve"
+          },
+          "atividades_sem_fc": {
+            "type": "integer",
+            "title": "Atividades Sem Fc"
+          },
+          "carga": {
+            "items": {
+              "$ref": "#/components/schemas/CargaDoDia"
+            },
+            "type": "array",
+            "title": "Carga"
+          },
+          "diferenca_carga_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diferenca Carga Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "semanas",
+          "total_ultima_min",
+          "media_anterior_min",
+          "zonas_min",
+          "percentual_leve",
+          "atividades_sem_fc",
+          "carga",
+          "diferenca_carga_pct"
+        ],
+        "title": "Treino"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Volume": {
+        "properties": {
+          "km": {
+            "type": "number",
+            "title": "Km"
+          },
+          "minutos": {
+            "type": "integer",
+            "title": "Minutos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "km",
+          "minutos"
+        ],
+        "title": "Volume"
+      }
+    }
+  }
+}

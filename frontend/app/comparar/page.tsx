@@ -1,0 +1,101 @@
+import type { Metadata } from 'next';
+import { Secao } from '../../ui/Basicos.tsx';
+import { EscolhaDeTreinos } from '../../ui/EscolhaDeTreinos.tsx';
+import { Linhas } from '../../ui/Graficos.tsx';
+import { Moldura } from '../../ui/Moldura.tsx';
+import { api } from '../../lib/api.ts';
+import { parametro, type Busca } from '../../lib/endereco.ts';
+import { escala } from '../../lib/escala.ts';
+import { comSinal, decimal, diaMes, duracao, ou, ritmo } from '../../lib/formato.ts';
+import type { Detalhe } from '../../lib/tipos.ts';
+
+export const metadata: Metadata = { title: 'Comparar' };
+
+const CORES = { a: '#ffffff', b: '#f7b955' };
+
+function resumo(a: Detalhe, b: Detalhe): string {
+  if (a.id === b.id) return 'Escolha dois treinos diferentes';
+  if (a.ritmo_s_km === null || b.ritmo_s_km === null) return 'Falta o ritmo de um dos treinos';
+  const dr = a.ritmo_s_km - b.ritmo_s_km;
+  const r = dr === 0 ? 'Mesmo ritmo' : `${Math.abs(dr)} s/km mais ${dr < 0 ? 'rápido' : 'lento'}`;
+  if (a.fc_media === null || b.fc_media === null) return r;
+  const df = a.fc_media - b.fc_media;
+  return `${r}, com ${df === 0 ? 'a mesma FC média' : `FC média ${Math.abs(df)} bpm ${df < 0 ? 'menor' : 'maior'}`}`;
+}
+
+const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v: number) => string }[] = [
+  { nome: 'Distância', valor: (t) => Math.round(t.km * 10) / 10, formatar: (v) => `${decimal(v)} km` },
+  { nome: 'Tempo', valor: (t) => Math.round(t.minutos), formatar: duracao },
+  { nome: 'Ritmo médio', valor: (t) => t.ritmo_s_km, formatar: (v) => `${ritmo(v)} /km` },
+  { nome: 'FC média', valor: (t) => t.fc_media, formatar: (v) => `${v} bpm` },
+  { nome: 'Carga', valor: (t) => (t.carga === null ? null : Math.round(t.carga)), formatar: String },
+  { nome: 'Batimentos por km', valor: (t) => t.batimentos_por_km, formatar: String },
+];
+
+export default async function Comparar({ searchParams }: { searchParams: Busca }) {
+  const { a, b, opcoes } = await api.comparar(await parametro(searchParams, 'a'), await parametro(searchParams, 'b'));
+  if (!a || !b) {
+    return (
+      <Moldura titulo="Comparar" sub="São necessárias pelo menos duas corridas para comparar.">
+        <p>Assim que houver duas corridas registradas, elas aparecem aqui lado a lado.</p>
+      </Moldura>
+    );
+  }
+
+  const n = Math.max(a.trechos.length, b.trechos.length);
+  // Ritmo negativo: mais rápido fica mais alto. Quilômetros que faltam em um treino ficam vazios.
+  const linha = (t: Detalhe) => Array.from({ length: n }, (_, i) => (t.trechos[i] === undefined ? null : -t.trechos[i]));
+  const noKm = (t: Detalhe, i: number) => ou(t.trechos[i] ?? null, ritmo);
+
+  return (
+    <Moldura
+      titulo={resumo(a, b)}
+      sub={`${a.nome} de ${diaMes(a.data)} em comparação com ${b.nome.toLowerCase()} de ${diaMes(b.data)}.`}
+      faixa={
+        <>
+          <EscolhaDeTreinos a={a.id} b={b.id} cores={CORES} opcoes={opcoes.map((o) => ({ id: o.id, nome: `${diaMes(o.data)}: ${o.nome}, ${decimal(o.km)} km` }))} />
+          {n > 0 && (
+            <Linhas
+              descricao="Ritmo por quilômetro dos dois treinos"
+              eixo={escala([...linha(a), ...linha(b)], 10)}
+              formatar={(v) => ritmo(-v)}
+              altura={270}
+              pontas={false}
+              rotulos={['km 1', 'Ritmo por quilômetro. Mais alto é mais rápido', `km ${n}`]}
+              series={[{ valores: linha(b), cor: CORES.b }, { valores: linha(a), cor: CORES.a }]}
+              dicas={Array.from({ length: n }, (_, i) => `km ${i + 1}\nA: ${noKm(a, i)}\nB: ${noKm(b, i)}`)}
+            />
+          )}
+        </>
+      }
+    >
+      <Secao titulo="Resumo" nota="Batimentos por km junta ritmo e frequência cardíaca: quanto menor, menos esforço para a mesma distância">
+        <div className="rolagem">
+          <table className="folga" style={{ minWidth: 480 }}>
+            <thead>
+              <tr>
+                {['Medida', 'Treino A', 'Treino B', 'A menos B'].map((c) => (
+                  <th key={c} scope="col">{c}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {LINHAS.map(({ nome, valor, formatar }) => {
+                const [va, vb] = [valor(a), valor(b)];
+                const dif = va === null || vb === null ? null : Math.round((va - vb) * 10) / 10;
+                return (
+                  <tr key={nome}>
+                    <th scope="row">{nome}</th>
+                    <td>{ou(va, formatar)}</td>
+                    <td>{ou(vb, formatar)}</td>
+                    <td>{ou(dif, (d) => comSinal(d, formatar))}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Secao>
+    </Moldura>
+  );
+}

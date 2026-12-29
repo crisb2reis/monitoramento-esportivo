@@ -1,0 +1,40 @@
+import { diaDaSemana } from './datas.ts';
+
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const DIAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+const DIAS_LONGOS = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'];
+
+const indiceMes = (d: string) => Number(d.slice(5, 7)) - 1;
+
+export const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const decimal = (n: number, casas = 1) => n.toFixed(casas).replace('.', ',');
+export const diaMes = (d: string) => `${Number(d.slice(8))} ${MESES[indiceMes(d)]}`;
+export const diaMesLongo = (d: string) => `${Number(d.slice(8))} de ${MESES_LONGOS[indiceMes(d)]}`;
+export const semanaDiaMes = (d: string) => `${DIAS[diaDaSemana(d)]}, ${diaMes(d)}`;
+export const nomeDoDia = (d: string) => DIAS_LONGOS[diaDaSemana(d)];
+export const mesCurto = (d: string) => MESES[indiceMes(d)];
+export const mesLongo = (d: string) => MESES_LONGOS[indiceMes(d)];
+export const nomesDosDias = DIAS;
+
+/** 444 → "7 h 24 min" */
+export function duracao(minutos: number): string {
+  const m = Math.round(minutos);
+  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
+}
+
+/** 324 → "5:24" */
+export function ritmo(segundos: number): string {
+  const s = Math.round(segundos);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Diferença com sinal: "+3 bpm", "−3 bpm" ou "igual" */
+export function comSinal(valor: number, formatar: (v: number) => string): string {
+  if (valor === 0) return 'igual';
+  return (valor > 0 ? '+' : '−') + formatar(Math.abs(valor));
+}
+
+export const SEM_DADO = 'sem dado';
+/** Formata o valor ou diz que não há dado. */
+export const ou = <T,>(valor: T | null, formatar: (v: T) => string): string => (valor === null ? SEM_DADO : formatar(valor));

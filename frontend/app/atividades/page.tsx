@@ -1,0 +1,130 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { COR, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino } from '../../ui/Basicos.tsx';
+import { BarrasH } from '../../ui/Graficos.tsx';
+import { Moldura } from '../../ui/Moldura.tsx';
+import { ZONAS } from '../../ui/zonas.ts';
+import { api } from '../../lib/api.ts';
+import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
+import { decimal, duracao, ou, ritmo, semanaDiaMes } from '../../lib/formato.ts';
+import type { Detalhe } from '../../lib/tipos.ts';
+
+export const metadata: Metadata = { title: 'Atividades' };
+
+const POR_VEZ = 12;
+const MAXIMO = 200;
+
+function Trechos({ a }: { a: Detalhe }) {
+  if (!a.trechos.length || a.trecho_km === null) return null;
+  const passo = a.trecho_km;
+  const min = Math.min(...a.trechos);
+  const max = Math.max(...a.trechos);
+  const corrida = a.modalidade === 'corrida';
+  return (
+    <div>
+      <h3>{corrida ? 'Ritmo por quilômetro' : `Potência média a cada ${passo} km`}</h3>
+      <BarrasH
+        itens={a.trechos.map((v, i) => ({
+          rotulo: corrida ? `km ${i + 1}` : `${(i + 1) * passo} km`,
+          valor: corrida ? ritmo(v) : `${v} W`,
+          // Corrida: barra maior é mais rápida. Pedal: proporcional aos watts.
+          largura: corrida ? 45 + 50 * (max === min ? 1 : (max - v) / (max - min)) : (v / (max || 1)) * 95,
+          cor: COR[a.modalidade],
+        }))}
+      />
+    </div>
+  );
+}
+
+function Painel({ a }: { a: Detalhe }) {
+  const zonas = ZONAS.map((z, i) => ({ ...z, min: a.zonas_min?.[i] ?? 0 })).filter((z) => z.min > 0);
+  return (
+    <section className="painel" aria-label="Detalhe da atividade">
+      <div>
+        <h2 style={{ fontSize: 32 }}>{a.nome}</h2>
+        <p className="nota">
+          {NOME[a.modalidade]}, {semanaDiaMes(a.data)}
+        </p>
+      </div>
+      <Minis itens={numerosDoTreino(a)} />
+      <div>
+        <h3>Zonas de frequência cardíaca</h3>
+        {zonas.length ? (
+          <>
+            <div className="zonas-barra" aria-hidden="true">
+              {zonas.map((z) => (
+                <div key={z.nome} className="zona" style={{ flex: `${z.min} 1 0`, background: z.cor }}>
+                  <div className="dica">{`${z.nome}: ${duracao(z.min)}`}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 10 }}>
+              <Legenda itens={zonas.map((z) => [z.cor, `${z.nome.slice(0, 2)}: ${duracao(z.min)}`])} />
+            </div>
+          </>
+        ) : (
+          <p>Sem dado de frequência cardíaca.</p>
+        )}
+      </div>
+      <Trechos a={a} />
+    </section>
+  );
+}
+
+export default async function Atividades({ searchParams }: { searchParams: Busca }) {
+  const filtro = lerFiltro(await parametro(searchParams, 'modalidade'));
+  const modalidade = filtro === 'tudo' ? undefined : filtro;
+  const pedido = Number(await parametro(searchParams, 'limite'));
+  const limite = Number.isInteger(pedido) && pedido > 0 ? Math.min(pedido, MAXIMO) : POR_VEZ;
+  const id = Number(await parametro(searchParams, 'id'));
+
+  const lista = await api.atividades({ modalidade, limite });
+  const escolhido = Number.isInteger(id) && id > 0 ? id : lista.itens[0]?.id;
+  const atual = escolhido === undefined ? null : await api.atividade(escolhido);
+  const ir = (p: { id?: number; limite?: number }) =>
+    endereco('/atividades', { modalidade, limite: limite === POR_VEZ ? undefined : limite, ...p });
+
+  return (
+    <Moldura titulo="Atividades" sub={`${lista.ultimas_4_semanas} treinos nas últimas 4 semanas. Escolha um para ver os detalhes.`}>
+      <div className="lado">
+        <div className="secao">
+          <FiltroModalidade valor={filtro} rota="/atividades" />
+          {lista.itens.length === 0 && <p>Nenhum treino encontrado.</p>}
+          <div className="rolagem">
+            <table style={{ minWidth: 560 }}>
+              <thead>
+                <tr>
+                  {['Atividade', 'Data', 'Distância', 'Tempo', 'Carga'].map((c) => (
+                    <th key={c} scope="col">{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {lista.itens.map((a) => (
+                  <tr key={a.id} className={a.id === escolhido ? 'escolhida' : undefined}>
+                    <th scope="row">
+                      <Link className="abrir" scroll={false} prefetch={false} aria-current={a.id === escolhido ? 'true' : undefined} href={ir({ id: a.id })}>
+                        <i className="cor" style={{ background: COR[a.modalidade] }} />
+                        {a.nome}
+                      </Link>
+                    </th>
+                    <td>{semanaDiaMes(a.data)}</td>
+                    <td>{decimal(a.km)} km</td>
+                    <td>{duracao(a.minutos)}</td>
+                    <td>{ou(a.carga, (v) => String(Math.round(v)))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {lista.total > limite && limite < MAXIMO && (
+            <div>
+              <Link className="botao" scroll={false} prefetch={false} href={ir({ id: escolhido, limite: limite + POR_VEZ })}>Mostrar mais</Link>
+            </div>
+          )}
+        </div>
+        {atual && <Painel a={atual} />}
+      </div>
+    </Moldura>
+  );
+}

@@ -1,0 +1,140 @@
+import Link from 'next/link';
+import { Minis, NOME, Numero, numerosDoTreino, Secao } from '../ui/Basicos.tsx';
+import { Colunas, Linhas } from '../ui/Graficos.tsx';
+import { Moldura } from '../ui/Moldura.tsx';
+import { api } from '../lib/api.ts';
+import { diasEntre, somarDias } from '../lib/datas.ts';
+import { escala } from '../lib/escala.ts';
+import { diaMes, diaMesLongo, duracao, nomeDoDia, ou, semanaDiaMes } from '../lib/formato.ts';
+import type { Noite, NomeFase } from '../lib/tipos.ts';
+
+const FASES: { fase: NomeFase; nome: string; cor: string }[] = [
+  { fase: 'acordado', nome: 'Acordado', cor: '#ffc9a8' },
+  { fase: 'rem', nome: 'REM', cor: '#9dc8f7' },
+  { fase: 'leve', nome: 'Leve', cor: '#519ced' },
+  { fase: 'profundo', nome: 'Profundo', cor: '#ffffff' },
+];
+const POSICAO = { abaixo: 'abaixo da sua faixa', dentro: 'na sua faixa', acima: 'acima da sua faixa' };
+
+function Hipnograma({ noite }: { noite: Noite }) {
+  let t = 0;
+  const blocos = noite.fases.map((f) => {
+    const inicio = t;
+    t += f.minutos;
+    return { ...f, inicio };
+  });
+  const total = t;
+  if (!total) return null;
+  return (
+    <div className="fases">
+      {FASES.map(({ fase, nome, cor }) => {
+        const da = blocos.filter((b) => b.fase === fase);
+        return (
+          <div className="fase" key={fase}>
+            <div>
+              {nome}
+              <small>{duracao(da.reduce((s, b) => s + b.minutos, 0))}</small>
+            </div>
+            <div className="trilho" aria-hidden="true">
+              {da.map((b) => (
+                <i key={b.inicio} style={{ left: `${(b.inicio / total) * 100}%`, width: `${(b.minutos / total) * 100}%`, background: cor }} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      <div className="fase">
+        <span />
+        <div className="horas">
+          <span>{noite.inicio}</span>
+          <span>{noite.fim}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function titulo(noite: Noite, posicao: keyof typeof POSICAO | null): string {
+  if (noite.sono_min === null) return 'Ainda não há dados de sono desta noite';
+  const sono = `Você dormiu ${duracao(noite.sono_min)}`;
+  return posicao ? `${sono} e o HRV está ${POSICAO[posicao]}` : sono;
+}
+
+export default async function Hoje() {
+  const { data, noite, dias, faixa_hrv: faixa, ultimo_treino: treino, ...r } = await api.hoje();
+  const rotulos = [diaMes(dias[0].data), diaMes(data)];
+  const dicas = (f: (d: (typeof dias)[number]) => string) => dias.map((d) => `${semanaDiaMes(d.data)}\n${f(d)}`);
+  const inteiro = (v: number) => String(Math.round(v));
+
+  return (
+    <Moldura
+      titulo={titulo(noite, r.posicao_hrv)}
+      sub={`Noite de ${nomeDoDia(somarDias(data, -1))} para ${nomeDoDia(data)}, ${diaMesLongo(data)}.`}
+      faixa={
+        <>
+          <Hipnograma noite={noite} />
+          <div className="numeros">
+            <Numero rotulo="Pontuação do sono" valor={ou(noite.pontuacao, String)} unidade="de 100" obs={`média de 14 noites: ${ou(r.media_pontuacao_14, inteiro)}`} />
+            <Numero rotulo="HRV noturno" valor={ou(noite.hrv, String)} unidade="ms" obs={faixa ? `sua faixa: ${faixa.minimo} a ${faixa.maximo} ms` : 'faixa pessoal ainda sem dado'} />
+            <Numero rotulo="FC de repouso" valor={ou(noite.fc_repouso, String)} unidade="bpm" obs={`média de 7 dias: ${ou(r.media_fc_repouso_7, (v) => `${inteiro(v)} bpm`)}`} />
+            <Numero rotulo="Body Battery" valor={ou(noite.body_battery, String)} unidade="de 100" obs="ao acordar" />
+          </div>
+        </>
+      }
+    >
+      <div className="grade">
+        <Secao titulo="Sono" nota={`Média de ${ou(r.media_sono_14, duracao)} em 14 noites`}>
+          <Colunas
+            descricao="Duração do sono nas últimas 14 noites"
+            eixo={escala([0, 540, ...dias.map((d) => d.sono_min)], 180)}
+            formatar={(v) => `${v / 60} h`}
+            altura={180}
+            largura="min(20px, 70%)"
+            rotulos={rotulos}
+            colunas={dias.map((d) => ({
+              dica: `${semanaDiaMes(d.data)}\n${ou(d.sono_min, duracao)}`,
+              partes: [{ valor: d.sono_min ?? 0, cor: d.data === data ? 'var(--marinho)' : '#84b9f3' }],
+            }))}
+          />
+        </Secao>
+        <Secao titulo="HRV" nota={faixa ? 'Média noturna em ms. Área clara: sua faixa' : 'Média noturna em ms'}>
+          <Linhas
+            descricao="HRV noturno em 14 dias"
+            eixo={escala([...(faixa ? [faixa.minimo, faixa.maximo] : []), ...dias.map((d) => d.hrv)], 10)}
+            altura={180}
+            faixa={faixa ? [faixa.minimo, faixa.maximo] : undefined}
+            rotulos={rotulos}
+            series={[{ valores: dias.map((d) => d.hrv), cor: 'var(--corrida)' }]}
+            dicas={dicas((d) => ou(d.hrv, (v) => `${v} ms`))}
+          />
+        </Secao>
+        <Secao titulo="Frequência cardíaca de repouso" nota="Batimentos por minuto">
+          <Linhas
+            descricao="Frequência cardíaca de repouso em 14 dias"
+            eixo={escala(dias.flatMap((d) => (d.fc_repouso === null ? [] : [d.fc_repouso - 2, d.fc_repouso + 2])), 4)}
+            altura={180}
+            rotulos={rotulos}
+            series={[{ valores: dias.map((d) => d.fc_repouso), cor: 'var(--corrida)' }]}
+            dicas={dicas((d) => ou(d.fc_repouso, (v) => `${v} bpm`))}
+          />
+        </Secao>
+      </div>
+      {treino && (
+        <section className="painel">
+          <div className="linha">
+            <div>
+              <h2>
+                {{ 0: 'Hoje', 1: 'Ontem' }[diasEntre(treino.data, data)] ?? 'Último treino'}: {treino.nome.toLowerCase()}
+              </h2>
+              <p className="nota">
+                {NOME[treino.modalidade]}, {nomeDoDia(treino.data)}, {diaMes(treino.data)}
+              </p>
+            </div>
+            <Link className="botao cheio" href={`/atividades?id=${treino.id}`}>Ver atividade</Link>
+          </div>
+          <Minis itens={numerosDoTreino(treino)} />
+        </section>
+      )}
+    </Moldura>
+  );
+}
