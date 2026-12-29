@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { diaDaSemana, diasEntre, somarDias } from '../lib/datas.ts';
 import { endereco, parametro } from '../lib/endereco.ts';
 import { escala } from '../lib/escala.ts';
+import { cabecalhos, recusar } from '../lib/protecao.ts';
 import { bpm, comSinal, decimal, diaMes, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
 
 test('datas: viradas de mês e de ano', () => {
@@ -36,6 +37,21 @@ test('unidades e números em português do Brasil', () => {
   assert.equal(decimal(-0.04), '0,0');
   assert.deepEqual([trecho(5), trecho(0.5)], ['5 km', '0,5 km']);
   assert.deepEqual([plural(0, 'dia'), plural(1, 'dia'), plural(2, 'dia')], ['0 dias', '1 dia', '2 dias']);
+});
+
+test('proteção: HTTPS fora do computador e ações só do próprio painel', () => {
+  const h = (o: Record<string, string>) => new Headers(o);
+  for (const host of ['localhost:3003', '127.0.0.1', '[::1]:3003']) assert.equal(recusar('GET', h({ host })), null);
+  for (const host of ['painel.exemplo', '192.168.0.5:3003', 'localhost.exemplo', '']) assert.match(recusar('GET', h({ host }))!, /HTTPS/);
+  const fora = { host: 'painel.exemplo', 'x-forwarded-proto': 'https' };
+  assert.equal(recusar('POST', h({ ...fora, origin: 'https://painel.exemplo' })), null);
+  assert.match(recusar('POST', h({ ...fora, origin: 'https://painel.exemplo.outro' }))!, /outro site/);
+  assert.match(recusar('POST', h({ ...fora, origin: 'null' }))!, /outro site/);
+});
+
+test('proteção: só rodam os scripts do próprio painel', () => {
+  const regras = cabecalhos('abc', new Headers())['Content-Security-Policy'].split('; ');
+  assert.ok(regras.includes("script-src 'self' 'nonce-abc' 'strict-dynamic'"));
 });
 
 test('zero é um valor; null é falta de dado', () => {

@@ -61,6 +61,7 @@ Todas as variáveis são opcionais no uso local. O modelo está em `.env.example
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
 | `GARMIN_PERSONAL_API_KEY` | Backend | vazia, com o Garmin desligado |
+| `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder guardar a chave do Garmin no banco |
 | `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
 | `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5434 |
 | `DATABASE_URL_TESTE` | Testes do backend | banco `painel_teste` local |

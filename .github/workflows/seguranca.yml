@@ -1,0 +1,44 @@
+name: Segurança
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  segredos:
+    name: Segredos no histórico
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 git /repo --redact --verbose
+
+  dependencias:
+    name: Falhas conhecidas nas dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Frontend
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: Backend
+        working-directory: backend
+        run: |
+          pipx install uv
+          uv export --locked --all-groups --no-emit-project -o /tmp/requisitos.txt -q
+          uvx pip-audit@2.10.1 --disable-pip --require-hashes -r /tmp/requisitos.txt

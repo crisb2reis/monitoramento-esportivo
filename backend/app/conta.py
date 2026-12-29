@@ -3,23 +3,26 @@
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
+from math import ceil
 from typing import Annotated
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, SecretStr, StringConstraints
-from sqlalchemy import delete, select
+from pydantic import AfterValidator, BaseModel, SecretStr, StringConstraints
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from .banco import Sessao
-from .modelos import SessaoDeAcesso, Usuario
+from .modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
 
 DURACAO = timedelta(days=30)
 SENHA_MINIMA = 10
 SENHA_MAXIMA = 128
+TENTATIVAS = 10
+JANELA = timedelta(minutes=15)
 
 cifra = PasswordHasher()  # Argon2id
 # Conferido quando o usuário não existe, para a resposta demorar o mesmo tempo.
@@ -50,14 +53,29 @@ def exigir_token(
     )
 
 
+def conferir_texto(valor: str | SecretStr) -> str | SecretStr:
+    """Recusa o que nem o banco nem o Argon2 aceitam: o caractere nulo e pedaços soltos de Unicode."""
+    texto = valor.get_secret_value() if isinstance(valor, SecretStr) else valor
+    if any(c == "\0" or "\ud800" <= c <= "\udfff" for c in texto):
+        raise ValueError("O texto tem um caractere inválido")
+    return valor
+
+
+TextoValido = AfterValidator(conferir_texto)
+
+
 class NovaConta(BaseModel):
-    usuario: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
-    senha: Annotated[SecretStr, StringConstraints(min_length=SENHA_MINIMA, max_length=SENHA_MAXIMA)]
+    usuario: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60), TextoValido
+    ]
+    senha: Annotated[
+        SecretStr, StringConstraints(min_length=SENHA_MINIMA, max_length=SENHA_MAXIMA), TextoValido
+    ]
 
 
 class Entrada(BaseModel):
-    usuario: Annotated[str, StringConstraints(max_length=200)]
-    senha: Annotated[SecretStr, StringConstraints(max_length=1000)]
+    usuario: Annotated[str, StringConstraints(max_length=200), TextoValido]
+    senha: Annotated[SecretStr, StringConstraints(max_length=1000), TextoValido]
 
 
 class SituacaoDaConta(BaseModel):
@@ -78,6 +96,28 @@ def abrir_acesso(s: Session) -> Acesso:
     return acesso
 
 
+def registrar_tentativa(s: Session) -> None:
+    """Recusa depois de muitas senhas erradas. O limite é do painel todo, que só tem um usuário."""
+    agora = datetime.now(UTC)
+    # Uma por vez, para pedidos simultâneos não passarem do limite.
+    s.execute(select(func.pg_advisory_xact_lock(func.hashtext("tentativas_de_entrada"))))
+    s.execute(delete(TentativaDeEntrada).where(TentativaDeEntrada.em <= agora - JANELA))
+    quantas, primeira = s.execute(
+        select(func.count(), func.min(TentativaDeEntrada.em)).select_from(TentativaDeEntrada)
+    ).one()
+    if quantas >= TENTATIVAS:
+        espera = (primeira + JANELA - agora).total_seconds()
+        s.commit()
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Muitas tentativas. Espere alguns minutos",
+            headers={"Retry-After": str(max(1, ceil(espera)))},
+        )
+    s.add(TentativaDeEntrada(em=agora))
+    s.commit()
+
+
+JA_TEM_CONTA = HTTPException(status.HTTP_409_CONFLICT, "Este painel já tem uma conta")
 rotas = APIRouter(prefix="/api", tags=["conta"])
 
 
@@ -89,17 +129,20 @@ def situacao_da_conta(s: Sessao) -> SituacaoDaConta:
 
 @rotas.post("/conta", status_code=status.HTTP_201_CREATED)
 def criar_conta(s: Sessao, dados: NovaConta) -> Acesso:
+    if s.scalar(select(Usuario.id)) is not None:
+        raise JA_TEM_CONTA
     # O banco decide quem chegou primeiro, mesmo com dois pedidos ao mesmo tempo.
     nova = insert(Usuario).values(
         id=1, nome=normalizar(dados.usuario), senha_hash=cifra.hash(dados.senha.get_secret_value())
     )
     if s.scalar(nova.on_conflict_do_nothing().returning(Usuario.id)) is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Este painel já tem uma conta")
+        raise JA_TEM_CONTA
     return abrir_acesso(s)
 
 
 @rotas.post("/sessoes", status_code=status.HTTP_201_CREATED)
 def entrar(s: Sessao, dados: Entrada) -> Acesso:
+    registrar_tentativa(s)
     usuario = s.scalar(select(Usuario).where(Usuario.nome == normalizar(dados.usuario)))
     senha = dados.senha.get_secret_value()
     try:
@@ -108,6 +151,7 @@ def entrar(s: Sessao, dados: Entrada) -> Acesso:
         usuario = None
     if usuario is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário ou senha incorretos")
+    s.execute(delete(TentativaDeEntrada))
     if cifra.check_needs_rehash(usuario.senha_hash):
         usuario.senha_hash = cifra.hash(senha)
     return abrir_acesso(s)
