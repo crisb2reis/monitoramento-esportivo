@@ -909,6 +909,8 @@ export interface components {
         };
         /** LinhaRecusada */
         LinhaRecusada: {
+            /** Aba */
+            aba: string;
             /** Linha */
             linha: number;
             /** Motivo */

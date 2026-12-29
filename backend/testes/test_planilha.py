@@ -9,7 +9,7 @@ from openpyxl import Workbook
 
 from app import datas
 from app.arquivo_de_treinos import MAXIMO_DE_LINHAS, ler_data, ler_distancia, ler_duracao
-from app.modelos import Atividade
+from app.modelos import Atividade, Noite, Progresso
 
 HOJE = date(2027, 1, 6)  # quarta-feira
 RODAGEM = {
@@ -112,7 +112,9 @@ def test_le_o_csv_em_cada_codificacao_e_separador(api, codificacao, separador):
         ("Ritmo; leve, sim", 10_500, 5400)
     ]
     assert r["descansos"] == 1
-    assert r["avisos"] == ["Sem a coluna Modalidade, todos os treinos entram como corrida"]
+    assert r["avisos"] == [
+        "Sem a coluna Modalidade, só entra como pedal o treino que diz pedal, bike ou ciclismo"
+    ]
 
 
 def test_cada_linha_errada_diz_o_numero_e_o_motivo(api):
@@ -167,7 +169,7 @@ def zipado(**arquivos) -> bytes:
 
 def test_zip_que_nao_e_planilha_ou_que_cresce_demais(api):
     assert "Não deu para abrir" in enviar(api, zipado(foto="x")).json()["detail"]
-    assert "grande demais" in enviar(api, zipado(bomba=b"0" * 31 * 1024 * 1024)).json()["detail"]
+    assert "grande demais" in enviar(api, zipado(bomba=b"0" * 9 * 1024 * 1024)).json()["detail"]
 
 
 def test_entidades_do_xml_nao_sao_abertas(api):
@@ -209,11 +211,13 @@ def test_datas(texto, esperado):
         ("10.5 km", "", 10_500),
         (8, "km", 8000),
         ("400 m", "km", 400),
+        ("10k", "", 10_000),
         ("1.200", "m", 1200),
         (400.0, "metros", 400),
         (0, "", None),
         ("-", "", None),
         (None, "", None),
+        (10**400, "", 10**9),
     ],
 )
 def test_distancias(valor, unidade, metros):
@@ -232,6 +236,9 @@ def test_distancias(valor, unidade, metros):
         ("1 h 05 min", "", 3900),
         ("1:30", "", 5400),
         ("0:45:30", "", 2730),
+        ("1,5h", "", 5400),
+        ("1:30h", "", 5400),
+        ("2 horas", "min", 7200),
         (time(0, 50), "", 3000),
         (0, "", None),
         (None, "", None),
@@ -254,6 +261,62 @@ def test_unidade_desconhecida_no_cabecalho():
         ler_distancia(10, "mi")
     with pytest.raises(ValueError, match="Use minutos"):
         ler_duracao(10, "seg")
+
+
+@pytest.mark.parametrize("valor", ["45:00", 1.5, "1,5"])
+def test_duracao_que_pode_ser_horas_ou_minutos_e_recusada(valor):
+    with pytest.raises(ValueError, match="horas ou"):
+        ler_duracao(valor, "")
+
+
+def test_le_todas_as_abas_visiveis_com_treinos(api):
+    livro = Workbook()
+    for i, nome in enumerate(("Jan", "Fev", "Resumo", "Oculta")):
+        aba = livro.active if i == 0 else livro.create_sheet()
+        aba.title = nome
+        aba.append(["Total", 10] if nome == "Resumo" else ["Data", "Treino"])
+        aba.append([f"0{i + 1}/02/2027", nome])
+    livro["Oculta"].sheet_state = "hidden"
+    livro["Fev"].append(["31/02/2027", "x"])
+    saida = io.BytesIO()
+    livro.save(saida)
+    r = enviar(api, saida.getvalue()).json()
+    assert [t["nome"] for t in r["treinos"]] == ["Jan", "Fev"]
+    assert r["avisos"][0] == "Abas lidas: Jan, Fev"
+    assert [(x["aba"], x["linha"]) for x in r["recusadas"]] == [("Fev", 3)]
+
+
+def test_escolhe_a_melhor_coluna_e_entende_a_unidade_do_cabecalho(api):
+    r = enviar(
+        api,
+        "Dia;Data;Tipo;Treino;Distância m;Duração (min.)\nterça;05/01/2027;Qualidade;6x800;4800;50\n",
+    ).json()
+    assert [(t["nome"], t["distancia_m"], t["duracao_s"]) for t in r["treinos"]] == [("6x800", 4800, 3000)]
+    assert r["avisos"][-1] == "Colunas não usadas: Dia, Tipo"
+
+
+def test_sem_a_coluna_modalidade_outro_esporte_nao_vira_corrida(api):
+    r = enviar(
+        api,
+        "Data;Atividade;Distância\n05/01/2027;Pedal leve;40\n06/01/2027;Natação;2\n07/01/2027;Longão;16\n",
+    ).json()
+    assert [t["modalidade"] for t in r["treinos"]] == ["pedal", "corrida"]
+    assert [x["linha"] for x in r["recusadas"]] == [3]
+    r = enviar(api, "Data;Modalidade\n05/01/2027;Corrida de rua\n06/01/2027;corrida ou pedal\n").json()
+    assert (len(r["treinos"]), len(r["recusadas"])) == (1, 1)
+
+
+def test_linhas_vazias_nao_contam_e_quebras_na_celula_sao_aceitas(api):
+    r = enviar(
+        api, excel(["Data", "Treino", "Obs"], ["05/01/2027", "Tiros\n6x800", "a\tb\nc"], *[[" "]] * 2500)
+    )
+    (t,) = r.json()["treinos"]
+    assert (t["nome"], t["observacoes"]) == ("Tiros 6x800", "a b\nc")
+
+
+def test_virgula_decimal_sem_aspas_nao_troca_os_valores_de_coluna(api):
+    r = enviar(api, "Data,Treino,Distância,Duração\n05/01/2027,Leve,10,5,50\n").json()
+    assert r["treinos"] == [] and "mais colunas" in r["recusadas"][0]["motivo"]
 
 
 # Importação
@@ -356,6 +419,26 @@ def test_feito_exige_a_mesma_modalidade_no_mesmo_dia_e_uma_atividade_por_treino(
         "hoje": ("planejado", None),
         "amanhã": ("planejado", None),
     }
+
+
+def test_o_sono_chegar_antes_das_atividades_nao_vira_treino_nao_feito(api, sessao):
+    api.post("/api/planilha/treinos", json=RODAGEM | {"data": "2027-01-04"})
+    sessao.add(Noite(data=HOJE, duracao_s=25_200, origem="garmin"))
+    lidas = Progresso(tipo="atividades", de=date(2026, 12, 1), ate=date(2027, 1, 4))
+    sessao.add(lidas)
+    sessao.flush()
+
+    def estado() -> str:
+        return treinos(api)[0]["estado"]
+
+    assert estado() == "sem_dados"
+    lidas.ate = HOJE
+    sessao.flush()
+    assert estado() == "nao_feito"
+    # A primeira sincronização ainda não chegou a este dia.
+    lidas.de = date(2027, 1, 5)
+    sessao.flush()
+    assert estado() == "sem_dados"
 
 
 def test_sem_semana_mostra_a_atual_e_recusa_datas_absurdas(api):

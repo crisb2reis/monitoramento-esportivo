@@ -5,10 +5,9 @@ import io
 import logging
 import re
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
-from itertools import islice
-from math import isfinite
+from typing import NamedTuple
 from zipfile import BadZipFile, ZipFile
 
 from openpyxl import load_workbook
@@ -17,32 +16,61 @@ registro = logging.getLogger("app.arquivo_de_treinos")
 
 MAIOR_ARQUIVO = 2 * 1024 * 1024
 # Um .xlsx é um zip: pouco conteúdo compactado pode virar muito na memória.
-MAIOR_ABERTO = 30 * 1024 * 1024
+MAIOR_ABERTO = 8 * 1024 * 1024
+# Linhas com treino. As vazias, só com formatação, não contam.
 MAXIMO_DE_LINHAS = 2000
 MAXIMO_DE_COLUNAS = 50
 # O título e os dados do atleta costumam vir antes do cabeçalho.
 LINHAS_ATE_O_CABECALHO = 20
 
+# Se duas colunas servem para o mesmo campo, vale a que vem antes aqui.
 COLUNAS = {
-    "data": ("data", "dia", "date"),
+    "data": ("data", "date", "dia"),
     "modalidade": ("modalidade", "esporte", "sport"),
-    "nome": ("treino", "nome", "titulo", "atividade", "tipo", "tipo de treino"),
+    "nome": ("treino", "nome", "titulo", "atividade", "tipo de treino", "tipo"),
     "distancia": ("distancia", "km", "quilometros", "distance"),
     "duracao": ("duracao", "tempo", "minutos", "duration"),
     "observacoes": ("observacoes", "observacao", "obs", "descricao", "detalhes", "notas"),
 }
 MODALIDADES = {
-    "corrida": ("corrida", "correr", "run", "running"),
-    "pedal": ("pedal", "ciclismo", "bike", "bicicleta", "cycling", "ride"),
+    "corrida": {"corrida", "correr", "run", "running"},
+    "pedal": {"pedal", "pedalar", "ciclismo", "bike", "bicicleta", "cycling", "ride"},
 }
+OUTROS_ESPORTES = {"natacao", "nadar", "swim", "musculacao", "academia", "yoga", "pilates", "caminhada"}
 DESCANSO = {"descanso", "folga", "off", "rest", "day off", "descanso total"}
 DIAS = ("segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo")
-METROS = {"": 1000, "km": 1000, "quilometros": 1000, "m": 1, "metros": 1}
-SEGUNDOS = {"": 60, "min": 60, "minutos": 60, "h": 3600, "horas": 3600}
+METROS = {"": 1000, "km": 1000, "k": 1000, "quilometros": 1000, "m": 1, "metros": 1}
+SEGUNDOS = {"": 60, "m": 60, "min": 60, "minuto": 60, "minutos": 60, "h": 3600, "hora": 3600, "horas": 3600}
+UNIDADES = {"km", "m", "metros", "min", "minutos", "h", "horas"}
+MODALIDADE = "A modalidade precisa ser corrida ou pedal"
+DURACAO = "Escreva a duração como 45 min ou 1h30"
+
+
+GRANDE_DEMAIS = f"A planilha passa de {MAXIMO_DE_LINHAS} linhas. Divida em arquivos menores"
 
 
 class ArquivoRecusado(Exception):
     """A mensagem vai para a tela."""
+
+
+class Aba(NamedTuple):
+    # Vazio no CSV
+    nome: str
+    # Número da linha no arquivo e células. As linhas vazias ficam de fora.
+    linhas: list[tuple[int, list]]
+
+
+class Linha(NamedTuple):
+    aba: str
+    numero: int
+    campos: dict
+    erros: list[str]
+
+
+class Lido(NamedTuple):
+    linhas: list[Linha]
+    avisos: list[str]
+    descansos: int
 
 
 def simples(valor: object) -> str:
@@ -54,8 +82,19 @@ def simples(valor: object) -> str:
 # Do arquivo para uma tabela de células
 
 
-def tabelas(conteudo: bytes) -> Iterator[list[list]]:
-    """Uma tabela por aba, ou uma por separador possível no CSV."""
+def com_conteudo(linhas: Iterable[Iterable]) -> list[tuple[int, list]]:
+    cheias = []
+    for numero, linha in enumerate(linhas, start=1):
+        celulas = list(linha)
+        if any(c is not None and str(c).strip() for c in celulas):
+            cheias.append((numero, celulas))
+        if len(cheias) > MAXIMO_DE_LINHAS + LINHAS_ATE_O_CABECALHO:
+            raise ArquivoRecusado(GRANDE_DEMAIS)
+    return cheias
+
+
+def abas_do(conteudo: bytes) -> list[Aba]:
+    """No CSV, uma para cada separador possível."""
     if len(conteudo) > MAIOR_ARQUIVO:
         raise ArquivoRecusado("O arquivo passa de 2 MB. Deixe só a planilha de treino, sem imagens")
     if not conteudo.strip():
@@ -65,7 +104,7 @@ def tabelas(conteudo: bytes) -> Iterator[list[list]]:
     return do_excel(conteudo) if conteudo.startswith(b"PK") else do_csv(conteudo)
 
 
-def do_excel(conteudo: bytes) -> Iterator[list[list]]:
+def do_excel(conteudo: bytes) -> list[Aba]:
     try:
         with ZipFile(io.BytesIO(conteudo)) as z:
             aberto = sum(i.file_size for i in z.infolist())
@@ -76,20 +115,24 @@ def do_excel(conteudo: bytes) -> Iterator[list[list]]:
     try:
         # data_only: o último valor calculado pelo Excel, no lugar da fórmula.
         livro = load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True, keep_links=False)
-        lidas = []
+        abas = []
         for aba in livro.worksheets:
+            if aba.sheet_state != "visible":
+                continue
             # O tamanho anotado no arquivo pode estar errado.
             aba.reset_dimensions()
             linhas = aba.iter_rows(max_col=MAXIMO_DE_COLUNAS, values_only=True)
-            lidas.append([list(linha) for linha in islice(linhas, MAXIMO_DE_LINHAS + 1)])
+            abas.append(Aba(aba.title, com_conteudo(linhas)))
+    except ArquivoRecusado:
+        raise
     except Exception as erro:
         # O openpyxl não tem um erro próprio: cada defeito do arquivo aparece como uma exceção diferente.
         registro.info("Planilha recusada: %s", type(erro).__name__)
         raise ArquivoRecusado("Não deu para abrir a planilha. Salve como .xlsx ou .csv") from None
-    return iter(lidas)
+    return abas
 
 
-def do_csv(conteudo: bytes) -> Iterator[list[list]]:
+def do_csv(conteudo: bytes) -> list[Aba]:
     if conteudo.startswith((b"\xff\xfe", b"\xfe\xff")):
         texto = conteudo.decode("utf-16", "replace")
     else:
@@ -100,55 +143,63 @@ def do_csv(conteudo: bytes) -> Iterator[list[list]]:
             texto = conteudo.decode("cp1252", "replace")
     if conteudo.startswith(b"%PDF") or "\0" in texto:
         raise ArquivoRecusado("Este arquivo não é uma planilha. Envie um .xlsx ou .csv")
+    abas = []
     for separador in ";,\t":
         try:
             leitor = csv.reader(io.StringIO(texto, newline=""), delimiter=separador)
-            yield list(islice(leitor, MAXIMO_DE_LINHAS + 1))
+            abas.append(Aba("", com_conteudo(leitor)))
         except csv.Error:
             continue
+    return abas
 
 
 # Cabeçalho
 
 
-def ler_cabecalho(linha: list) -> tuple[dict[str, tuple[int, str]], list[str]]:
-    """Posição e unidade de cada coluna conhecida, e os nomes das que sobraram."""
-    achadas: dict[str, tuple[int, str]] = {}
-    sobras = []
-    for i, celula in enumerate(linha):
-        inteiro = simples(celula)
-        if not inteiro:
-            continue
-        nome, _, unidade = inteiro.partition("(")
-        nome, unidade = nome.strip(" :*"), unidade.rstrip(") ").strip()
-        campo = next((c for c, nomes in COLUNAS.items() if nome in nomes), None)
-        if campo is None or campo in achadas:
-            sobras.append(str(celula).strip()[:40])
-        else:
-            achadas[campo] = (i, {"minutos": "min", "km": "km"}.get(nome, unidade))
-    return achadas, sobras
+class Cabecalho(NamedTuple):
+    # Posição e unidade de cada coluna conhecida
+    colunas: dict[str, tuple[int, str]]
+    sobras: list[str]
+    largura: int
 
 
-def achar_tabela(conteudo: bytes) -> tuple[list[list], int, dict[str, tuple[int, str]], list[str]]:
-    melhor = None
-    em_grade = False
-    for tabela in tabelas(conteudo):
-        for i, linha in enumerate(tabela[:LINHAS_ATE_O_CABECALHO]):
-            colunas, sobras = ler_cabecalho(linha)
-            nomes = [simples(c) for c in linha]
-            em_grade |= sum(any(n.startswith(d) or n == d[:3] for n in nomes) for d in DIAS) >= 4
-            # Só a data não basta: poderia ser o cabeçalho de qualquer outra tabela.
-            if "data" in colunas and len(colunas) > 1 and (melhor is None or len(colunas) > len(melhor[2])):
-                melhor = (tabela, i, colunas, sobras)
-    if melhor:
-        return melhor
-    if em_grade:
-        raise ArquivoRecusado(
-            "A planilha tem uma coluna por dia da semana. Passe os treinos para o modelo, um por linha"
-        )
-    raise ArquivoRecusado(
-        "Não achei o cabeçalho. A planilha precisa das colunas Data e Treino, como no modelo"
-    )
+def nome_e_unidade(celula: object) -> tuple[str, str]:
+    """ "Distância (km)", "Distância km" e "Distância em km:" → ("distancia", "km")"""
+    texto = simples(celula).replace("(opcional)", "").strip(" :*")
+    if m := re.fullmatch(r"(.+?)\s*\((.*?)\.?\)", texto):
+        return m[1], m[2].strip()
+    palavras = texto.rstrip(".").split()
+    if len(palavras) > 1 and palavras[-1] in UNIDADES:
+        return " ".join(palavras[:-1]).removesuffix(" em"), palavras[-1]
+    return texto, {"minutos": "min", "km": "km"}.get(texto, "")
+
+
+def ler_cabecalho(linha: list) -> Cabecalho:
+    vistas = [(i, *nome_e_unidade(c)) for i, c in enumerate(linha) if simples(c)]
+    colunas = {}
+    for campo, nomes in COLUNAS.items():
+        servem = [(nomes.index(nome), i, unidade) for i, nome, unidade in vistas if nome in nomes]
+        if servem:
+            _, i, unidade = min(servem)
+            colunas[campo] = (i, unidade)
+    usadas = {i for i, _ in colunas.values()}
+    sobras = [" ".join(str(linha[i]).split())[:40] for i, *_ in vistas if i not in usadas]
+    return Cabecalho(colunas, sobras, len(linha))
+
+
+def achar_cabecalho(aba: Aba) -> tuple[int, Cabecalho] | None:
+    candidatos = [(i, ler_cabecalho(x)) for i, (_, x) in enumerate(aba.linhas[:LINHAS_ATE_O_CABECALHO])]
+    # Só a data não basta: poderia ser o cabeçalho de qualquer outra tabela.
+    servem = [c for c in candidatos if "data" in c[1].colunas and len(c[1].colunas) > 1]
+    return max(servem, key=lambda c: len(c[1].colunas), default=None)
+
+
+def em_grade(aba: Aba) -> bool:
+    for _, linha in aba.linhas[:LINHAS_ATE_O_CABECALHO]:
+        nomes = [simples(c) for c in linha]
+        if sum(any(n.startswith(d) or n == d[:3] for n in nomes) for d in DIAS) >= 4:
+            return True
+    return False
 
 
 # Células
@@ -174,12 +225,27 @@ def ler_data(v: object) -> date:
         raise ValueError(f"A data {texto[:20]} não existe") from None
 
 
+def modalidade_no_texto(texto: str) -> str | None:
+    """ "Corrida de rua" → corrida. Vazio quando não cita nenhuma ou cita as duas."""
+    palavras = set(re.findall(r"[a-z]+", texto))
+    citadas = [m for m, nomes in MODALIDADES.items() if palavras & nomes]
+    return citadas[0] if len(citadas) == 1 else None
+
+
 def ler_modalidade(v: object) -> str:
-    texto = simples(v)
-    achada = next((m for m, nomes in MODALIDADES.items() if texto in nomes), None)
+    achada = modalidade_no_texto(simples(v))
     if achada is None:
-        raise ValueError("A modalidade precisa ser corrida ou pedal")
+        raise ValueError(MODALIDADE)
     return achada
+
+
+def deduzir_modalidade(textos: list[str]) -> str:
+    """Sem a coluna, vale o que o treino diz. Outro esporte não pode entrar como corrida."""
+    texto = " ".join(textos)
+    achada = modalidade_no_texto(texto)
+    if achada is None and set(re.findall(r"[a-z]+", texto)) & OUTROS_ESPORTES:
+        raise ValueError(MODALIDADE)
+    return achada or "corrida"
 
 
 def ler_quantia(texto: str) -> float:
@@ -190,7 +256,7 @@ def ler_quantia(texto: str) -> float:
 
 
 def eh_numero(v: object) -> bool:
-    return isinstance(v, int | float) and not isinstance(v, bool) and isfinite(v)
+    return isinstance(v, int | float) and not isinstance(v, bool) and abs(v) < 1e12
 
 
 def ler_distancia(v: object, unidade: str) -> int | None:
@@ -201,7 +267,7 @@ def ler_distancia(v: object, unidade: str) -> int | None:
         texto = simples(v)
         if texto in ("", "-"):
             return None
-        m = re.fullmatch(r"(\d[\d.,]*)\s*(km|quilometros|m|metros)?", texto)
+        m = re.fullmatch(r"(\d[\d.,]*)\s*(km|k|quilometros|m|metros)?", texto)
         try:
             numero = ler_quantia(m[1]) if m else None
         except ValueError:
@@ -218,7 +284,7 @@ def ler_distancia(v: object, unidade: str) -> int | None:
 def ler_duracao(v: object, unidade: str) -> int | None:
     """Em segundos."""
     if isinstance(v, datetime):
-        raise ValueError("Escreva a duração como 45 min ou 1h30")
+        raise ValueError(DURACAO)
     if isinstance(v, time):
         return v.hour * 3600 + v.minute * 60 + v.second or None
     if isinstance(v, timedelta):
@@ -230,65 +296,103 @@ def ler_duracao(v: object, unidade: str) -> int | None:
         if texto in ("", "-"):
             return None
         # 1:30 é uma hora e meia, como o Excel entende.
-        if m := re.fullmatch(r"(\d{1,3}):([0-5]\d)(?::([0-5]\d))?", texto):
+        if m := re.fullmatch(r"(\d{1,3}):([0-5]\d)(?::([0-5]\d))?\s*(?:h|horas?)?", texto):
+            if m[3] is None and int(m[1]) >= 10:
+                # 45:00 costuma ser 45 minutos, e não 45 horas. Melhor perguntar.
+                raise ValueError(f"A duração {texto} pode ser horas ou minutos. {DURACAO}")
             return int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3] or 0) or None
-        if m := re.fullmatch(
-            r"(\d{1,3})\s*h(?:oras?)?\s*(?:e\s*)?(?:([0-5]?\d)\s*(?:m|min|minutos)?)?", texto
-        ):
-            return int(m[1]) * 3600 + int(m[2] or 0) * 60 or None
-        m = re.fullmatch(r"(\d[\d.,]*)\s*(min|minutos?|m)?", texto)
+        if m := re.fullmatch(r"(\d{1,3})\s*h(?:oras?)?\s*(?:e\s*)?([0-5]?\d)\s*(?:m|min|minutos?)?", texto):
+            return int(m[1]) * 3600 + int(m[2]) * 60 or None
+        m = re.fullmatch(r"(\d[\d.,]*)\s*(h|horas?|m|min|minutos?)?", texto)
         try:
             numero = ler_quantia(m[1]) if m else None
         except ValueError:
             numero = None
         if numero is None:
-            raise ValueError("Escreva a duração como 45 min ou 1h30")
-        unidade = "min" if m[2] else unidade
+            raise ValueError(DURACAO)
+        unidade = m[2] or unidade
     if unidade not in SEGUNDOS:
         raise ValueError("Use minutos ou horas na coluna da duração")
+    if not unidade and 0 < numero < 5:
+        # 1,5 deve ser hora e meia, e não um minuto e meio.
+        raise ValueError(f"Falta dizer se a duração está em horas ou minutos. {DURACAO}")
     return round(min(numero * SEGUNDOS[unidade], 1e9)) or None
 
 
-def ler(conteudo: bytes) -> tuple[list[tuple[int, dict, list[str]]], list[str], int]:
-    """As linhas com treino (número, campos e erros), os avisos e quantas linhas de descanso foram puladas."""
-    tabela, inicio, colunas, sobras = achar_tabela(conteudo)
+def ler(conteudo: bytes) -> Lido:
+    abas = abas_do(conteudo)
+    achadas = [(aba, *achado) for aba in abas if (achado := achar_cabecalho(aba))]
+    if not achadas and any(map(em_grade, abas)):
+        raise ArquivoRecusado(
+            "A planilha tem uma coluna por dia da semana. Passe os treinos para o modelo, um por linha"
+        )
+    if not achadas:
+        raise ArquivoRecusado(
+            "Não achei o cabeçalho. A planilha precisa das colunas Data e Treino, como no modelo"
+        )
+    if not achadas[0][0].nome:
+        # No CSV, o separador certo é o que separa mais colunas.
+        achadas = [max(achadas, key=lambda a: len(a[2].colunas))]
     avisos = []
-    if len(tabela) > MAXIMO_DE_LINHAS:
-        raise ArquivoRecusado(f"A planilha passa de {MAXIMO_DE_LINHAS} linhas. Divida em arquivos menores")
-    if "modalidade" not in colunas:
-        avisos.append("Sem a coluna Modalidade, todos os treinos entram como corrida")
-    if sobras:
+    if len(achadas) > 1:
+        avisos.append(f"Abas lidas: {', '.join(aba.nome for aba, *_ in achadas)}")
+    if any("modalidade" not in c.colunas for *_, c in achadas):
+        avisos.append("Sem a coluna Modalidade, só entra como pedal o treino que diz pedal, bike ou ciclismo")
+    if sobras := list(dict.fromkeys(s for *_, c in achadas for s in c.sobras)):
         avisos.append(f"Colunas não usadas: {', '.join(sobras)}")
-    linhas = []
-    descansos = 0
-    for numero, linha in enumerate(tabela[inicio + 1 :], start=inicio + 2):
+    linhas, descansos = [], 0
+    for aba, inicio, cabecalho in achadas:
+        for numero, celulas in aba.linhas[inicio + 1 :]:
+            lida = ler_linha(cabecalho, celulas, cortada=not aba.nome)
+            if lida is None:
+                descansos += 1
+            elif lida:
+                linhas.append(Linha(aba.nome if len(achadas) > 1 else "", numero, *lida))
+    if len(linhas) > MAXIMO_DE_LINHAS:
+        raise ArquivoRecusado(GRANDE_DEMAIS)
+    return Lido(linhas, avisos, descansos)
 
-        def celula(campo: str, linha=linha) -> tuple[object, str]:
-            i, unidade = colunas.get(campo, (-1, ""))
-            return (linha[i] if 0 <= i < len(linha) else None), unidade
 
-        preenchidos = {c for c in colunas if str(celula(c)[0] if celula(c)[0] is not None else "").strip()}
-        if not preenchidos:
-            continue
-        # Um dia sem nada escrito também é descanso.
-        if preenchidos == {"data"} or {simples(celula(c)[0]) for c in ("nome", "modalidade")} & DESCANSO:
-            descansos += 1
-            continue
-        campos: dict = {}
-        erros = []
-        leitores = {
-            "data": lambda v, _: ler_data(v),
-            "modalidade": lambda v, _: ler_modalidade(v) if "modalidade" in colunas else "corrida",
-            "distancia_m": ler_distancia,
-            "duracao_s": ler_duracao,
-        }
-        for campo, leitor in leitores.items():
-            try:
-                campos[campo] = leitor(*celula(campo.rpartition("_")[0] or campo))
-            except ValueError as erro:
-                erros.append(str(erro))
-        for campo in ("nome", "observacoes"):
-            valor = celula(campo)[0]
-            campos[campo] = "" if valor is None else str(valor).strip()
-        linhas.append((numero, campos, erros))
-    return linhas, avisos, descansos
+def ler_linha(
+    cabecalho: Cabecalho, celulas: list, cortada: bool
+) -> tuple[dict, list[str]] | tuple[()] | None:
+    """Os campos e os erros. Nada quando a linha é de descanso, e () quando não tem nenhum dado."""
+    colunas = cabecalho.colunas
+
+    def celula(campo: str) -> object:
+        i = colunas[campo][0] if campo in colunas else len(celulas)
+        return celulas[i] if i < len(celulas) else None
+
+    def texto(campo: str) -> str:
+        v = celula(campo)
+        return "" if v is None else str(v).strip()
+
+    preenchidos = {c for c in colunas if texto(c)}
+    if not preenchidos:
+        return ()
+    # Um dia sem nada escrito também é descanso.
+    if preenchidos == {"data"} or {simples(celula(c)) for c in ("nome", "modalidade")} & DESCANSO:
+        return None
+    campos: dict = {"nome": texto("nome"), "observacoes": texto("observacoes")}
+    erros = []
+    # Em um CSV com vírgulas, 10,5 sem aspas empurra o resto da linha para a coluna seguinte.
+    if cortada and any(str(c).strip() for c in celulas[cabecalho.largura :]):
+        erros.append(
+            "A linha tem mais colunas que o cabeçalho. Salve o CSV com ponto e vírgula ou como .xlsx"
+        )
+    leitores = {
+        "data": lambda: ler_data(celula("data")),
+        "modalidade": lambda: (
+            ler_modalidade(celula("modalidade"))
+            if "modalidade" in colunas
+            else deduzir_modalidade([simples(c) for c in celulas if isinstance(c, str)])
+        ),
+        "distancia_m": lambda: ler_distancia(celula("distancia"), colunas.get("distancia", (0, ""))[1]),
+        "duracao_s": lambda: ler_duracao(celula("duracao"), colunas.get("duracao", (0, ""))[1]),
+    }
+    for campo, leitor in leitores.items():
+        try:
+            campos[campo] = leitor()
+        except ValueError as erro:
+            erros.append(str(erro))
+    return campos, erros

@@ -1,17 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { somarDias } from '../../lib/datas.ts';
 import { semanaDiaMes } from '../../lib/formato.ts';
-import { entrar, TELAS } from './comum.ts';
+import { desviar, entrar, TELAS } from './comum.ts';
 
 // Uma sessão por teste: as falhas pedidas aqui não atingem os outros.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-type Desvio = { codigo?: number; corpo?: object; espera?: number };
-async function desviar(page: Page, desvios: Record<string, Desvio>) {
-  const [{ value: token }] = await page.context().cookies();
-  const r = await page.request.put('http://localhost:8102/desvios', { data: { token, desvios } });
-  expect(r.status()).toBe(204);
-}
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Telas' });
 const COM_DADOS = TELAS.filter((t) => t.consulta);

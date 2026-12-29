@@ -44,21 +44,23 @@ const MAIOR_ARQUIVO = 2 * 1024 * 1024;
 const LINHAS_NA_PREVIA = 100;
 
 type Passo =
-  | { nome: 'escolher'; erro: string; voltou: boolean }
-  | { nome: 'conferir'; leitura: LeituraDaPlanilha; erro: string }
+  // A cada volta o número muda, para refazer o formulário e devolver o foco.
+  | { nome: 'escolher'; erro: string; vez: number }
+  | { nome: 'conferir'; leitura: LeituraDaPlanilha; substituir: boolean; erro: string; vez: number }
   | { nome: 'pronto'; feito: Importados };
 
 async function avancar(passo: Passo, dados: FormData | null): Promise<Passo> {
-  if (dados === null || passo.nome === 'pronto') return { nome: 'escolher', erro: '', voltou: true };
+  if (dados === null || passo.nome === 'pronto') return { nome: 'escolher', erro: '', vez: 1 };
   if (passo.nome === 'escolher') {
     const arquivo = dados.get('arquivo');
     const r = arquivo instanceof File && arquivo.size > MAIOR_ARQUIVO
       ? { erro: 'O arquivo passa de 2 MB. Deixe só a planilha de treino, sem imagens.', valor: null }
       : await lerPlanilha(dados);
-    return r.valor ? { nome: 'conferir', leitura: r.valor, erro: '' } : { nome: 'escolher', erro: r.erro, voltou: true };
+    return r.valor ? { nome: 'conferir', leitura: r.valor, substituir: false, erro: '', vez: 0 } : { nome: 'escolher', erro: r.erro, vez: passo.vez + 1 };
   }
-  const r = await importarPlanilha(passo.leitura.treinos, dados.has('substituir'));
-  return r.valor ? { nome: 'pronto', feito: r.valor } : { ...passo, erro: r.erro };
+  const substituir = dados.has('substituir');
+  const r = await importarPlanilha(passo.leitura.treinos, substituir);
+  return r.valor ? { nome: 'pronto', feito: r.valor } : { ...passo, substituir, erro: r.erro, vez: passo.vez + 1 };
 }
 
 /** O passo anterior saiu da tela, então o foco vai para o começo do novo. */
@@ -69,11 +71,11 @@ function useFocoAoChegar<T extends HTMLElement>() {
 }
 
 export function ImportarPlanilha() {
-  const [passo, agir, ocupado] = useActionState(avancar, { nome: 'escolher', erro: '', voltou: false });
+  const [passo, agir, ocupado] = useActionState(avancar, { nome: 'escolher', erro: '', vez: 0 });
   const recomecar = () => startTransition(() => agir(null));
-  if (passo.nome === 'conferir') return <Previa leitura={passo.leitura} erro={passo.erro} importar={agir} cancelar={recomecar} ocupado={ocupado} />;
+  if (passo.nome === 'conferir') return <Previa passo={passo} importar={agir} cancelar={recomecar} ocupado={ocupado} />;
   if (passo.nome === 'pronto') return <Pronto feito={passo.feito} recomecar={recomecar} />;
-  return <EscolherArquivo key={passo.voltou ? 'de novo' : 'primeira'} erro={passo.erro} voltou={passo.voltou} ler={agir} ocupado={ocupado} />;
+  return <EscolherArquivo key={passo.vez} erro={passo.erro} voltou={passo.vez > 0} ler={agir} ocupado={ocupado} />;
 }
 
 function EscolherArquivo({ erro, voltou, ler, ocupado }: { erro: string; voltou: boolean; ler: (dados: FormData) => void; ocupado: boolean }) {
@@ -90,15 +92,14 @@ function EscolherArquivo({ erro, voltou, ler, ocupado }: { erro: string; voltou:
   );
 }
 
-function Previa({ leitura, erro, importar, cancelar, ocupado }: {
-  leitura: LeituraDaPlanilha;
-  erro: string;
+function Previa({ passo, importar, cancelar, ocupado }: {
+  passo: Extract<Passo, { nome: 'conferir' }>;
   importar: (dados: FormData) => void;
   cancelar: () => void;
   ocupado: boolean;
 }) {
   const titulo = useFocoAoChegar<HTMLHeadingElement>();
-  const { treinos, recusadas, avisos, descansos } = leitura;
+  const { leitura: { treinos, recusadas, avisos, descansos }, substituir, erro, vez } = passo;
   const notas = [...avisos, ...(descansos ? [`${plural(descansos, 'dia')} de descanso ${descansos === 1 ? 'pulado' : 'pulados'}`] : [])];
   const visiveis = treinos.slice(0, LINHAS_NA_PREVIA);
   return (
@@ -110,7 +111,7 @@ function Previa({ leitura, erro, importar, cancelar, ocupado }: {
         <>
           <p className="erro">Estas linhas não entram. Corrija no arquivo e envie de novo, ou importe só as certas:</p>
           <Rolagem nome="Linhas com erro">
-            <ul>{recusadas.map((r) => <li key={r.linha}>Linha {r.linha}: {r.motivo}.</li>)}</ul>
+            <ul>{recusadas.map((r) => <li key={`${r.aba} ${r.linha}`}>{r.aba && `Aba ${r.aba}, `}{r.aba ? 'linha' : 'Linha'} {r.linha}: {r.motivo}.</li>)}</ul>
           </Rolagem>
         </>
       )}
@@ -133,14 +134,14 @@ function Previa({ leitura, erro, importar, cancelar, ocupado }: {
         </Rolagem>
       )}
       {treinos.length > visiveis.length && <p className="nota">A prévia mostra os primeiros {LINHAS_NA_PREVIA}. Todos os {plural(treinos.length, 'treino')} serão importados.</p>}
-      <form action={importar} className="acesso">
+      <form key={vez} action={importar} className="acesso">
         {treinos.length > 0 && (
           <>
             <label className="opcao">
-              <input type="checkbox" name="substituir" />
-              <span>Substituir o que já estiver planejado entre o primeiro e o último dia do arquivo</span>
+              <input type="checkbox" name="substituir" defaultChecked={substituir} />
+              <span>Substituir o que já estiver planejado entre o primeiro e o último dia do arquivo{recusadas.length > 0 && ', inclusive nos dias das linhas com erro, que ficarão sem treino'}</span>
             </label>
-            <button type="submit" className="botao cheio" disabled={ocupado}>{ocupado ? 'Importando' : `Importar ${plural(treinos.length, 'treino')}`}</button>
+            <button type="submit" className="botao cheio" autoFocus={vez > 0} disabled={ocupado}>{ocupado ? 'Importando' : `Importar ${plural(treinos.length, 'treino')}`}</button>
           </>
         )}
         <p role="alert" className="erro">{erro}</p>

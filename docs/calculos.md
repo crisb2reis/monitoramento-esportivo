@@ -47,7 +47,7 @@ Os números podem ser diferentes dos recordes do Garmin Connect, que usa outras 
 ## Planilha
 
 - **Feito:** há uma atividade da mesma modalidade no mesmo dia. Distância e duração não precisam bater. Cada atividade cumpre um só treino, na ordem do dia.
-- **Não feito:** o dia passou e o painel já tem dados de um dia depois dele. Até lá, aparece como sem dados, porque o relógio ainda pode sincronizar.
+- **Não feito:** o dia passou e o painel já tem dados de um dia depois dele, com as atividades também consultadas. Até lá, aparece como sem dados, porque o relógio ainda pode sincronizar.
 - **Totais da semana:** somam só os treinos que têm distância ou duração planejada.
 
 ## Comparação de longões

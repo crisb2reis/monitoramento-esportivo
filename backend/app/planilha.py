@@ -1,5 +1,6 @@
 """A planilha de treino da pessoa: importar de um arquivo, montar à mão e ver o que foi cumprido."""
 
+from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
@@ -12,7 +13,7 @@ from . import arquivo_de_treinos, datas
 from .banco import Sessao
 from .esquemas import Modalidade
 from .metas import Id, achar, recusar, texto_aceito
-from .modelos import Atividade, TreinoPlanejado
+from .modelos import Atividade, Progresso, TreinoPlanejado
 from .rotas import MAIS_ANTIGA, ultima_data
 
 MAXIMO_DE_SEMANAS = 52
@@ -64,6 +65,8 @@ class Planilha(BaseModel):
 
 
 class LinhaRecusada(BaseModel):
+    # Vazia quando só uma aba foi lida
+    aba: str
     linha: int
     motivo: str
 
@@ -105,6 +108,21 @@ def realizadas(s: Session, de: date, ate: date) -> dict[tuple[date, str], list[A
     return por_dia
 
 
+def atividades_chegaram(s: Session) -> Callable[[date], bool]:
+    """Se a falta de atividade em um dia quer dizer que o treino não foi feito."""
+    dados_ate = ultima_data(s)
+    lidas = s.get(Progresso, "atividades")
+
+    def chegaram(dia: date) -> bool:
+        # Um dado mais novo mostra que o relógio já enviou aquele dia. O próprio dia ainda pode estar no meio.
+        if dados_ate is None or dia >= dados_ate:
+            return False
+        # O sono pode chegar antes das atividades, então elas têm a própria conta.
+        return lidas is None or lidas.de <= dia < lidas.ate
+
+    return chegaram
+
+
 @rotas.get("")
 def planilha(
     s: Sessao,
@@ -117,7 +135,7 @@ def planilha(
     fim = inicio + timedelta(days=6)
     contas = select(func.count(), func.min(TreinoPlanejado.data), func.max(TreinoPlanejado.data))
     total, primeiro, ultimo = s.execute(contas).one()
-    dados_ate = ultima_data(s)
+    chegaram = atividades_chegaram(s)
     feitas = realizadas(s, inicio, fim)
     dias = {inicio + timedelta(days=i): [] for i in range(7)}
     consulta = select(TreinoPlanejado).where(TreinoPlanejado.data.between(inicio, fim))
@@ -130,8 +148,7 @@ def planilha(
         elif t.data >= hoje:
             estado = "planejado"
         else:
-            # No último dia com dados, ainda pode faltar um treino.
-            estado = "nao_feito" if dados_ate and t.data < dados_ate else "sem_dados"
+            estado = "nao_feito" if chegaram(t.data) else "sem_dados"
         dias[t.data].append(
             TreinoNaPlanilha(
                 id=t.id,
@@ -161,9 +178,9 @@ def planilha(
 def ajustar(d: DadosDoTreino) -> dict[str, str]:
     """Limpa os textos e devolve o erro de cada campo."""
     hoje = datas.hoje()
-    d.nome = d.nome.strip() or NOMES[d.modalidade]
-    # Em mais de uma linha, só a quebra entre elas é aceita.
-    d.observacoes = "\n".join(p.strip() for p in (d.observacoes or "").splitlines()).strip() or None
+    # Uma célula pode ter quebras de linha e tabulações.
+    d.nome = " ".join(d.nome.split()) or NOMES[d.modalidade]
+    d.observacoes = "\n".join(" ".join(p.split()) for p in (d.observacoes or "").splitlines()).strip() or None
     obs = d.observacoes
     erros = {}
     if not hoje - timedelta(days=366) <= d.data <= hoje + timedelta(days=2 * 366):
@@ -219,21 +236,21 @@ def excluir_tudo(s: Sessao) -> None:
 def ler_arquivo(conteudo: Annotated[bytes, Body(media_type="application/octet-stream")] = b"") -> Leitura:
     """Mostra o que seria importado. Não grava nada."""
     try:
-        linhas, avisos, descansos = arquivo_de_treinos.ler(conteudo)
+        lido = arquivo_de_treinos.ler(conteudo)
     except arquivo_de_treinos.ArquivoRecusado as erro:
         raise HTTPException(422, str(erro)) from None
     treinos, recusadas = [], []
-    for numero, campos, erros in linhas:
+    for aba, numero, campos, erros in lido.linhas:
         if not erros:
             treino = DadosDoTreino(**campos)
             erros = list(ajustar(treino).values())
         if erros:
-            recusadas.append(LinhaRecusada(linha=numero, motivo=". ".join(erros)))
+            recusadas.append(LinhaRecusada(aba=aba, linha=numero, motivo=". ".join(erros)))
         else:
             treinos.append(treino)
     if not treinos and not recusadas:
         raise HTTPException(422, "A planilha não tem nenhum treino abaixo do cabeçalho")
-    return Leitura(treinos=treinos, recusadas=recusadas, avisos=avisos, descansos=descansos)
+    return Leitura(treinos=treinos, recusadas=recusadas, avisos=lido.avisos, descansos=lido.descansos)
 
 
 def conteudo_do(t: DadosDoTreino | TreinoPlanejado) -> tuple:

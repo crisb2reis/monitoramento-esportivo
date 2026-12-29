@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { diaDaSemana, somarDias } from '../../lib/datas.ts';
-import { semFalhasDeAcesso } from './comum.ts';
+import { desviar, semFalhasDeAcesso } from './comum.ts';
 
 const HOJE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format();
 const PROXIMA = somarDias(HOJE, 7 - diaDaSemana(HOJE));
@@ -54,12 +54,21 @@ test('mostra as linhas com erro, importa as certas e substitui o período', asyn
   await expect(arquivo).toBeFocused();
   await enviar(page, Buffer.alloc(2 * 1024 * 1024 + 1, 'x'));
   await expect(page.getByText('O arquivo passa de 2 MB.')).toBeVisible();
+  await expect(arquivo).toBeFocused();
 
   await enviar(page, `Data;Treino;Distância\n${brasileira(PROXIMA)};Tiros;6\n31/02/2027;Errado;5\n${brasileira(somarDias(PROXIMA, 6))};Prova;10\n`);
   await expect(page.getByText('Linha 3: A data 31/02/2027 não existe.')).toBeVisible();
-  await expect(page.getByText('todos os treinos entram como corrida.')).toBeVisible();
+  await expect(page.getByText('Sem a coluna Modalidade')).toBeVisible();
   await semFalhasDeAcesso(page);
-  await page.getByLabel('Substituir o que já estiver planejado').check();
+  const substituir = page.getByLabel('Substituir o que já estiver planejado');
+  await substituir.check();
+  // Uma falha no envio não pode desmarcar a escolha.
+  await desviar(page, { '/api/planilha/importar': { codigo: 500 } });
+  await page.getByRole('button', { name: 'Importar 2 treinos' }).click();
+  await expect(page.getByText('Não deu para importar.')).toBeVisible();
+  await expect(substituir).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Importar 2 treinos' })).toBeFocused();
+  await desviar(page, {});
   await page.getByRole('button', { name: 'Importar 2 treinos' }).click();
   await expect(page.getByText('2 treinos importados')).toBeVisible();
   await expect(page.locator('.semana .item')).toHaveCount(2);

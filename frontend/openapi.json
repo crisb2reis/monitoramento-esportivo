@@ -2648,6 +2648,10 @@
       },
       "LinhaRecusada": {
         "properties": {
+          "aba": {
+            "type": "string",
+            "title": "Aba"
+          },
           "linha": {
             "type": "integer",
             "title": "Linha"
@@ -2659,6 +2663,7 @@
         },
         "type": "object",
         "required": [
+          "aba",
           "linha",
           "motivo"
         ],

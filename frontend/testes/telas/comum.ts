@@ -27,3 +27,11 @@ export async function semFalhasDeAcesso(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), page.url()).toEqual([]);
 }
+
+export type Desvio = { codigo?: number; corpo?: object; espera?: number };
+/** Troca a resposta do backend só para esta sessão. */
+export async function desviar(page: Page, desvios: Record<string, Desvio>) {
+  const [{ value: token }] = await page.context().cookies();
+  const r = await page.request.put('http://localhost:8102/desvios', { data: { token, desvios } });
+  expect(r.status()).toBe(204);
+}
