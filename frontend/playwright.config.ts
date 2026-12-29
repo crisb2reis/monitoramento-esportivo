@@ -22,9 +22,11 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${FRONTEND}`, channel: 'chrome', locale: 'pt-BR', trace: 'retain-on-failure' },
   projects: [
     { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts' },
-    { name: 'computador', testMatch: '*.spec.ts', dependencies: ['primeiro acesso'], use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: sessao } },
+    { name: 'computador', testMatch: '*.spec.ts', testIgnore: 'garmin.spec.ts', dependencies: ['primeiro acesso'], use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: sessao } },
     // Fusos distantes no celular e no servidor: as datas das telas não podem mudar.
     { name: 'celular', testMatch: 'telas.spec.ts', dependencies: ['primeiro acesso'], use: { timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
+    // Por último: este sincroniza e muda o banco que os outros leem.
+    { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['computador', 'celular'], use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: sessao } },
   ],
   webServer: [
     { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },

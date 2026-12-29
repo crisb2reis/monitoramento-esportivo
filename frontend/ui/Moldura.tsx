@@ -33,6 +33,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
           <div className="barra">
             <Navegacao />
             <div className="conta">
+              {!s && <span className="aviso">Origem dos dados não confirmada</span>}
               {s?.ultimo_dia && <span className="aviso">{s.origem === 'ficticio' ? 'Dados fictícios' : `Dados até ${diaMes(s.ultimo_dia)}`}</span>}
               <Ir className="botao" href="/garmin">Garmin</Ir>
               <form action={sair}>

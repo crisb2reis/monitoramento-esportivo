@@ -25,11 +25,11 @@ export function avisoDoGarmin(g: SituacaoDoGarmin): { texto: string; urgente: bo
     case 'ultimos_dias':
       return { urgente: true, texto: `Sua chave do Garmin vence ${quando(g.dias_restantes)}, em ${dia}. Depois disso, os dados param de chegar.` };
     case 'vencida':
-      return { urgente: true, texto: `Sua chave do Garmin venceu em ${dia}. As telas mostram só os dados já salvos.` };
+      return { urgente: true, texto: `Sua chave do Garmin venceu em ${dia}. Dados novos não chegam mais.` };
     case 'recusada':
-      return { urgente: true, texto: 'O Garmin não aceita mais a sua chave. As telas mostram só os dados já salvos.' };
+      return { urgente: true, texto: 'O Garmin não aceita mais a sua chave. Dados novos não chegam mais.' };
     case 'ilegivel':
-      return { urgente: true, texto: 'O painel não consegue ler a chave do Garmin, porque a chave de cifragem do .env falta ou mudou. As telas mostram só os dados já salvos.' };
+      return { urgente: true, texto: 'O painel não consegue ler a chave do Garmin, porque a chave de cifragem do .env falta ou mudou. Dados novos não chegam mais.' };
     default:
       return null;
   }
