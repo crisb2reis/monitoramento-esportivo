@@ -56,6 +56,8 @@ class Garmin:
     def __init__(self, chave: str) -> None:
         self._chave = chave.strip()
         self._ultimo_pedido: float | None = None
+        # Registros em formato desconhecido, que a leitura deixou de fora
+        self.pulados = 0
 
     def __enter__(self) -> "Garmin":
         # Aspas ou quebras de linha coladas junto nem chegariam a ser enviadas.

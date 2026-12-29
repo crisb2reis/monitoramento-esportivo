@@ -81,7 +81,9 @@ def ritmo_s_km(a: Atividade) -> int | None:
 
 
 def velocidade_kmh(a: Atividade) -> float | None:
-    return (a.distancia_m / 1000) / (a.duracao_s / 3600) if a.duracao_s else None
+    if not a.distancia_m or not a.duracao_s:
+        return None
+    return (a.distancia_m / 1000) / (a.duracao_s / 3600)
 
 
 def batimentos_por_km(a: Atividade) -> int | None:

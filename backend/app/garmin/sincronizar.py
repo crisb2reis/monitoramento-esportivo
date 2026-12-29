@@ -52,6 +52,10 @@ RECONSULTAR = 7
 HISTORICO = 365
 # Depois de tantas consultas sem resposta, o Garmin está fora do ar e não adianta seguir.
 DESISTIR_COM = 2
+# Um arquivo que falhou tantas vezes não é mais pedido.
+TENTATIVAS_POR_ARQUIVO = 5
+# Depois de tantas sincronizações seguidas com recusa, os dias mais antigos não existem no Garmin.
+RECUSAS_DO_HISTORICO = 3
 VERIFICAR_A_CADA_S = 5
 
 
@@ -62,8 +66,10 @@ class Desconectado(Exception):
         super().__init__("a chave do Garmin mudou durante a sincronização")
 
 
-# Um leitor por tipo de dado. Cada um consulta o período e devolve quantos itens gravou, sem confirmar.
-Leitor = Callable[[Session, Garmin, date, date], int]
+# Cada tipo de dado consulta o período e devolve a função que grava e conta os itens. Assim, a espera
+# pelo Garmin fica fora da transação, e a conferência da chave vem antes da primeira gravação.
+Gravador = Callable[[], int]
+Leitor = Callable[[Session, Garmin, date, date], Gravador]
 
 
 def guardar(s: Session, tabela: type, linhas: list[dict]) -> int:
@@ -75,35 +81,35 @@ def guardar(s: Session, tabela: type, linhas: list[dict]) -> int:
     return len(linhas)
 
 
-def sono(s: Session, g: Garmin, de: date, ate: date) -> int:
-    return guardar(s, Noite, leitura.noites(g, de, ate))
+def sono(s: Session, g: Garmin, de: date, ate: date) -> Gravador:
+    linhas = leitura.noites(g, de, ate)
+    return lambda: guardar(s, Noite, linhas)
 
 
-def hrv(s: Session, g: Garmin, de: date, ate: date) -> int:
-    return guardar(s, Hrv, leitura.hrv(g, de, ate))
+def hrv(s: Session, g: Garmin, de: date, ate: date) -> Gravador:
+    linhas = leitura.hrv(g, de, ate)
+    return lambda: guardar(s, Hrv, linhas)
 
 
-def fc_repouso(s: Session, g: Garmin, de: date, ate: date) -> int:
+def fc_repouso(s: Session, g: Garmin, de: date, ate: date) -> Gravador:
     dias = leitura.fc_repouso(g, de, ate).items()
     linhas = [{"data": d, "origem": conversao.ORIGEM, "fc_repouso": fc} for d, fc in dias if fc is not None]
-    return guardar(s, ResumoDiario, linhas)
+    return lambda: guardar(s, ResumoDiario, linhas)
 
 
-def body_battery(s: Session, g: Garmin, de: date, ate: date) -> int:
+def body_battery(s: Session, g: Garmin, de: date, ate: date) -> Gravador:
     """Usa os horários de sono já gravados, então não depende da consulta de sono desta vez."""
-    consulta = select(Noite.data, Noite.fim).where(
-        Noite.data.between(de, ate), Noite.origem == conversao.ORIGEM
-    )
+    reais = Noite.origem == conversao.ORIGEM
+    consulta = select(Noite.data, Noite.fim).where(Noite.data.between(de, ate), reais)
     noites = [{"data": n.data, "fim": n.fim} for n in s.execute(consulta)]
     s.commit()
     niveis = leitura.body_battery(g, de, ate, noites)
     comum = {"origem": conversao.ORIGEM, "calculados": ["body_battery_ao_acordar"]}
-    return guardar(
-        s, ResumoDiario, [{"data": d, "body_battery_ao_acordar": n} | comum for d, n in niveis.items()]
-    )
+    linhas = [{"data": d, "body_battery_ao_acordar": n} | comum for d, n in niveis.items()]
+    return lambda: guardar(s, ResumoDiario, linhas)
 
 
-def vo2(s: Session, g: Garmin, de: date, ate: date) -> int:
+def vo2(s: Session, g: Garmin, de: date, ate: date) -> Gravador:
     """Fica o último valor de cada mês. Por isso consulta meses inteiros."""
     fim_do_mes = (ate.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
     valores = leitura.vo2(g, de.replace(day=1), min(fim_do_mes, datas.hoje()))
@@ -112,29 +118,36 @@ def vo2(s: Session, g: Garmin, de: date, ate: date) -> int:
         mes = dia.replace(day=1)
         vazio = {"mes": mes, "origem": conversao.ORIGEM, "vo2_corrida": None, "vo2_pedal": None}
         meses.setdefault(mes, vazio)[f"vo2_{modalidade}"] = valor
-    return guardar(s, Mes, list(meses.values()))
+    return lambda: guardar(s, Mes, list(meses.values()))
 
 
-def atividades(s: Session, g: Garmin, de: date, ate: date) -> int:
+def atividades(s: Session, g: Garmin, de: date, ate: date) -> Gravador:
+    pulados = g.pulados
     linhas = leitura.atividades(g, de, ate)
-    if not linhas:
-        return 0
-    do_garmin = Atividade.origem == conversao.ORIGEM
-    ids = [x["id_origem"] for x in linhas]
-    salvas = {
-        a.id_origem: a for a in s.scalars(select(Atividade).where(do_garmin, Atividade.id_origem.in_(ids)))
-    }
-    for x in linhas:
-        a = salvas.get(x["id_origem"])
-        mesma = a is not None and (a.distancia_m, a.duracao_s) == (x["distancia_m"], x["duracao_s"])
-        # Se a atividade foi corrigida no Garmin, o arquivo dela precisa ser lido de novo.
-        x["arquivo_lido_em"] = a.arquivo_lido_em if mesma else None
-        if x["zonas_s"] is None and mesma:
-            x["zonas_s"] = a.zonas_s
-    # Apagada no Garmin, sai daqui também. Os dias das pontas ficam de fora, porque podem vir incompletos.
-    meio = Atividade.data_local.between(de + timedelta(days=1), ate - timedelta(days=1))
-    s.execute(delete(Atividade).where(do_garmin, meio, Atividade.id_origem.not_in(ids)))
-    return guardar(s, Atividade, linhas)
+    completa = g.pulados == pulados
+
+    def gravar_atividades() -> int:
+        if not linhas:
+            return 0
+        do_garmin = Atividade.origem == conversao.ORIGEM
+        ids = [x["id_origem"] for x in linhas]
+        ja_salvas = s.scalars(select(Atividade).where(do_garmin, Atividade.id_origem.in_(ids)))
+        salvas = {a.id_origem: a for a in ja_salvas}
+        for x in linhas:
+            a = salvas.get(x["id_origem"])
+            mesma = a is not None and (a.distancia_m, a.duracao_s) == (x["distancia_m"], x["duracao_s"])
+            # Se a atividade foi corrigida no Garmin, o arquivo dela precisa ser lido de novo.
+            x["arquivo_lido_em"] = a.arquivo_lido_em if mesma else None
+            x["arquivo_tentativas"] = a.arquivo_tentativas if mesma else 0
+            if x["zonas_s"] is None and mesma:
+                x["zonas_s"] = a.zonas_s
+        if completa:
+            # Apagada no Garmin, sai daqui também. Os dias das pontas podem vir incompletos e ficam de fora.
+            meio = Atividade.data_local.between(de + timedelta(days=1), ate - timedelta(days=1))
+            s.execute(delete(Atividade).where(do_garmin, meio, Atividade.id_origem.not_in(ids)))
+        return guardar(s, Atividade, linhas)
+
+    return gravar_atividades
 
 
 TIPOS: dict[str, tuple[str, Leitor]] = {
@@ -145,10 +158,13 @@ TIPOS: dict[str, tuple[str, Leitor]] = {
     "vo2": ("VO2 máx.", vo2),
     "atividades": ("Atividades", atividades),
 }
+# Nem toda conta tem. Uma recusa quer dizer que o dado não existe, e não que algo falhou.
+OPCIONAIS = {"vo2"}
+NAO_EXISTE = (400, 403, 404)
 
 
 class Execucao:
-    """Uma sincronização. Cada período é confirmado inteiro, junto com o progresso, ou não é gravado."""
+    """Uma sincronização. Cada período é gravado inteiro, junto com o progresso, ou não é gravado."""
 
     def __init__(self, s: Session, g: Garmin, cadastrada_em: datetime) -> None:
         self.s, self.g, self.cadastrada_em = s, g, cadastrada_em
@@ -156,16 +172,19 @@ class Execucao:
         self.itens = 0
         self.certos = 0
         self.falhas: dict[str, str] = {}
+        # Problemas que não param o tipo de dado
+        self.avisos: dict[str, str] = {}
         self.sem_resposta = 0
 
-    def confirmar(self, itens: int) -> None:
-        """Grava só se a chave ainda for a mesma. Quem desconectou não recebe dados depois disso."""
+    def conferir_chave(self) -> None:
+        """Abre cada gravação. Quem desconectou ou trocou a chave não recebe dados depois disso."""
         atual = self.s.scalar(
             select(ConexaoGarmin.cadastrada_em).where(ConexaoGarmin.id == 1).with_for_update(read=True)
         )
         if atual != self.cadastrada_em:
-            self.s.rollback()
             raise Desconectado
+
+    def confirmar(self, itens: int) -> None:
         self.s.commit()
         self.itens += itens
         self.certos += 1
@@ -175,6 +194,7 @@ class Execucao:
         """Uma falha em um tipo não impede os outros. Chave recusada e limite de uso param tudo."""
         try:
             yield
+            self.sem_resposta = 0
         except (ChaveRecusada, LimiteAtingido, Desconectado):
             self.s.rollback()
             raise
@@ -199,13 +219,20 @@ class Execucao:
     def buscar(self, tipo: str, de: date, ate: date) -> None:
         nome, ler = TIPOS[tipo]
         self.s.commit()  # Nenhuma transação fica aberta durante a espera pelo Garmin.
-        itens = ler(self.s, self.g, de, ate)
+        pulados = self.g.pulados
+        gravador = ler(self.s, self.g, de, ate)
+        self.conferir_chave()
+        itens = gravador()
         p = self.s.get(Progresso, tipo)
         if p is None:
             self.s.add(Progresso(tipo=tipo, de=de, ate=ate))
         else:
+            if de < p.de:
+                p.recusas = 0
             p.de, p.ate = min(p.de, de), max(p.ate, ate)
         self.confirmar(itens)
+        if self.g.pulados > pulados:
+            self.avisos[nome] = "alguns registros vieram em um formato que o painel não conhece"
         registro.info("%s: período de %d dias, %d itens", nome, (ate - de).days + 1, itens)
 
     def recentes(self) -> None:
@@ -216,58 +243,85 @@ class Execucao:
             # Depois de dias parado, volta até o último dia consultado.
             anterior = p.ate - timedelta(days=RECONSULTAR - 1) if p else None
             with self.anotar_falha(nome):
-                self.buscar(tipo, anterior or self.hoje - timedelta(days=DIAS_POR_PEDIDO - 1), self.hoje)
+                try:
+                    self.buscar(tipo, anterior or self.hoje - timedelta(days=DIAS_POR_PEDIDO - 1), self.hoje)
+                except ConsultaRecusada as erro:
+                    if tipo not in OPCIONAIS or erro.codigo not in NAO_EXISTE:
+                        raise
+                    self.s.rollback()
+                    registro.info("%s: o Garmin não oferece este dado (código %d)", nome, erro.codigo)
 
     def historico(self) -> None:
         """Do mais novo para o mais antigo, alternando os tipos, para as telas se completarem juntas."""
         alvo = self.hoje - timedelta(days=HISTORICO)
-        faltam = [t for t, (nome, _) in TIPOS.items() if nome not in self.falhas and not self.pular(t)]
+        faltam = [t for t, (nome, _) in TIPOS.items() if nome not in self.falhas]
         while faltam:
             for tipo in list(faltam):
                 nome = TIPOS[tipo][0]
-                if self.pular(tipo):
-                    faltam.remove(tipo)
-                    continue
                 p = self.s.get(Progresso, tipo)
-                if p.de <= alvo:
+                if self.pular(tipo) or p is None or p.de <= alvo or p.recusas >= RECUSAS_DO_HISTORICO:
                     faltam.remove(tipo)
                     continue
-                ate = p.de - timedelta(days=1)
                 with self.anotar_falha(nome):
-                    try:
-                        self.buscar(tipo, max(alvo, ate - timedelta(days=DIAS_POR_PEDIDO - 1)), ate)
-                    except ConsultaRecusada as erro:
-                        if erro.codigo not in (400, 404):
-                            raise
-                        # Os dias recentes funcionaram, então o Garmin não oferece dados tão antigos.
-                        self.s.rollback()
-                        self.s.get(Progresso, tipo).de = alvo
-                        self.confirmar(0)
-                if nome in self.falhas:
+                    if not self.buscar_antes(tipo, p.de, alvo):
+                        faltam.remove(tipo)
+                if nome in self.falhas and tipo in faltam:
                     faltam.remove(tipo)
+
+    def buscar_antes(self, tipo: str, dia: date, alvo: date) -> bool:
+        """Falso quando o Garmin não aceita dias tão antigos. Tenta também uma semana, porque o limite
+        pode cair no meio do período."""
+        ate = dia - timedelta(days=1)
+        for tamanho in (DIAS_POR_PEDIDO, 7):
+            try:
+                self.buscar(tipo, max(alvo, ate - timedelta(days=tamanho - 1)), ate)
+                return True
+            except ConsultaRecusada as erro:
+                self.s.rollback()
+                if erro.codigo not in NAO_EXISTE:
+                    raise
+        p = self.s.get(Progresso, tipo)
+        p.recusas += 1
+        if p.recusas < RECUSAS_DO_HISTORICO:
+            self.avisos[TIPOS[tipo][0]] = "o Garmin recusou os dias mais antigos, e o painel vai tentar de novo"
+        self.s.commit()
+        return False
 
     def arquivos(self) -> None:
         """Voltas, zonas e ritmo de cada atividade nova, um arquivo por vez, da mais recente para trás."""
+        nome = "Detalhes das atividades"
         pendentes = self.s.scalars(
             select(Atividade.id)
-            .where(Atividade.origem == conversao.ORIGEM, Atividade.arquivo_lido_em.is_(None))
-            .order_by(Atividade.data_local.desc(), Atividade.id.desc())
+            .where(
+                Atividade.origem == conversao.ORIGEM,
+                Atividade.arquivo_lido_em.is_(None),
+                Atividade.arquivo_tentativas < TENTATIVAS_POR_ARQUIVO,
+            )
+            .order_by(Atividade.arquivo_tentativas, Atividade.data_local.desc(), Atividade.id.desc())
         ).all()
-        recusadas = 0
+        seguidas = 0
         for id_ in pendentes:
-            with self.anotar_falha("Detalhes das atividades"):
-                try:
-                    self.arquivo(id_)
-                except ConsultaRecusada as erro:
-                    recusadas += 1
-                    self.falhas["Detalhes das atividades"] = str(erro)
-                    if recusadas >= 3:
-                        raise
-            if recusadas >= 3:
-                return
+            try:
+                self.arquivo(id_)
+                seguidas = 0
+            except (ConsultaRecusada, GarminIndisponivel) as erro:
+                self.s.rollback()
+                self.avisos[nome] = str(erro)
+                self.s.execute(
+                    update(Atividade)
+                    .where(Atividade.id == id_)
+                    .values(arquivo_tentativas=Atividade.arquivo_tentativas + 1)
+                )
+                self.s.commit()
+                seguidas += 1
+                if seguidas >= 3:
+                    return
 
     def arquivo(self, id_: int) -> None:
         a = self.s.get(Atividade, id_)
+        if a is None:
+            self.conferir_chave()
+            return
         lida = {"id_origem": a.id_origem, "modalidade": a.modalidade, "zonas_s": a.zonas_s}
         self.s.commit()
         colunas, voltas = {"trecho_m": None, "trechos": None}, []
@@ -276,9 +330,10 @@ class Execucao:
         except ArquivoInvalido as erro:
             registro.warning("Uma atividade ficou sem detalhes: %s", erro)
         except ConsultaRecusada as erro:
-            # Atividade digitada à mão não tem arquivo.
-            if erro.codigo != 404:
+            # Atividade digitada à mão não tem arquivo: vem 404 ou uma resposta vazia, sem código.
+            if erro.codigo not in (None, 404):
                 raise
+        self.conferir_chave()
         mudou = self.s.execute(
             update(Atividade)
             .where(Atividade.id == id_)
@@ -292,7 +347,6 @@ class Execucao:
 
     def tudo(self) -> None:
         self.recentes()
-        self.arquivos()
         self.historico()
         self.arquivos()
 
@@ -305,8 +359,9 @@ def sincronizar(s: Session, chave: str) -> str:
     cadastrada_em, conexao.pedida_em = conexao.cadastrada_em, None
     atual = Sincronizacao(iniciada_em=datetime.now(UTC))
     s.add(atual)
-    s.commit()
+    s.flush()
     id_, execucao, parou = atual.id, None, None
+    s.commit()
     registro.info("Sincronização %d começou", id_)
     try:
         with abrir(s, chave) as g:
@@ -319,7 +374,8 @@ def sincronizar(s: Session, chave: str) -> str:
         parou = "o painel teve um erro inesperado"
         registro.error("Sincronização %d: erro inesperado (%s)", id_, type(erro).__name__)
     s.rollback()
-    falhas = [f"{nome}: {motivo}" for nome, motivo in execucao.falhas.items()] if execucao else []
+    problemas = execucao.avisos | execucao.falhas if execucao else {}
+    falhas = [f"{nome}: {motivo}" for nome, motivo in problemas.items()]
     if parou:
         falhas.append(parou)
     certos, itens = (execucao.certos, execucao.itens) if execucao else (0, 0)

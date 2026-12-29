@@ -68,6 +68,8 @@ class Atividade(Importado, Base):
     trechos: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
     # Quando o arquivo do relógio foi lido. Vazio: ainda falta buscar.
     arquivo_lido_em: Mapped[Instante | None]
+    # Quantas vezes a leitura falhou. As que falham vão para o fim da fila.
+    arquivo_tentativas: Mapped[int] = mapped_column(server_default="0")
 
 
 class Volta(Base):
@@ -238,6 +240,8 @@ class Progresso(Base):
     tipo: Mapped[str] = mapped_column(primary_key=True)
     de: Mapped[date]
     ate: Mapped[date]
+    # Quantas sincronizações seguidas ouviram um não do Garmin para os dias antes de "de"
+    recusas: Mapped[int] = mapped_column(server_default="0")
 
 
 class Usuario(Base):

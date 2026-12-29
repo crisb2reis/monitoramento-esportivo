@@ -19,9 +19,11 @@ from garmin_falso import (
     noite,
     pacote,
 )
+from pydantic import SecretStr
 from sqlalchemy import func, select
 
 from app import cofre, datas, sincronizacao
+from app.config import config
 from app.garmin import sincronizar
 from app.modelos import (
     Atividade,
@@ -189,13 +191,40 @@ def test_body_battery_espera_o_sono_que_falhou(conta, sessao):
     assert sessao.get(ResumoDiario, ALVO).body_battery_ao_acordar == 80
 
 
-def test_historico_que_o_garmin_nao_oferece_nao_e_falha(conta, sessao):
+def test_historico_que_o_garmin_nao_oferece_so_e_aceito_na_terceira_recusa(conta, sessao):
     original = conta.respostas[SONO]
     antigo = date(2026, 10, 1)
     conta.respostas[SONO] = lambda pedido: 400 if dias(pedido)[0] < antigo else original(pedido)
+    assert [rodar(sessao) for _ in range(4)] == ["parcial", "parcial", "sucesso", "sucesso"]
+    # Mostra o que veio de verdade, com a precisão de uma semana.
+    ate_onde = sessao.get(Progresso, "sono").de
+    assert antigo <= ate_onde < antigo + timedelta(days=7)
+    assert sincronizacao.situacao(sessao).historico_desde == ate_onde
+    assert quantos(sessao, Noite) == (DIA - ate_onde).days + 1
+
+
+def test_uma_recusa_passageira_nao_descarta_o_historico(conta, sessao):
+    original, recusar = conta.respostas[SONO], [False, True, True]
+    conta.respostas[SONO] = lambda p: 400 if recusar and recusar.pop(0) else original(p)
+    assert rodar(sessao) == "parcial"
+    assert "dias mais antigos" in ultima(sessao).mensagem
     assert rodar(sessao) == "sucesso"
-    assert sessao.get(Progresso, "sono").de == ALVO
-    assert 28 < quantos(sessao, Noite) < 366
+    assert quantos(sessao, Noite) == 366
+
+
+def test_dado_que_a_conta_nao_tem_nao_e_falha(conta, sessao):
+    conta.respostas[VO2] = 404
+    assert rodar(sessao) == "sucesso"
+    assert quantos(sessao, Mes) == 0
+
+
+def test_registro_estranho_fica_de_fora_sem_apagar_o_que_ja_existe(conta, sessao):
+    conta.treinos.append(corrida(3, startTimeGMT="2026-12-26 10:00:00", startTimeLocal="2026-12-26 07:00:00"))
+    rodar(sessao)
+    conta.treinos[2]["duration"] = "valor-pessoal"
+    assert rodar(sessao) == "parcial"
+    assert "Atividades: alguns registros" in ultima(sessao).mensagem
+    assert quantos(sessao, Atividade) == 3
 
 
 @pytest.mark.parametrize(
@@ -276,12 +305,9 @@ def test_lista_vazia_do_garmin_nao_apaga_as_atividades(conta, sessao):
     assert quantos(sessao, Atividade) == 2
 
 
-@pytest.mark.parametrize("sem_arquivo", ["404", "invalido"])
-def test_atividade_sem_arquivo_nao_e_pedida_de_novo(conta, sessao, sem_arquivo):
-    if sem_arquivo == "404":
-        conta.falhas[ARQUIVO] = [404, 404]
-    else:
-        conta.respostas[ARQUIVO] = b"nao e zip"
+@pytest.mark.parametrize("resposta", [404, b"", b"nao e zip"])
+def test_atividade_sem_arquivo_nao_e_pedida_de_novo(conta, sessao, resposta):
+    conta.respostas[ARQUIVO] = resposta
     assert rodar(sessao) == "sucesso"
     assert quantos(sessao, Volta) == 0
     conta.pedidos.clear()
@@ -289,11 +315,22 @@ def test_atividade_sem_arquivo_nao_e_pedida_de_novo(conta, sessao, sem_arquivo):
     assert not [p for p in conta.pedidos if p[0].startswith(ARQUIVO)]
 
 
-def test_arquivo_recusado_e_pedido_de_novo_na_proxima(conta, sessao):
-    conta.falhas[ARQUIVO] = [403]
+@pytest.mark.parametrize("codigo", [403, 503])
+def test_arquivos_ruins_nao_travam_os_bons_nem_o_historico(conta, sessao, codigo):
+    novas = {"startTimeGMT": "2026-12-26 10:00:00", "startTimeLocal": "2026-12-26 07:00:00"}
+    conta.treinos += [corrida(n, **novas) for n in (11, 12, 13)]
+    bom = conta.respostas[ARQUIVO]
+    ruins = {f"{ARQUIVO}/{n}" for n in (1, 11, 12, 13)}
+    conta.respostas[ARQUIVO] = lambda p: codigo if p[0] in ruins else bom
     assert rodar(sessao) == "parcial"
-    assert rodar(sessao) == "sucesso"
-    assert quantos(sessao, Volta) == 4
+    assert "Detalhes das atividades" in ultima(sessao).mensagem
+    assert quantos(sessao, Noite) == 366
+    rodar(sessao)
+    # A atividade antiga tinha arquivo bom, e a fila chegou até ela.
+    assert set(sessao.scalars(select(Atividade.id_origem).join(Volta))) == {"2"}
+    for _ in range(8):
+        resultado = rodar(sessao)
+    assert resultado == "sucesso"
 
 
 # Quando sincronizar
@@ -358,6 +395,22 @@ def test_pedido_pela_tela_e_situacao(api, conta, sessao):
     assert sessao.get(ConexaoGarmin, 1).pedida_em is None
 
 
+def test_situacao_quando_a_sincronizacao_nao_tem_como_comecar(api, conta, sessao, monkeypatch):
+    rodar(sessao)
+    conexao = sessao.get(ConexaoGarmin, 1)
+    conexao.cadastrada_em = agora()
+    sessao.commit()
+    assert sincronizacao.situacao(sessao).estado == "aguardando"
+    conexao.cadastrada_em -= timedelta(hours=1)
+    conexao.pedida_em = agora() - timedelta(minutes=3)
+    sessao.commit()
+    r = sincronizacao.situacao(sessao)
+    assert (r.estado, r.mensagem) == ("falha", sincronizacao.PARADA)
+    monkeypatch.setattr(config, "chave_de_cifragem", SecretStr(""))
+    r = sincronizacao.situacao(sessao)
+    assert r.estado == "falha" and "CHAVE_DE_CIFRAGEM" in r.mensagem
+
+
 def test_sem_garmin_nao_ha_o_que_sincronizar(api):
     assert api.get("/api/sincronizacao").json()["estado"] == "desconectado"
     assert api.post("/api/sincronizacao").status_code == 409
@@ -370,7 +423,8 @@ def test_apagar_os_dados_recomeca_a_carga(api, conta, sessao):
 
 
 def test_telas_abrem_com_dados_reais_e_atividade_sem_distancia(api, conta, sessao):
-    conta.treinos.append(corrida(3, distance=None))
+    rolo = {"typeKey": "indoor_cycling", "typeId": 25, "parentTypeId": 2}
+    conta.treinos += [corrida(3, distance=None), corrida(4, distance=None, activityType=rolo)]
     rodar(sessao)
     telas = ("hoje", "treino", "evolucao", "atividades", "calendario", "comparar")
     respostas = {t: api.get(f"/api/{t}") for t in telas}

@@ -42,7 +42,7 @@ Campo ausente é gravado como sem dado, nunca como zero. Números negativos tamb
 | Chave recusada na troca (401 ou 403) | Para e pede uma chave nova |
 | Limite de uso (429) | Para na hora, sem insistir |
 | Garmin fora do ar (5xx) ou sem resposta | Tenta mais duas vezes, com espera, e depois desiste |
-| Resposta em formato desconhecido | Falha só naquela consulta, sem mostrar o valor |
+| Registro em formato desconhecido | Fica de fora, e o resultado sai como parcial. Se nenhum servir, a consulta falha |
 | Consulta recusada com a chave boa (outros 4xx) | Falha só naquela consulta |
 
 Nenhuma mensagem de erro traz a resposta do Garmin nem a chave.
@@ -50,13 +50,13 @@ Nenhuma mensagem de erro traz a resposta do Garmin nem a chave.
 ## Sincronização
 
 1. Consulta de novo os últimos 7 dias de cada tipo de dado, para pegar envios atrasados e correções. Se o painel ficou parado, volta até onde tinha chegado.
-2. Baixa o arquivo de cada atividade nova.
-3. Completa até 12 meses de histórico, do mais novo para o mais antigo. Se o Garmin não aceitar datas tão antigas, para ali.
+2. Completa até 12 meses de histórico, do mais novo para o mais antigo. Se o Garmin recusar os dias mais antigos em três sincronizações seguidas, o histórico para ali.
+3. Baixa o arquivo de cada atividade nova. Um arquivo que falha vai para o fim da fila e é abandonado depois de cinco tentativas.
 
 - **Interrupção:** cada bloco é gravado inteiro, junto com o progresso. Se algo cair, a próxima vez continua dali.
 - **Uma por vez:** uma trava no PostgreSQL impede duas ao mesmo tempo e se solta sozinha se o processo cair.
 - **Falhas:** um tipo de dado com problema não impede os outros, e o resultado fica como parcial. Chave recusada, limite de uso ou Garmin fora do ar encerram a tentativa.
-- **Atividade apagada no Garmin:** sai do painel se estiver nos últimos dias consultados. Uma lista vazia nunca apaga nada, porque pode ser uma falha.
+- **Atividade apagada no Garmin:** sai do painel se estiver nos últimos dias consultados. Uma lista vazia ou com registros estranhos nunca apaga nada, porque pode ser uma falha.
 - **Dados fictícios:** são removidos quando chega o primeiro dado real.
 - **Chave trocada ou removida no meio:** a sincronização para e não grava mais nada.
 
