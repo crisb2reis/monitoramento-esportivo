@@ -20,7 +20,7 @@ O Edge usa o mesmo motor do Chrome, então não tem uma execução própria. No 
 
 - **Gráficos:** cada um tem uma descrição e "Ver em tabela", que mostra os mesmos valores por teclado, toque ou leitor de tela.
 - **Cores:** nunca são a única pista. A corrida é um quadrado e o pedal, um círculo. Entre duas linhas, uma é tracejada. A carga do calendário tem de um a três pontos, e as zonas têm nome.
-- **Tema:** segue o do aparelho. No topo de cada tela dá para escolher automático, claro ou escuro, e a escolha fica guardada por um ano naquele navegador. As cores dos dois temas ficam juntas no começo de `frontend/app/estilo.css`.
+- **Tema:** segue o do aparelho. No topo das telas dá para escolher automático, claro ou escuro, e a escolha fica guardada por um ano naquele navegador. As cores dos dois temas ficam juntas no começo de `frontend/app/estilo.css`.
 - **Avisos:** mudar um filtro, salvar e errar um campo são anunciados ao leitor de tela.
 - **Menu:** o primeiro Tab oferece "Pular o menu".
 - **Movimento:** o painel não tem animações.

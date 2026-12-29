@@ -52,6 +52,39 @@ test('se não der para guardar, o tema anterior volta com um aviso', async ({ pa
   await fundo(page).toHaveCSS('background-color', FUNDO.claro);
 });
 
+test('em escolhas seguidas, o seletor e a tela ficam com o que foi guardado', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  // Só a primeira falha.
+  let pedidos = 0;
+  await page.route('**/*', (rota) => (rota.request().method() === 'POST' && ++pedidos === 1 ? rota.abort() : rota.continue()));
+  await tema(page).selectOption('Tema claro');
+  await tema(page).selectOption('Tema escuro');
+  await expect.poll(async () => (await page.context().cookies()).find((c) => c.name === 'tema')?.value).toBe('escuro');
+  await expect(tema(page)).toHaveValue('escuro');
+  await fundo(page).toHaveCSS('background-color', FUNDO.escuro);
+  // As duas falham: volta ao que estava salvo.
+  pedidos = 0;
+  await page.unroute('**/*');
+  await page.route('**/*', (rota) => (rota.request().method() === 'POST' ? (pedidos++, rota.abort()) : rota.continue()));
+  await tema(page).selectOption('Tema claro');
+  await tema(page).selectOption('Tema auto');
+  await expect.poll(() => pedidos).toBe(2);
+  await expect(tema(page)).toHaveValue('escuro');
+  await fundo(page).toHaveCSS('background-color', FUNDO.escuro);
+});
+
+test('o tema escolhido em outra aba vale ao trocar de tela', async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const outra = await context.newPage();
+  await outra.goto('/');
+  await escolher(outra, 'Tema escuro');
+  await page.getByRole('link', { name: 'Treino', exact: true }).click();
+  await expect(tema(page)).toHaveValue('escuro');
+  await fundo(page).toHaveCSS('background-color', FUNDO.escuro);
+});
+
 test('no papel, o painel sai sempre claro', async ({ page }) => {
   await page.context().addCookies([{ name: 'tema', value: 'escuro', url: 'http://localhost:3100' }]);
   await page.goto('/');

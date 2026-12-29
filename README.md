@@ -8,7 +8,7 @@ Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal 
 
 A primeira versão tem as oito telas: Hoje, Treino, Evolução, Atividades, Calendário, Metas, Comparar e Recordes. Elas começam com dados fictícios, que dão lugar aos seus quando você conecta o Garmin. As provas e as metas são cadastradas por você.
 
-O painel segue o tema claro ou escuro do seu aparelho. Para fixar um deles, use a escolha de tema no topo de qualquer tela.
+O painel segue o tema claro ou escuro do seu aparelho. Para fixar um deles, use a escolha de tema no topo das telas.
 
 ## Uso pessoal
 
