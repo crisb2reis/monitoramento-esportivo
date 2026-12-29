@@ -3,15 +3,15 @@
 import json
 from datetime import date
 
-from conftest import SENHA
 from sqlalchemy import func, select, text
 
-from app import cofre, conta, datas
+from app import cofre, datas
 from app.banco import abrir_instante
 from app.gravacao import gravar
 from app.modelos import Atividade, Base, ConexaoGarmin, Marca, Noite, Volta
 
 DIA = date(2026, 12, 28)
+APAGAR = {"confirmacao": "APAGAR TUDO"}
 
 
 def encher(s) -> None:
@@ -80,27 +80,20 @@ def test_toda_tabela_e_exportada_ou_fica_de_fora_de_proposito():
     assert {t.__tablename__ for t, _ in EXPORTADAS.values()} == set(Base.metadata.tables) - fora
 
 
-def test_apagar_tudo_exige_a_senha_e_deixa_o_banco_vazio(api, sessao, cofre_aberto):
+def test_apagar_tudo_exige_a_confirmacao_e_deixa_o_banco_vazio(api, sessao, cofre_aberto):
     encher(sessao)
-    apagar = lambda senha: api.request("DELETE", "/api/dados", json={"senha": senha})  # noqa: E731
-    assert apagar("senha-errada-1").status_code == 403
-    assert apagar("a\0b").status_code == 422
+    for corpo in (None, {}, {"confirmacao": "apagar"}, {"senha": "senha-de-teste-123"}):
+        assert api.request("DELETE", "/api/dados", json=corpo).status_code == 422
     assert linhas(sessao, Noite) == 1
-    assert apagar(SENHA).status_code == 204
+    assert api.request("DELETE", "/api/dados", json=APAGAR).status_code == 204
     assert {t.name: linhas(sessao, t) for t in Base.metadata.sorted_tables if linhas(sessao, t)} == {}
     assert api.get("/api/dados").status_code == 401
-    assert api.get("/api/conta").json() == {"configurada": False}
-
-
-def test_apagar_tudo_tem_limite_de_tentativas(api, sessao):
-    for _ in range(conta.TENTATIVAS):
-        assert api.request("DELETE", "/api/dados", json={"senha": "senha-errada-1"}).status_code == 403
-    assert api.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 429
+    assert api.get("/api/conta").json()["configurada"] is False
 
 
 def test_chave_testada_enquanto_a_conta_e_apagada_nao_e_guardada(api, sessao, cofre_aberto, monkeypatch):
     def apagar_no_meio(_):
-        assert api.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 204
+        assert api.request("DELETE", "/api/dados", json=APAGAR).status_code == 204
 
     monkeypatch.setattr("app.garmin.conexao.testar", apagar_no_meio)
     r = api.post("/api/garmin", json={"chave": "chave-de-teste", "vence_em": str(datas.hoje())})

@@ -4,9 +4,12 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { entrar } from '../../lib/acoes.ts';
 import { api } from '../../lib/api.ts';
+import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
 import { escala } from '../../lib/escala.ts';
 import { duracao, esforco, horas, plural, ritmo, watts } from '../../lib/formato.ts';
+import { textoDoAviso } from '../../lib/google.ts';
 import { Legenda, Minis, Numero } from '../../ui/Basicos.tsx';
+import { EntrarComGoogle } from '../../ui/EntrarComGoogle.tsx';
 import { FormularioDeAcesso } from '../../ui/FormularioDeAcesso.tsx';
 import { BarrasH, Colunas, Linhas } from '../../ui/Graficos.tsx';
 import { Hipnograma } from '../../ui/Hipnograma.tsx';
@@ -171,8 +174,8 @@ function Instalar() {
           <p>Cada pessoa instala o próprio painel, no próprio computador. Seus treinos ficam no seu banco de dados, sem anúncios nem rastreamento, e você pode baixar ou apagar tudo quando quiser.</p>
         </div>
         <ol className="etapas">
-          <li><h3>Instale</h3><p>Com o Docker, um comando põe o painel no ar.</p></li>
-          <li><h3>Explore</h3><p>Ele começa com dados de exemplo, para você conhecer todas as telas.</p></li>
+          <li><h3>Instale</h3><p>Crie um cliente de login no Google, como explica o README. Com o Docker, um comando põe o painel no ar.</p></li>
+          <li><h3>Entre com o Google</h3><p>A primeira conta a entrar é a dona do painel. Ele começa com dados de exemplo, para você conhecer todas as telas.</p></li>
           <li><h3>Conecte o relógio</h3><p>Crie a chave de cifragem, como explica o README, e cadastre a sua chave pessoal do Garmin. O histórico de até 12 meses chega sozinho.</p></li>
         </ol>
         <div className="convites">
@@ -184,8 +187,9 @@ function Instalar() {
   );
 }
 
-export default async function Entrar() {
-  if (!(await api.conta()).configurada) redirect('/configurar');
+export default async function Entrar({ searchParams }: { searchParams: Busca }) {
+  const [conta, aviso] = [await api.conta(), await parametro(searchParams, 'aviso')];
+  if (!conta.configurada) redirect(endereco('/configurar', { aviso }));
   return (
     <div className={`vitrine ${inclinada.variable}`}>
       <a className="pular" href="#entrar">Ir para a entrada</a>
@@ -205,7 +209,15 @@ export default async function Entrar() {
             </div>
             <section className="painel" id="entrar" tabIndex={-1} aria-labelledby="titulo-entrar">
               <h2 id="titulo-entrar">Entrar no painel</h2>
-              <FormularioDeAcesso acao={entrar} botao="Entrar" />
+              {conta.com_senha ? (
+                <>
+                  <p>{conta.google ? 'O painel agora usa a conta Google. Entre com a senha uma última vez para ligar a sua.' : 'O painel agora usa a conta Google, mas ela ainda não foi configurada aqui. Por enquanto, entre com a senha.'}</p>
+                  <p role="alert" className="erro">{textoDoAviso(aviso)}</p>
+                  <FormularioDeAcesso acao={entrar} />
+                </>
+              ) : (
+                <EntrarComGoogle configurado={conta.google} aviso={textoDoAviso(aviso)} />
+              )}
             </section>
           </div>
           <Paisagem />

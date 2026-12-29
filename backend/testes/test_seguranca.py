@@ -53,7 +53,7 @@ def test_logs_nao_trazem_chave_token_senha_nem_dados(
     token = api.headers["Authorization"].removeprefix("Bearer ")
     api.post("/api/sessoes", json={"usuario": "atleta", "senha": SENHA})
     api.post("/api/sessoes", json={"usuario": "atleta", "senha": "senha-errada-789"})
-    api.post("/api/conta", json={"usuario": "atleta", "senha": ["senha-errada-789"]})
+    api.post("/api/sessoes", json={"usuario": "atleta", "senha": ["senha-errada-789"]})
     api.get("/api/hoje")
     cofre.decifrar(cofre.cifrar(CHAVE_DO_GARMIN))
 
@@ -117,11 +117,10 @@ def test_valores_fora_do_esperado_sao_recusados(api, com_dados, rota):
     assert api.get(rota).status_code == 422
 
 
-@pytest.mark.parametrize("rota", ["/api/sessoes", "/api/conta"])
 @pytest.mark.parametrize("campo", ["usuario", "senha"])
 @pytest.mark.parametrize("invalido", ["\\u0000", "\\ud800"])
-def test_caracteres_invalidos_sao_recusados(visitante, rota, campo, invalido):
+def test_caracteres_invalidos_sao_recusados(visitante, campo, invalido):
     valores = {"usuario": "atleta", "senha": SENHA, campo: f"texto-comprido{invalido}"}
     corpo = "{" + ", ".join(f'"{k}": "{v}"' for k, v in valores.items()) + "}"
-    r = visitante.post(rota, content=corpo, headers={"Content-Type": "application/json"})
+    r = visitante.post("/api/sessoes", content=corpo, headers={"Content-Type": "application/json"})
     assert r.status_code == 422

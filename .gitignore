@@ -14,6 +14,8 @@ playwright-report/
 .env
 .env.*
 !.env.example
+# O arquivo do cliente OAuth que o Google oferece para baixar
+client_secret*.json
 dados-garmin/
 copias/
 # Arquivos de treino têm localização e dados de saúde

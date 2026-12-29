@@ -7,6 +7,8 @@ flowchart LR
   B --> P[(PostgreSQL)]
   S[Sincronização em segundo plano] --> P
   S --> G[API Personal do Garmin]
+  N -. só na entrada .-> O[Login do Google]
+  B -. só na entrada .-> O
 ```
 
 ## Quem faz o quê
@@ -21,6 +23,7 @@ flowchart LR
 ## Regras
 
 - **O navegador fala só com o Next.js.** O Next.js consulta o backend pela rede interna, então o backend não precisa ficar exposto.
+- **A entrada passa pelo Google.** O Next.js leva a pessoa até lá e recebe a volta. O backend troca o código pela identidade, com o segredo do cliente, e abre a sessão do painel. Veja [google.md](google.md).
 - **As telas leem somente o PostgreSQL.** Assim, continuam funcionando com o Garmin fora do ar.
 - **A sincronização roda em um processo próprio.** É o `app.garmin.sincronizar`, com a mesma imagem do backend e outro comando. O botão das telas só deixa um pedido no banco, que esse processo atende em segundos.
 - **O esquema muda só por migração**, em `backend/migracoes/`. No Docker, o serviço `migracao` aplica as pendentes antes de o backend iniciar.
@@ -75,13 +78,15 @@ A API e a sincronização entram no banco como `painel_api`, que não é adminis
 
 ## Configuração
 
-Todas as variáveis são opcionais no uso local. O modelo está em `.env.example`.
+Só o cliente do Google é necessário no uso local. O modelo está em `.env.example`.
 
 | Variável | Usada por | Padrão |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
 | `POSTGRES_PASSWORD_API` | Docker Compose e `app.acesso` | a mesma da `POSTGRES_PASSWORD`. Pode mudar a qualquer momento |
 | `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder conectar o Garmin nem fazer backup |
+| `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Backend | vazias, sem poder entrar com o Google. Veja [google.md](google.md) |
+| `ENDERECO_DO_PAINEL` | Backend, para a volta do Google | `http://localhost:3003` |
 | `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
 | `PASTA_DAS_COPIAS` | Backup, fora do Docker | `copias`, na raiz do projeto |
 | `GUARDAR_COPIAS` | Backup | 14 |

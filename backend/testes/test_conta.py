@@ -2,18 +2,22 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, insert, select, update
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import IntegrityError
 
 from app.banco import identificar
-from app.config import config
 from app.conta import JANELA, TENTATIVAS, TENTATIVAS_NO_PAINEL
-from app.ficticios import carregar
 from app.main import app
 from app.modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
 from app.redefinir_senha import redefinir
 
 SENHA = "senha-de-teste-123"
-PUBLICAS = {("GET", "/api/conta"), ("POST", "/api/conta"), ("POST", "/api/sessoes"), ("GET", "/saude")}
+PUBLICAS = {
+    ("GET", "/api/conta"),
+    ("POST", "/api/google/inicio"),
+    ("POST", "/api/google/entrada"),
+    ("POST", "/api/sessoes"),
+    ("GET", "/saude"),
+}
 PROTEGIDAS = [
     (metodo.upper(), caminho)
     for caminho, metodos in app.openapi()["paths"].items()
@@ -34,26 +38,10 @@ def test_a_lista_de_rotas_protegidas_nao_esta_vazia():
     assert ("GET", "/api/hoje") in PROTEGIDAS and len(PROTEGIDAS) >= 9
 
 
-def test_conta_unica(visitante, sem_conta):
-    assert visitante.get("/api/conta").json() == {"configurada": False}
-    assert visitante.post("/api/conta", json={"usuario": "Ana", "senha": SENHA}).status_code == 201
-    assert visitante.get("/api/conta").json() == {"configurada": True}
-    r = visitante.post("/api/conta", json={"usuario": "Bia", "senha": SENHA})
-    assert r.status_code == 409
-    assert list(sem_conta.scalars(select(Usuario.nome))) == ["ana"]
-
-
 def test_o_banco_recusa_duas_contas_com_o_mesmo_usuario(sem_conta, sessao):
     identificar(sem_conta, None)
     with pytest.raises(IntegrityError, match="uq_usuario_nome"):
         sem_conta.execute(insert(Usuario).values(id=2, nome="atleta", senha_hash="x"))
-
-
-def test_conta_nova_comeca_com_os_dados_ficticios(visitante, sem_conta, monkeypatch):
-    monkeypatch.setattr(config, "dados_ficticios", True)
-    r = visitante.post("/api/conta", json={"usuario": "Ana", "senha": SENHA})
-    entrada = {"Authorization": f"Bearer {r.json()['token']}"}
-    assert visitante.get("/api/situacao", headers=entrada).json()["origem"] == "ficticio"
 
 
 def test_redefinir_senha_com_mais_de_uma_conta(sem_conta):
@@ -67,6 +55,7 @@ def test_redefinir_senha_com_mais_de_uma_conta(sem_conta):
     with pytest.raises(ValueError, match="Não há conta"):
         redefinir(sem_conta, "outra-senha-456", "carla")
     assert redefinir(sem_conta, "outra-senha-456", " Bia ") == "bia"
+    identificar(sem_conta, None)
     assert list(sem_conta.scalars(select(SessaoDeAcesso.token_hash))) == ["1"]
     assert sem_conta.get(Usuario, 1).senha_hash == "ana"
 
@@ -103,13 +92,6 @@ def test_senha_e_token_nao_ficam_legiveis_no_banco(api, sessao):
     assert usuario.senha_hash.startswith("$argon2id$") and SENHA not in usuario.senha_hash
     token = api.headers["Authorization"].removeprefix("Bearer ")
     assert token not in list(sessao.scalars(select(SessaoDeAcesso.token_hash)))
-
-
-@pytest.mark.parametrize("senha", ["curta", "x" * 129])
-def test_senha_invalida_e_recusada_sem_ser_repetida(visitante, senha):
-    r = visitante.post("/api/conta", json={"usuario": "ana", "senha": senha})
-    assert r.status_code == 422
-    assert senha not in r.text
 
 
 def test_redefinir_senha_encerra_as_sessoes(api, sessao):
@@ -158,13 +140,3 @@ def test_redefinir_senha_desfaz_o_bloqueio(api, sessao):
         api.post("/api/sessoes", json={"usuario": "atleta", "senha": "senha-errada-1"})
     redefinir(sessao, "outra-senha-456")
     assert api.post("/api/sessoes", json={"usuario": "atleta", "senha": "outra-senha-456"}).status_code == 201
-
-
-def test_falha_nos_dados_ficticios_nao_impede_a_conta_nova(visitante, sem_conta, monkeypatch, caplog):
-    def falhar(s):
-        raise OperationalError("segredo", {}, Exception())
-
-    monkeypatch.setattr(config, "dados_ficticios", True)
-    monkeypatch.setattr(carregar, "carregar", falhar)
-    assert visitante.post("/api/conta", json={"usuario": "eu", "senha": SENHA}).status_code == 201
-    assert "Os dados de exemplo não foram gravados (OperationalError)" in caplog.text

@@ -4,6 +4,7 @@ import { diaDaSemana, diasEntre, somarDias } from '../lib/datas.ts';
 import { endereco, parametro } from '../lib/endereco.ts';
 import { ARQUIVO_MAXIMO, lerNumero, lerTempo, recusarArquivo } from '../lib/entrada.ts';
 import { escala, passoRedondo } from '../lib/escala.ts';
+import { avisoDaResposta, irPara, textoDoAviso } from '../lib/google.ts';
 import { modeloDaPlanilha } from '../lib/modelo.ts';
 import { cabecalhos, recusar } from '../lib/protecao.ts';
 import { bpm, comSinal, decimal, diaMes, diaMesAno, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
@@ -102,4 +103,13 @@ test('o modelo da planilha começa na próxima semana e abre no Excel em portugu
   assert.equal(linhas[0], '\uFEFFData;Modalidade;Treino;Distância (km);Duração;Observações');
   assert.equal(linhas[1], '05/01/2027;corrida;Rodagem leve;8;50 min;Ritmo de conversa');
   for (const l of linhas.slice(0, -1)) assert.equal(l.split(';').length, 6, l);
+});
+
+test('entrada com o Google: cada falha tem o seu aviso, e o endereço não escreve na tela', () => {
+  assert.match(textoDoAviso(avisoDaResposta(403)), /outra conta Google/);
+  assert.match(textoDoAviso(avisoDaResposta(503)), /configuração/);
+  assert.match(textoDoAviso(avisoDaResposta(500)), /não respondeu/);
+  for (const codigo of [undefined, '', 'inventado', 'toString']) assert.equal(textoDoAviso(codigo), '');
+  const r = irPara('/entrar', 'cancelado');
+  assert.deepEqual([r.status, r.headers.get('location'), r.headers.get('cache-control')], [303, '/entrar?aviso=cancelado', 'no-store']);
 });

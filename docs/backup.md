@@ -5,7 +5,7 @@
 O serviço `copia` grava um arquivo por dia em `copias/`, como `painel-2026-12-29.copia`, e mantém os 14 mais recentes. Mude a quantidade com `GUARDAR_COPIAS` no `.env`. Enquanto o painel só tiver a conta e dados fictícios, nenhuma cópia é feita, para não ocupar o lugar das boas.
 
 - **Entra tudo:** conta, planilha de treino, provas, metas, tipos de treino corrigidos por você, dados importados, progresso da sincronização e a chave do Garmin, que já fica cifrada no banco.
-- **Fica de fora:** sessões abertas e tentativas de entrada. Depois de restaurar, entre de novo com o mesmo usuário e senha.
+- **Fica de fora:** sessões abertas e tentativas de entrada. Depois de restaurar, entre de novo com a mesma conta Google. Uma cópia feita antes de ligar a conta ao Google ainda pede o usuário e a senha daquela época.
 - **Cifragem:** cada arquivo só abre com a `CHAVE_DE_CIFRAGEM` do `.env`. Sem ela no `.env`, nenhuma cópia é feita, e o motivo aparece em `docker compose logs copia`.
 
 A pasta fica no mesmo computador que o banco. Copie os arquivos de vez em quando para outro lugar, e guarde a `CHAVE_DE_CIFRAGEM` separada deles.
@@ -22,7 +22,7 @@ Ela leva a hora no nome, não troca a cópia do dia e só sai da pasta se você 
 
 A restauração só funciona em um banco sem dados seus, para nunca apagar nada por engano. Um painel recém-instalado serve, se você ainda não criou a conta nele.
 
-1. Em um computador novo, baixe o projeto e coloque no `.env` a mesma `CHAVE_DE_CIFRAGEM` de quando a cópia foi feita.
+1. Em um computador novo, baixe o projeto e coloque no `.env` a mesma `CHAVE_DE_CIFRAGEM` de quando a cópia foi feita. Preencha também o cliente do Google, como em [google.md](google.md).
 2. Coloque o arquivo na pasta `copias`.
 3. Suba só o banco e restaure:
 

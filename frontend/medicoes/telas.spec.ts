@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SENHA, TELAS, USUARIO } from '../testes/telas/comum.ts';
+import { TELAS } from '../testes/telas/comum.ts';
 
 const VEZES = 3;
 const META = { lcp: 2500, inp: 200, cls: 0.1 };
@@ -25,12 +25,12 @@ function observar() {
 }
 
 test('mede as oito telas em um celular intermediário', async ({ page, context }) => {
-  await page.goto('/configurar');
-  await page.getByLabel('Usuário').fill(USUARIO);
-  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
-  await page.getByLabel('Repita a senha').fill(SENHA);
-  await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page).toHaveURL('/');
+  // A conta de backend/medicoes/volume.py, que entra com senha e dispensa o Google.
+  await page.goto('/entrar');
+  await page.getByLabel('Usuário').fill('medida');
+  await page.getByLabel('Senha').fill('senha-de-medida-123');
+  await page.getByRole('button', { name: 'Entrar com a senha' }).click();
+  await expect(page).toHaveURL(/\/(ligar)?$/);
   const estado = await context.storageState();
 
   const linhas: string[] = [];

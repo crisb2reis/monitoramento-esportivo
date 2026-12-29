@@ -14,6 +14,11 @@ URL = os.environ.get(
 os.environ["DATABASE_URL"] = URL
 os.environ["CHAVE_DE_CIFRAGEM"] = ""
 os.environ["DADOS_FICTICIOS"] = "false"
+# Inventadas. Sem elas, o .env de quem roda os testes seria usado.
+os.environ["GOOGLE_CLIENT_ID"] = "cliente-de-teste"
+os.environ["GOOGLE_CLIENT_SECRET"] = "segredo-de-teste"
+os.environ["GOOGLE_URL_DO_TOKEN"] = "http://127.0.0.1:9"
+os.environ["ENDERECO_DO_PAINEL"] = "http://localhost:3003"
 os.environ["FUSO_HORARIO"] = "America/Sao_Paulo"
 # Endereço sem servidor: um teste que esqueça de simular o Garmin falha em vez de chamar a API real.
 os.environ["GARMIN_PERSONAL_API_BASE_URL"] = "http://127.0.0.1:9"
@@ -24,6 +29,7 @@ from cryptography.fernet import Fernet  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from garmin_falso import falso  # noqa: E402, F401
+from google_falso import google  # noqa: E402, F401
 from pydantic import SecretStr  # noqa: E402
 from sqlalchemy import create_engine, event  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402

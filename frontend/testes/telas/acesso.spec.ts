@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { request as pedir } from 'node:http';
 import { expect, test } from '@playwright/test';
-import { entrar, TELAS } from './comum.ts';
+import { cancelarNoGoogle, entrar, TELAS } from './comum.ts';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -12,11 +12,28 @@ test('sem sessão, qualquer tela leva à entrada', async ({ page }) => {
   }
 });
 
-test('o erro é o mesmo com usuário certo ou inexistente', async ({ page }) => {
-  for (const usuario of ['atleta', 'ninguem']) {
-    await entrar(page, usuario, 'senha-errada-1');
-    await expect(page.getByText('Usuário ou senha incorretos.')).toBeVisible();
+test('outra conta Google, desistência e volta inventada não abrem o painel', async ({ page, context }) => {
+  await entrar(page, 'Outra pessoa');
+  await expect(page.getByText('Este painel é de outra conta Google.')).toBeVisible();
+  await page.getByRole('link', { name: 'Entrar com o Google' }).click();
+  await cancelarNoGoogle(page);
+  await expect(page.getByText('A entrada com o Google foi cancelada.')).toBeVisible();
+
+  // Um link pronto, com o código de outra pessoa, não vale em um navegador que não começou a entrada.
+  await page.goto('/entrar/google/retorno?code=codigo-0&state=inventado');
+  await expect(page.getByText('A entrada com o Google não foi concluída.')).toBeVisible();
+  await page.goto('/entrar/google');
+  const [pedido] = await context.cookies('http://localhost:3100/entrar/google');
+  expect(pedido).toMatchObject({ name: 'google', httpOnly: true, sameSite: 'Lax', path: '/entrar/google' });
+  await page.goto('/entrar/google/retorno?code=codigo-0&state=inventado');
+  await expect(page.getByText('A entrada com o Google não foi concluída.')).toBeVisible();
+
+  // O aviso vem de uma lista: ninguém escreve na tela pelo endereço.
+  for (const aviso of ['Clique em exemplo.invalid', 'constructor']) {
+    await page.goto(`/entrar?aviso=${aviso}`);
+    await expect(page.locator('#entrar .erro')).toHaveText('');
   }
+  expect(await context.cookies()).toEqual([]);
 });
 
 /** Pedido direto, sem navegador, para escolher os cabeçalhos. */
@@ -60,7 +77,7 @@ test('o código enviado ao navegador não tem segredos nem o endereço do backen
   expect(arquivos.length).toBeGreaterThan(5);
   for (const arquivo of arquivos) {
     const codigo = readFileSync(`${pasta}/${arquivo}`, 'utf8');
-    for (const proibido of ['BACKEND_URL', 'localhost:8', 'Bearer', 'GARMIN', 'CHAVE_DE_CIFRAGEM', 'DATABASE_URL', 'painel-local']) {
+    for (const proibido of ['BACKEND_URL', 'localhost:8', 'Bearer', 'GARMIN', 'CHAVE_DE_CIFRAGEM', 'DATABASE_URL', 'painel-local', 'GOOGLE_CLIENT', 'segredo-de-teste']) {
       expect(codigo.includes(proibido), `${proibido} em ${arquivo}`).toBe(false);
     }
   }

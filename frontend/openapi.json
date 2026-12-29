@@ -11,7 +11,7 @@
           "conta"
         ],
         "summary": "Situacao Da Conta",
-        "description": "Diz só se a configuração inicial já foi feita.",
+        "description": "O que a tela de entrada precisa mostrar.",
         "operationId": "situacao_da_conta_api_conta_get",
         "responses": {
           "200": {
@@ -25,45 +25,6 @@
             }
           }
         }
-      },
-      "post": {
-        "tags": [
-          "conta"
-        ],
-        "summary": "Criar Conta",
-        "operationId": "criar_conta_api_conta_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NovaConta"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Acesso"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/sessoes": {
@@ -72,6 +33,7 @@
           "conta"
         ],
         "summary": "Entrar",
+        "description": "Só para contas ainda não ligadas ao Google. Depois de ligar, elas não têm mais senha.",
         "operationId": "entrar_api_sessoes_post",
         "requestBody": {
           "content": {
@@ -117,6 +79,74 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/google/inicio": {
+      "post": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Comecar",
+        "operationId": "comecar_api_google_inicio_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inicio"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/google/entrada": {
+      "post": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Entrar",
+        "description": "Entra, liga a conta que ainda usa senha ou cria a primeira conta do painel.",
+        "operationId": "entrar_api_google_entrada_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Resposta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acesso"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1651,16 +1681,15 @@
       },
       "Confirmacao": {
         "properties": {
-          "senha": {
+          "confirmacao": {
             "type": "string",
-            "format": "password",
-            "title": "Senha",
-            "writeOnly": true
+            "const": "APAGAR TUDO",
+            "title": "Confirmacao"
           }
         },
         "type": "object",
         "required": [
-          "senha"
+          "confirmacao"
         ],
         "title": "Confirmacao"
       },
@@ -2762,6 +2791,24 @@
         ],
         "title": "Importados"
       },
+      "Inicio": {
+        "properties": {
+          "endereco": {
+            "type": "string",
+            "title": "Endereco"
+          },
+          "pedido": {
+            "type": "string",
+            "title": "Pedido"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endereco",
+          "pedido"
+        ],
+        "title": "Inicio"
+      },
       "Leitura": {
         "properties": {
           "treinos": {
@@ -3484,30 +3531,6 @@
         ],
         "title": "NovaChave"
       },
-      "NovaConta": {
-        "properties": {
-          "usuario": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Usuario"
-          },
-          "senha": {
-            "type": "string",
-            "maxLength": 128,
-            "minLength": 10,
-            "format": "password",
-            "title": "Senha",
-            "writeOnly": true
-          }
-        },
-        "type": "object",
-        "required": [
-          "usuario",
-          "senha"
-        ],
-        "title": "NovaConta"
-      },
       "NovoTreino": {
         "properties": {
           "data": {
@@ -3831,6 +3854,38 @@
         ],
         "title": "Recordes"
       },
+      "Resposta": {
+        "properties": {
+          "pedido": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "format": "password",
+            "title": "Pedido",
+            "writeOnly": true
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "State"
+          },
+          "codigo": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "format": "password",
+            "title": "Codigo",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "pedido",
+          "state",
+          "codigo"
+        ],
+        "title": "Resposta"
+      },
       "Resumo": {
         "properties": {
           "id": {
@@ -4106,11 +4161,21 @@
           "configurada": {
             "type": "boolean",
             "title": "Configurada"
+          },
+          "com_senha": {
+            "type": "boolean",
+            "title": "Com Senha"
+          },
+          "google": {
+            "type": "boolean",
+            "title": "Google"
           }
         },
         "type": "object",
         "required": [
-          "configurada"
+          "configurada",
+          "com_senha",
+          "google"
         ],
         "title": "SituacaoDaConta"
       },
