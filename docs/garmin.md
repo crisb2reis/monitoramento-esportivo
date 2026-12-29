@@ -88,7 +88,7 @@ O resumo da atividade vem da mensagem `session`, e as curvas, das mensagens `rec
 | Potência máxima e normalizada, limiar, intensidade e TSS | `max_power`, `normalized_power`, `threshold_power`, `intensity_factor`, `training_stress_score` | Medidor de potência |
 
 - **Cadência:** o FIT conta as voltas de uma perna só. Na corrida, o painel dobra o número para mostrar passos por minuto. Zero quer dizer sem sensor, ou parado, e não entra nas médias das curvas.
-- **Curvas:** frequência cardíaca, altitude, cadência e potência, e também velocidade no pedal. O treino é dividido em até 120 intervalos iguais, de no mínimo 10 segundos, e cada ponto é a média do seu. As pausas não contam. Um intervalo sem leitura vira uma lacuna.
+- **Curvas:** frequência cardíaca, altitude, cadência e potência, e também velocidade no pedal. O treino é dividido em até 120 intervalos iguais, de no mínimo 10 segundos, e cada ponto é a média do seu. As pausas não contam. Um intervalo sem leitura vira uma lacuna. Se o relógio mudou de data no meio e o treino parece durar mais de 48 horas, ele fica sem curvas.
 - **Mais de um resumo no arquivo**, como em um triatlo: as medidas ficam sem dado, porque não dá para saber qual é o da atividade.
 - **VO2 máx.** não faz parte do formato público do FIT, então o painel não o lê daqui.
 
