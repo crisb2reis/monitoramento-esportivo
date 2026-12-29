@@ -21,13 +21,6 @@ CHAVE_DO_GARMIN = "chave-pessoal-de-mentira"
 DADO_DE_SAUDE = 987654321
 
 
-@pytest.fixture
-def cofre_aberto(monkeypatch):
-    chave = Fernet.generate_key().decode()
-    monkeypatch.setattr(config, "chave_de_cifragem", SecretStr(chave))
-    return chave
-
-
 def test_chave_do_garmin_cifrada_volta_so_com_a_chave_de_cifragem(cofre_aberto, monkeypatch):
     cifrada = cofre.cifrar(CHAVE_DO_GARMIN)
     assert CHAVE_DO_GARMIN.encode() not in cifrada

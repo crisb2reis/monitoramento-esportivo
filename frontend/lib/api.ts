@@ -31,13 +31,13 @@ const autorizacao = async (): Promise<Record<string, string>> => {
 };
 
 /** Envia uma ação de conta. Quem chama decide o que fazer com cada resposta. */
-export async function enviar(metodo: 'POST' | 'DELETE', rota: string, corpo?: object): Promise<Response> {
+export async function enviar(metodo: 'POST' | 'DELETE', rota: string, corpo?: object, limiteMs = TEMPO_LIMITE_MS): Promise<Response> {
   return fetch(new URL(rota, BACKEND), {
     method: metodo,
     headers: { ...(await autorizacao()), 'Content-Type': 'application/json' },
     body: corpo && JSON.stringify(corpo),
     cache: 'no-store',
-    signal: AbortSignal.timeout(TEMPO_LIMITE_MS),
+    signal: AbortSignal.timeout(limiteMs),
   });
 }
 
@@ -45,6 +45,7 @@ export const api = {
   conta: () => consultar('/api/conta'),
   // cache() evita repetir a consulta dentro da mesma página.
   situacao: cache(() => consultar('/api/situacao')),
+  garmin: cache(() => consultar('/api/garmin')),
   hoje: () => consultar('/api/hoje'),
   treino: () => consultar('/api/treino'),
   evolucao: () => consultar('/api/evolucao'),

@@ -1,6 +1,10 @@
 """Testes em um PostgreSQL de verdade. O banco indicado é apagado a cada execução."""
 
+import base64
+import json
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
@@ -8,17 +12,20 @@ URL = os.environ.get(
     "DATABASE_URL_TESTE", "postgresql+psycopg://painel:painel-local@localhost:5434/painel_teste"
 )
 os.environ["DATABASE_URL"] = URL
-os.environ["GARMIN_PERSONAL_API_KEY"] = ""
+os.environ["CHAVE_DE_CIFRAGEM"] = ""
 os.environ["FUSO_HORARIO"] = "America/Sao_Paulo"
 # Endereço sem servidor: um teste que esqueça de simular o Garmin falha em vez de chamar a API real.
 os.environ["GARMIN_PERSONAL_API_BASE_URL"] = "http://127.0.0.1:9"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config as ConfigAlembic  # noqa: E402
+from cryptography.fernet import Fernet  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from pydantic import SecretStr  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.banco import abrir_sessao, motor  # noqa: E402
+from app.config import config  # noqa: E402
 from app.ficticios.carregar import carregar  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -64,3 +71,42 @@ def api(visitante):
 def com_dados(sessao):
     carregar(sessao)
     return sessao
+
+
+@pytest.fixture
+def cofre_aberto(monkeypatch):
+    chave = Fernet.generate_key().decode()
+    monkeypatch.setattr(config, "chave_de_cifragem", SecretStr(chave))
+    return chave
+
+
+@pytest.fixture
+def servidor(monkeypatch):
+    """Garmin de mentira, neste computador, que confere a troca da chave pelo token."""
+    corpo = base64.urlsafe_b64encode(json.dumps({"exp": 4102444800}).encode()).decode().rstrip("=")
+    token = f"a.{corpo}.b"
+    pedidos = []
+
+    class Garmin(BaseHTTPRequestHandler):
+        def responder(self, esperado: str, resposta: str) -> None:
+            pedidos.append((self.command, self.path))
+            certo = self.headers["Authorization"] == esperado
+            self.send_response(200 if certo else 401)
+            self.end_headers()
+            self.wfile.write((resposta if certo else "dado-pessoal").encode())
+
+        def do_POST(self):
+            self.responder("ApiKey chave-de-teste", token)
+
+        def do_GET(self):
+            self.responder(f"Bearer {token}", "{}")
+
+        def log_message(self, *_):
+            pass
+
+    http = HTTPServer(("127.0.0.1", 0), Garmin)
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+    monkeypatch.setenv("GARMIN_PERSONAL_API_BASE_URL", f"http://127.0.0.1:{http.server_port}")
+    yield pedidos
+    http.shutdown()
+    http.server_close()

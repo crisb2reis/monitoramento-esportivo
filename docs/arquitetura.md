@@ -14,9 +14,9 @@ flowchart LR
 | Parte | Responsabilidade | Não faz |
 | --- | --- | --- |
 | Frontend | Monta as telas no servidor e formata números e datas | Não chama o Garmin, não acessa o banco e não calcula indicadores |
-| Backend | API do painel, cálculos e acesso ao banco | Não chama o Garmin durante o pedido de uma tela |
+| Backend | API do painel, cálculos e acesso ao banco | Não chama o Garmin durante o pedido de uma tela. A exceção é testar a chave ao cadastrá-la |
 | Banco | Guarda os dados em unidades padrão | |
-| Garmin (`backend/app/garmin/`) | Único lugar que conhece a API do Garmin | Não é importado pelas rotas |
+| Garmin (`backend/app/garmin/`) | Único lugar que conhece a API do Garmin | Não é carregado pelas telas |
 
 ## Regras
 
@@ -32,7 +32,7 @@ flowchart LR
 | Conteúdo | Onde fica |
 | --- | --- |
 | Usuário e sessões do painel | `usuario`, `sessoes` |
-| Conexão com o Garmin, com a chave só cifrada | `conexao_garmin` (usada a partir da [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3)) |
+| Conexão com o Garmin, com a chave só cifrada | `conexao_garmin` (`backend/app/chave.py`) |
 | Execuções de sincronização | `sincronizacoes` (usada a partir da [#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6)) |
 | Um registro por dia | `noites`, `hrv`, `resumos_diarios` |
 | Atividades, com o tempo em cada zona na coluna `zonas_s` | `atividades` |
@@ -60,8 +60,7 @@ Todas as variáveis são opcionais no uso local. O modelo está em `.env.example
 | Variável | Usada por | Padrão |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
-| `GARMIN_PERSONAL_API_KEY` | Backend | vazia, com o Garmin desligado |
-| `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder guardar a chave do Garmin no banco |
+| `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder conectar o Garmin |
 | `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
 | `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5434 |
 | `DATABASE_URL_TESTE` | Testes do backend | banco `painel_teste` local |

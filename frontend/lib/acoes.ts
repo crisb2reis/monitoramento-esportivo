@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { enviar } from './api.ts';
 import type { components } from './contrato';
@@ -52,4 +53,45 @@ export async function sair() {
   if (!r.ok && r.status !== 401) throw new Error(`O backend respondeu ${r.status} ao sair`);
   await apagarToken();
   redirect('/entrar');
+}
+
+export interface Retorno {
+  erro: string;
+  certo: string;
+  /** Devolvido depois de um erro, para não precisar digitar de novo. A chave nunca volta. */
+  venceEm?: string;
+}
+
+// O teste da chave faz dois pedidos ao Garmin. Cada um espera até 15 s para conectar e 15 s pela resposta.
+const LIMITE_DO_TESTE_MS = 65_000;
+
+async function mudarGarmin(metodo: 'POST' | 'DELETE', rota: string, corpo?: object): Promise<string | null> {
+  let r: Response;
+  try {
+    r = await enviar(metodo, rota, corpo, LIMITE_DO_TESTE_MS);
+  } catch {
+    return SEM_RESPOSTA;
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (r.status === 422) return 'Confira a chave e a data. O vencimento precisa estar entre hoje e daqui a 1 ano.';
+  if (!r.ok) {
+    // Nestes casos o backend já explica em linguagem simples.
+    const { detail } = await r.json().catch(() => ({}));
+    return typeof detail === 'string' ? `${detail}.` : SEM_RESPOSTA;
+  }
+  revalidatePath('/', 'layout');
+  return null;
+}
+
+export async function salvarChave(_: Retorno, dados: FormData): Promise<Retorno> {
+  const venceEm = texto(dados, 'vence_em');
+  const erro = await mudarGarmin('POST', '/api/garmin', { chave: texto(dados, 'chave'), vence_em: venceEm });
+  return erro ? { erro, certo: '', venceEm } : { erro: '', certo: 'A chave funcionou e foi salva.' };
+}
+
+export async function desconectarGarmin(_: Retorno, dados: FormData): Promise<Retorno> {
+  const apagar = texto(dados, 'dados') === 'apagar';
+  if (apagar && !dados.has('confirmo')) return { erro: 'Marque a confirmação para apagar os dados.', certo: '' };
+  const erro = await mudarGarmin('DELETE', `/api/garmin?dados=${apagar ? 'apagar' : 'manter'}`);
+  return { erro: erro ?? '', certo: '' };
 }

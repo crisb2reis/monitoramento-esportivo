@@ -466,6 +466,127 @@
         }
       }
     },
+    "/api/garmin": {
+      "get": {
+        "tags": [
+          "garmin"
+        ],
+        "summary": "Ver Conexao",
+        "operationId": "ver_conexao_api_garmin_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDoGarmin"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "garmin"
+        ],
+        "summary": "Cadastrar Chave",
+        "description": "Testa a chave e só então a guarda, cifrada. Uma nova substitui a anterior e mantém os dados.",
+        "operationId": "cadastrar_chave_api_garmin_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaChave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDoGarmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "garmin"
+        ],
+        "summary": "Desconectar",
+        "description": "Remove a chave. Com dados=apagar, remove também tudo o que foi importado do Garmin.",
+        "operationId": "desconectar_api_garmin_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dados",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "manter",
+                "apagar"
+              ],
+              "type": "string",
+              "title": "Dados"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDoGarmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/saude": {
       "get": {
         "tags": [
@@ -1263,6 +1384,27 @@
         ],
         "title": "Noite"
       },
+      "NovaChave": {
+        "properties": {
+          "chave": {
+            "type": "string",
+            "format": "password",
+            "title": "Chave",
+            "writeOnly": true
+          },
+          "vence_em": {
+            "type": "string",
+            "format": "date",
+            "title": "Vence Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chave",
+          "vence_em"
+        ],
+        "title": "NovaChave"
+      },
       "NovaConta": {
         "properties": {
           "usuario": {
@@ -1472,6 +1614,71 @@
           "configurada"
         ],
         "title": "SituacaoDaConta"
+      },
+      "SituacaoDoGarmin": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "desconectado",
+              "ativa",
+              "vence_em_breve",
+              "ultimos_dias",
+              "vencida",
+              "recusada",
+              "ilegivel"
+            ],
+            "title": "Estado"
+          },
+          "cadastrada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadastrada Em"
+          },
+          "vence_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence Em"
+          },
+          "dias_restantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Restantes"
+          },
+          "tem_dados": {
+            "type": "boolean",
+            "title": "Tem Dados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "cadastrada_em",
+          "vence_em",
+          "dias_restantes",
+          "tem_dados"
+        ],
+        "title": "SituacaoDoGarmin"
       },
       "Treino": {
         "properties": {
