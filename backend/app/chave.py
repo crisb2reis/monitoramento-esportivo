@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from . import cofre
 from .banco import Sessao
 from .datas import dia_local, hoje
-from .modelos import ConexaoGarmin, Importado, Progresso, Sincronizacao
+from .modelos import ConexaoGarmin, Importado, Progresso, Sincronizacao, Usuario
 
 AVISAR_COM = 30
 DESTACAR_COM = 7
@@ -128,6 +128,9 @@ def cadastrar_chave(s: Sessao, dados: NovaChave) -> SituacaoDoGarmin:
         ) from None
     except ErroDoGarmin as erro:
         raise HTTPException(502, f"Não deu para testar a chave: {erro}. Nada foi alterado") from None
+    # A conta pode ter sido apagada durante o teste, que leva alguns segundos.
+    if s.scalar(select(Usuario.id).with_for_update(read=True)) is None:
+        raise HTTPException(401, "Entre para continuar")
     novos = {
         "chave_cifrada": cifrada,
         "vence_em": dados.vence_em,

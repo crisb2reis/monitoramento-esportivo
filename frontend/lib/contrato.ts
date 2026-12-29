@@ -254,6 +254,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar
+         * @description Tudo o que é da pessoa, sem os dados fictícios.
+         */
+        get: operations["exportar_api_dados_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Apagar Tudo
+         * @description Deixa o banco como novo, sem a conta. As cópias de backup são arquivos e não mudam.
+         */
+        delete: operations["apagar_tudo_api_dados_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/metas": {
         parameters: {
             query?: never;
@@ -441,6 +465,14 @@ export interface components {
             a: components["schemas"]["Detalhe"] | null;
             b: components["schemas"]["Detalhe"] | null;
         };
+        /** Confirmacao */
+        Confirmacao: {
+            /**
+             * Senha
+             * Format: password
+             */
+            senha: string;
+        };
         /** DadosDaMeta */
         DadosDaMeta: {
             /** Ano */
@@ -468,6 +500,30 @@ export interface components {
             distancia_m: number;
             /** Tempo Desejado S */
             tempo_desejado_s: number;
+        };
+        /** DadosExportados */
+        DadosExportados: {
+            /**
+             * Formato
+             * @default 1
+             */
+            formato: number;
+            /**
+             * Exportado Em
+             * Format: date-time
+             */
+            exportado_em: string;
+            /**
+             * Fonte
+             * @default Garmin. Os campos citados em 'calculados' vêm de contas do painel com dados do Garmin
+             */
+            fonte: string;
+            /** Tabelas */
+            tabelas: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
         };
         /** Detalhe */
         Detalhe: {
@@ -1396,6 +1452,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SituacaoDoGarmin"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportar_api_dados_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DadosExportados"];
+                };
+            };
+        };
+    };
+    apagar_tudo_api_dados_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { desconectarGarmin, salvarChave } from '../../../lib/acoes.ts';
+import { apagarTudo, desconectarGarmin, salvarChave } from '../../../lib/acoes.ts';
 import { api } from '../../../lib/api.ts';
 import { diaMesAno, SEM_DADO } from '../../../lib/formato.ts';
 import { Minis, Secao } from '../../../ui/Basicos.tsx';
 import { NOME_DO_ESTADO } from '../../../ui/estadoDoGarmin.ts';
-import { DesconectarGarmin, FormularioDaChave } from '../../../ui/FormulariosDoGarmin.tsx';
+import { ApagarTudo, DesconectarGarmin, FormularioDaChave } from '../../../ui/FormulariosDoGarmin.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 
 export const metadata: Metadata = { title: 'Garmin' };
@@ -52,6 +52,11 @@ export default async function Garmin() {
             <DesconectarGarmin key={String(conectado)} acao={desconectarGarmin} conectado={conectado} />
           </Secao>
         )}
+        <Secao titulo="Seus dados" nota="Ficam só neste painel. Nada é enviado a outros serviços.">
+          <p>O arquivo está em JSON, um formato aberto, e traz sono, HRV, treinos, provas e metas. A chave e a senha não entram.</p>
+          <p><a className="botao" href="/exportar" download>Baixar meus dados</a></p>
+          <ApagarTudo acao={apagarTudo} />
+        </Secao>
       </div>
     </Moldura>
   );

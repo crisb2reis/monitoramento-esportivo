@@ -666,6 +666,71 @@
         }
       }
     },
+    "/api/dados": {
+      "get": {
+        "tags": [
+          "dados"
+        ],
+        "summary": "Exportar",
+        "description": "Tudo o que é da pessoa, sem os dados fictícios.",
+        "operationId": "exportar_api_dados_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DadosExportados"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "dados"
+        ],
+        "summary": "Apagar Tudo",
+        "description": "Deixa o banco como novo, sem a conta. As cópias de backup são arquivos e não mudam.",
+        "operationId": "apagar_tudo_api_dados_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirmacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/metas": {
       "get": {
         "tags": [
@@ -1204,6 +1269,21 @@
         ],
         "title": "Comparacao"
       },
+      "Confirmacao": {
+        "properties": {
+          "senha": {
+            "type": "string",
+            "format": "password",
+            "title": "Senha",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "senha"
+        ],
+        "title": "Confirmacao"
+      },
       "DadosDaMeta": {
         "properties": {
           "ano": {
@@ -1271,6 +1351,39 @@
           "tempo_desejado_s"
         ],
         "title": "DadosDaProva"
+      },
+      "DadosExportados": {
+        "properties": {
+          "formato": {
+            "type": "integer",
+            "title": "Formato",
+            "default": 1
+          },
+          "exportado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Exportado Em"
+          },
+          "fonte": {
+            "type": "string",
+            "title": "Fonte",
+            "default": "Garmin. Os campos citados em 'calculados' vêm de contas do painel com dados do Garmin"
+          },
+          "tabelas": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Tabelas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exportado_em",
+          "tabelas"
+        ],
+        "title": "DadosExportados"
       },
       "Detalhe": {
         "properties": {

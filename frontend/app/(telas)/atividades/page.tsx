@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { COR, FalhaNoBloco, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino, Sinal } from '../../../ui/Basicos.tsx';
 import { BarrasH } from '../../../ui/Graficos.tsx';
 import { Rolagem } from '../../../ui/Rolagem.tsx';
+import { Fonte } from '../../../ui/Fonte.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { TipoDoTreino } from '../../../ui/TipoDoTreino.tsx';
 import { ZONAS } from '../../../ui/zonas.ts';
@@ -60,6 +61,7 @@ function Painel({ a }: { a: Detalhe }) {
         <p className="nota">
           {NOME[a.modalidade]}, {semanaDiaMes(a.data)}
         </p>
+        <Fonte />
       </div>
       <Minis itens={numerosDoTreino(a)} />
       <TipoDoTreino key={a.id} a={a} acao={corrigirTipo.bind(null, a.id)} />

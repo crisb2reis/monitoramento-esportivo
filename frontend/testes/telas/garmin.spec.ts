@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { somarDias } from '../../lib/datas.ts';
+import { SENHA } from './comum.ts';
 
 // "Hoje" do backend, no FUSO_HORARIO padrão.
 const em = (dias: number) => somarDias(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(), dias);
@@ -83,4 +85,29 @@ test('cadastra, avisa, troca e desconecta', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Dados fictícios')).toBeVisible();
   expect(erros).toEqual([]);
+});
+
+// O último de todos: deixa o painel sem conta.
+test('baixa os dados e apaga tudo com a senha', async ({ page, request }) => {
+  await page.goto('/garmin');
+  const baixando = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Baixar meus dados' }).click();
+  const arquivo = await baixando;
+  expect(arquivo.suggestedFilename()).toBe('monitoramento-esportivo.json');
+  const { fonte, tabelas } = JSON.parse(readFileSync(await arquivo.path(), 'utf8'));
+  expect(fonte).toContain('Garmin');
+  // Os dados fictícios não são da pessoa.
+  expect(tabelas.atividades.linhas).toEqual([]);
+
+  await page.getByText('Apagar tudo e recomeçar').click();
+  const apagar = page.getByRole('button', { name: 'Apagar tudo' });
+  await page.getByLabel('Sua senha').fill('senha-errada-1');
+  await apagar.click();
+  await expect(page.getByText('Senha incorreta. Nada foi apagado.')).toBeVisible();
+  await page.getByLabel('Sua senha').fill(SENHA);
+  await apagar.click();
+  await expect(page).toHaveURL('/configurar');
+  const semSessao = await request.get('/exportar', { maxRedirects: 0 });
+  expect(semSessao.status()).toBe(303);
+  expect(semSessao.headers().location).toBe('/entrar');
 });

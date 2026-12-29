@@ -1,5 +1,6 @@
 import { Bloco, Minis, NOME, Numero, numerosDoTreino, Secao } from '../../ui/Basicos.tsx';
 import { Colunas, Linhas } from '../../ui/Graficos.tsx';
+import { Fonte } from '../../ui/Fonte.tsx';
 import { Moldura } from '../../ui/Moldura.tsx';
 import { comDados } from '../../ui/Tela.tsx';
 import { api } from '../../lib/api.ts';
@@ -140,6 +141,7 @@ export default comDados(async function Hoje() {
               <p className="nota">
                 {NOME[treino.modalidade]}, {nomeDoDia(treino.data)}, {diaMes(treino.data)}
               </p>
+              <Fonte />
             </div>
             <Ir className="botao cheio" href={`/atividades?id=${treino.id}`}>Ver atividade</Ir>
           </div>
