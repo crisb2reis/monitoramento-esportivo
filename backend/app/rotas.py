@@ -85,8 +85,21 @@ def resumo(a: Atividade) -> dict:
     }
 
 
-def detalhe(a: Atividade) -> dict:
+def tipos(s: Session) -> dict[int, str | None]:
+    """Calculados a cada consulta: mudar, incluir ou apagar uma atividade já vale para todas as telas."""
+    campos = (Atividade.id, Atividade.modalidade, Atividade.data_local, Atividade.duracao_s)
+    return calculos.tipos_de_treino(s.execute(select(*campos, Atividade.zonas_s, Atividade.tipo_manual)))
+
+
+def primeiro_dia(s: Session) -> date | None:
+    colunas = (Atividade.data_local, *(t.data for t in DIARIAS))
+    return min(filter(None, (s.scalar(select(func.min(c))) for c in colunas)), default=None)
+
+
+def detalhe(a: Atividade, tipo: str | None) -> dict:
     return resumo(a) | {
+        "tipo": tipo,
+        "tipo_corrigido": a.tipo_manual is not None,
         "batimentos_por_km": calculos.batimentos_por_km(a),
         "zonas_min": [z / 60 for z in a.zonas_s] if a.zonas_s else None,
         "trecho_km": a.trecho_m / 1000 if a.trecho_m else None,
@@ -147,12 +160,15 @@ def treino(s: Sessao):
     semanas = calculos.semanas_completas(atividades, data, 12)
     quatro_semanas = [a for a in atividades if a.data_local > data - timedelta(days=28)]
     zonas = calculos.minutos_por_zona(quatro_semanas)
-    carga = calculos.carga_diaria(atividades, data, 84)
+    inicio = primeiro_dia(s)
+    carga = calculos.carga_diaria(atividades, data, 84, inicio)
     agora = carga[-1]
+    tem_4_semanas = inicio <= semanas[-5]["inicio"]
+    media_anterior = round(sum(map(calculos.minutos_da_semana, semanas[-5:-1])) / 4)
     return {
         "semanas": semanas,
         "total_ultima_min": calculos.minutos_da_semana(semanas[-1]),
-        "media_anterior_min": round(sum(map(calculos.minutos_da_semana, semanas[-5:-1])) / 4),
+        "media_anterior_min": media_anterior if tem_4_semanas else None,
         "zonas_min": zonas,
         "percentual_leve": round(sum(zonas[:2]) / sum(zonas) * 100) if sum(zonas) else None,
         "atividades_sem_fc": sum(not a.zonas_s for a in quatro_semanas),
@@ -195,7 +211,19 @@ def atividade(s: Sessao, id: Id):
     a = s.get(Atividade, id)
     if a is None:
         raise HTTPException(404, "Atividade não encontrada")
-    return detalhe(a)
+    return detalhe(a, tipos(s)[a.id])
+
+
+@rotas.put("/atividades/{id}/tipo", response_model=esquemas.Detalhe)
+def corrigir_tipo(s: Sessao, id: Id, escolha: esquemas.EscolhaDeTipo):
+    a = s.get(Atividade, id)
+    if a is None:
+        raise HTTPException(404, "Atividade não encontrada")
+    if escolha.tipo and escolha.tipo not in calculos.TIPOS[a.modalidade]:
+        raise HTTPException(422, "Este tipo não existe nesta modalidade")
+    a.tipo_manual = escolha.tipo
+    s.commit()
+    return detalhe(a, tipos(s)[a.id])
 
 
 @rotas.get("/calendario", response_model=esquemas.Calendario)
@@ -251,8 +279,7 @@ def comparar(s: Sessao, a: IdOpcional = None, b: IdOpcional = None):
     par = calculos.par_para_comparar(corridas)
     if par is None:
         return {"opcoes": [resumo(c) for c in corridas], "a": None, "b": None}
-    return {
-        "opcoes": [resumo(c) for c in corridas],
-        "a": detalhe(por_id[a] if a is not None else par[0]),
-        "b": detalhe(por_id[b] if b is not None else par[1]),
-    }
+    escolhidas = (por_id[a] if a is not None else par[0], por_id[b] if b is not None else par[1])
+    por_tipo = tipos(s)
+    x, y = (detalhe(c, por_tipo[c.id]) for c in escolhidas)
+    return {"opcoes": [resumo(c) for c in corridas], "a": x, "b": y}

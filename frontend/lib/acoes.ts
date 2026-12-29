@@ -108,3 +108,16 @@ export async function sincronizarAgora(): Promise<string> {
   revalidatePath('/', 'layout');
   return r.ok ? '' : 'Não deu para sincronizar. Confira a conexão com o Garmin.';
 }
+
+/** Sem tipo, volta a valer a regra do painel. Devolve o erro, ou vazio se deu certo. */
+export async function corrigirTipo(id: number, _: string, dados: FormData): Promise<string> {
+  let r: Response;
+  try {
+    r = await enviar('PUT', `/api/atividades/${Number(id)}/tipo`, { tipo: texto(dados, 'tipo') || null });
+  } catch {
+    return SEM_RESPOSTA;
+  }
+  if (r.status === 401) redirect('/entrar');
+  revalidatePath('/', 'layout');
+  return r.ok ? '' : 'Não deu para salvar o tipo. Recarregue a página e tente de novo.';
+}

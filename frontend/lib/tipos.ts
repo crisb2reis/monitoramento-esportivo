@@ -7,4 +7,5 @@ export type Noite = E['Noite'];
 export type Modalidade = Resumo['modalidade'];
 export type SituacaoDoGarmin = E['SituacaoDoGarmin'];
 export type SituacaoDaSincronizacao = E['SituacaoDaSincronizacao'];
+export type TipoDeTreino = NonNullable<Detalhe['tipo']>;
 export type NomeFase = E['Fase']['fase'];

@@ -183,8 +183,9 @@ def restaurar(arquivo: Path) -> dict:
                 destino.write(dados[t["nome"]])
             if cursor.rowcount != t["linhas"]:
                 raise ErroNaCopia("A cópia está incompleta. Nada foi carregado")
-            for coluna in t["colunas"]:
-                _acertar_contador(cursor, t["nome"], coluna)
+            with _sem_valores():
+                for coluna in t["colunas"]:
+                    _acertar_contador(cursor, t["nome"], coluna)
     try:
         command.upgrade(alembic, "head")
     except SQLAlchemyError as erro:
@@ -251,7 +252,10 @@ def principal(argumentos: list[str]) -> int:
         print(f"{erro}.", file=sys.stderr)
         return 1
     except OperationalError:
-        print("O banco não respondeu. Espere alguns segundos e tente de novo.", file=sys.stderr)
+        print(
+            "O banco não respondeu. Espere alguns segundos e tente de novo. Se continuar, veja docker compose logs banco.",
+            file=sys.stderr,
+        )
         return 1
     except (OSError, SQLAlchemyError, CommandError) as erro:
         print(f"Não deu certo ({type(erro).__name__}).", file=sys.stderr)

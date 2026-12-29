@@ -161,6 +161,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/atividades/{id}/tipo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corrigir Tipo */
+        put: operations["corrigir_tipo_api_atividades__id__tipo_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendario": {
         parameters: {
             query?: never;
@@ -295,9 +312,9 @@ export interface components {
              */
             data: string;
             /** Curta */
-            curta: number;
+            curta: number | null;
             /** Longa */
-            longa: number;
+            longa: number | null;
         };
         /** Comparacao */
         Comparacao: {
@@ -336,6 +353,10 @@ export interface components {
             carga: number | null;
             /** Potencia */
             potencia: number | null;
+            /** Tipo */
+            tipo: ("longao" | "rodagem_leve" | "intervalado" | "pedal_longo" | "pedal_resistencia") | null;
+            /** Tipo Corrigido */
+            tipo_corrigido: boolean;
             /** Batimentos Por Km */
             batimentos_por_km: number | null;
             /** Zonas Min */
@@ -388,6 +409,14 @@ export interface components {
              * Format: password
              */
             senha: string;
+        };
+        /**
+         * EscolhaDeTipo
+         * @description Sem tipo, volta a valer a regra do painel.
+         */
+        EscolhaDeTipo: {
+            /** Tipo */
+            tipo: ("longao" | "rodagem_leve" | "intervalado" | "pedal_longo" | "pedal_resistencia") | null;
         };
         /** Evolucao */
         Evolucao: {
@@ -605,7 +634,7 @@ export interface components {
             /** Total Ultima Min */
             total_ultima_min: number;
             /** Media Anterior Min */
-            media_anterior_min: number;
+            media_anterior_min: number | null;
             /** Zonas Min */
             zonas_min: number[];
             /** Percentual Leve */
@@ -873,6 +902,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detalhe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrigir_tipo_api_atividades__id__tipo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscolhaDeTipo"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

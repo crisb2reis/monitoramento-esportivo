@@ -298,6 +298,18 @@ def test_atividade_corrigida_apagada_e_sem_distancia(conta, sessao):
     assert [p[0] for p in conta.pedidos if p[0].startswith(ARQUIVO)] == [f"{ARQUIVO}/1"]
 
 
+def test_tipo_corrigido_pela_pessoa_sobrevive_a_sincronizacao(conta, sessao):
+    rodar(sessao)
+    a = sessao.scalars(select(Atividade).where(Atividade.id_origem == "1")).one()
+    a.tipo_manual = "longao"
+    sessao.commit()
+    # Mesmo que a atividade tenha mudado no Garmin.
+    conta.treinos[0]["distance"] = 9000.0
+    rodar(sessao)
+    sessao.expire_all()
+    assert (a.distancia_m, a.tipo_manual) == (9000, "longao")
+
+
 def test_lista_vazia_do_garmin_nao_apaga_as_atividades(conta, sessao):
     rodar(sessao)
     conta.treinos.clear()

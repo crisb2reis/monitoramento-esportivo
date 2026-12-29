@@ -54,6 +54,26 @@ test('Atividades filtra, mostra mais e abre o detalhe', async ({ page }) => {
   await expect(detalhe).toContainText('Potência média a cada');
 });
 
+test('o tipo do treino pode ser corrigido e desfeito', async ({ page }, info) => {
+  // Cada projeto usa uma atividade: os dois rodam ao mesmo tempo, no mesmo banco.
+  await page.goto('/atividades?modalidade=corrida');
+  const treino = page.locator('tbody tr').nth(info.project.name === 'celular' ? 4 : 5).getByRole('link');
+  // Abre pelo endereço: a tela já mostra outro treino antes de o escolhido chegar.
+  await page.goto((await treino.getAttribute('href'))!);
+  const tipo = page.getByLabel('Tipo de treino');
+  const calculado = tipo.getByRole('option', { name: /\(calculado\)$/ });
+  await expect(calculado).toHaveCount(1);
+  for (const escolha of ['Intervalado', 'Calculado pelo painel']) {
+    const salvo = page.waitForResponse((r) => r.request().method() === 'POST');
+    await tipo.selectOption(escolha);
+    await page.getByRole('button', { name: 'Salvar tipo' }).click();
+    await salvo;
+    await expect(calculado).toHaveCount(escolha === 'Intervalado' ? 0 : 1);
+    await page.reload();
+    await expect(calculado).toHaveCount(escolha === 'Intervalado' ? 0 : 1);
+  }
+});
+
 test('o mesmo treino tem os mesmos números em todas as telas', async ({ page }) => {
   await page.goto('/');
   const numeros = page.locator('main .painel .minis');

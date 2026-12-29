@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { COR, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino } from '../../ui/Basicos.tsx';
 import { BarrasH } from '../../ui/Graficos.tsx';
 import { Moldura } from '../../ui/Moldura.tsx';
+import { TipoDoTreino } from '../../ui/TipoDoTreino.tsx';
 import { ZONAS } from '../../ui/zonas.ts';
+import { corrigirTipo } from '../../lib/acoes.ts';
 import { api } from '../../lib/api.ts';
 import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
 import { duracao, inteiro, km, ou, plural, ritmo, semanaDiaMes, trecho, watts } from '../../lib/formato.ts';
@@ -47,6 +49,7 @@ function Painel({ a }: { a: Detalhe }) {
         </p>
       </div>
       <Minis itens={numerosDoTreino(a)} />
+      <TipoDoTreino key={a.id} a={a} acao={corrigirTipo.bind(null, a.id)} />
       <div>
         <h3>Zonas de frequência cardíaca</h3>
         {zonas.length ? (
