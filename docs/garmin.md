@@ -9,6 +9,7 @@ O painel lê a [API Personal](https://developer.garmin.com/gc-developer-program/
 | `conversao.py` | Passa cada resposta para as colunas do banco |
 | `fit.py` | Lê o arquivo de cada atividade |
 | `leitura.py` | Junta tudo e entrega linhas com as colunas do banco |
+| `sincronizar.py` | Busca os períodos que faltam e grava no banco |
 | `campos.py` | Mostra quais dados a conta tem, sem valores |
 
 ## O que cada consulta entrega
@@ -30,11 +31,6 @@ A coluna "Na documentação" vem dos formatos publicados para a API. A coluna "C
 
 Campo ausente é gravado como sem dado, nunca como zero. Números negativos também são tratados assim, porque o Garmin os usa para dizer que não mediu. Se faltar uma das cinco zonas, as cinco ficam sem dado, e o painel tenta as do arquivo da atividade.
 
-Duas pendências antes de gravar dados reais:
-
-- A coluna `distancia_m` é obrigatória, e uma atividade em esteira ou rolo pode vir sem distância. Fica para a [#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6).
-- As fases do sono chegam como totais, marcados com `"total": true`. A tela Hoje ainda as desenharia como se fossem a sequência da noite. Fica para a [#9](https://github.com/crisb2reis/monitoramento-esportivo/issues/9).
-
 ## Limites e falhas
 
 - Consultas por dia são divididas em blocos de 28 dias. A lista de atividades vem em páginas de 50.
@@ -50,6 +46,19 @@ Duas pendências antes de gravar dados reais:
 | Consulta recusada com a chave boa (outros 4xx) | Falha só naquela consulta |
 
 Nenhuma mensagem de erro traz a resposta do Garmin nem a chave.
+
+## Sincronização
+
+1. Consulta de novo os últimos 7 dias de cada tipo de dado, para pegar envios atrasados e correções. Se o painel ficou parado, volta até onde tinha chegado.
+2. Baixa o arquivo de cada atividade nova.
+3. Completa até 12 meses de histórico, do mais novo para o mais antigo. Se o Garmin não aceitar datas tão antigas, para ali.
+
+- **Interrupção:** cada bloco é gravado inteiro, junto com o progresso. Se algo cair, a próxima vez continua dali.
+- **Uma por vez:** uma trava no PostgreSQL impede duas ao mesmo tempo e se solta sozinha se o processo cair.
+- **Falhas:** um tipo de dado com problema não impede os outros, e o resultado fica como parcial. Chave recusada, limite de uso ou Garmin fora do ar encerram a tentativa.
+- **Atividade apagada no Garmin:** sai do painel se estiver nos últimos dias consultados. Uma lista vazia nunca apaga nada, porque pode ser uma falha.
+- **Dados fictícios:** são removidos quando chega o primeiro dado real.
+- **Chave trocada ou removida no meio:** a sincronização para e não grava mais nada.
 
 ## Corrida e pedal
 

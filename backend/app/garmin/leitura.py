@@ -1,5 +1,6 @@
 """Dados de um período já com as colunas do banco. Um dia sem dado simplesmente não aparece."""
 
+import logging
 from collections.abc import Callable
 from datetime import date, timedelta
 
@@ -7,13 +8,26 @@ from . import conversao, fit
 from .cliente import Garmin
 from .erros import FormatoInesperado
 
+registro = logging.getLogger(__name__)
+
 
 def converter[T](funcao: Callable[[dict], T | None], respostas: list[dict]) -> list[T]:
     """Um formato desconhecido vira erro próprio, porque o original traria o valor na mensagem."""
-    try:
-        return [x for r in respostas if (x := funcao(r))]
-    except (ArithmeticError, AttributeError, LookupError, OSError, TypeError, ValueError):
-        raise FormatoInesperado from None
+    convertidos, estranhos = [], 0
+    for resposta in respostas:
+        try:
+            convertido = funcao(resposta)
+        except (ArithmeticError, AttributeError, LookupError, OSError, TypeError, ValueError):
+            estranhos += 1
+            continue
+        if convertido:
+            convertidos.append(convertido)
+    # Um registro estranho no meio de outros bons é pulado. Se nenhum serve, o formato mudou.
+    if estranhos and not convertidos:
+        raise FormatoInesperado
+    if estranhos:
+        registro.warning("%s: %d registros em formato desconhecido foram pulados", funcao.__name__, estranhos)
+    return convertidos
 
 
 def noites(g: Garmin, de: date, ate: date) -> list[dict]:

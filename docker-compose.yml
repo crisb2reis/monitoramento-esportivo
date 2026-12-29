@@ -32,6 +32,20 @@ services:
       interval: 5s
       retries: 20
 
+  # Busca os dados no Garmin de tempos em tempos. Sem chave cadastrada, só espera.
+  sincronizacao:
+    build: ./backend
+    command: ["python", "-m", "app.garmin.sincronizar"]
+    init: true
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_PASSWORD:-painel-local}@banco:5432/painel
+      CHAVE_DE_CIFRAGEM: ${CHAVE_DE_CIFRAGEM:-}
+      FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}
+      SINCRONIZAR_A_CADA_MIN: ${SINCRONIZAR_A_CADA_MIN:-60}
+    depends_on:
+      backend: { condition: service_healthy }
+
   frontend:
     build: ./frontend
     environment:

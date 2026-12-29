@@ -46,6 +46,7 @@ export const api = {
   // cache() evita repetir a consulta dentro da mesma página.
   situacao: cache(() => consultar('/api/situacao')),
   garmin: cache(() => consultar('/api/garmin')),
+  sincronizacao: cache(() => consultar('/api/sincronizacao')),
   hoje: () => consultar('/api/hoje'),
   treino: () => consultar('/api/treino'),
   evolucao: () => consultar('/api/evolucao'),

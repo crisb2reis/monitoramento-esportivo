@@ -55,7 +55,8 @@ class Atividade(Importado, Base):
     data_local: Mapped[date]
     modalidade: Mapped[str]
     nome: Mapped[str]
-    distancia_m: Mapped[int]
+    # Vazia em esteira ou rolo sem sensor
+    distancia_m: Mapped[int | None]
     duracao_s: Mapped[int]
     fc_media: Mapped[int | None]
     carga: Mapped[float | None]
@@ -65,6 +66,8 @@ class Atividade(Importado, Base):
     # Corrida: segundos por km. Pedal: watts. Um valor a cada trecho_m metros.
     trecho_m: Mapped[int | None]
     trechos: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
+    # Quando o arquivo do relógio foi lido. Vazio: ainda falta buscar.
+    arquivo_lido_em: Mapped[Instante | None]
 
 
 class Volta(Base):
@@ -203,6 +206,8 @@ class ConexaoGarmin(Base):
     cadastrada_em: Mapped[Instante] = mapped_column(server_default=func.now())
     # Vazio enquanto o Garmin aceitar a chave
     recusada_em: Mapped[Instante | None]
+    # A pessoa pediu para sincronizar agora. Fica vazio quando a sincronização começa.
+    pedida_em: Mapped[Instante | None]
 
 
 class Sincronizacao(Base):
@@ -220,6 +225,19 @@ class Sincronizacao(Base):
     terminada_em: Mapped[Instante | None]
     resultado: Mapped[str | None]
     itens: Mapped[int] = mapped_column(server_default="0")
+    # O que deu errado, em linguagem simples e sem dados pessoais
+    mensagem: Mapped[str | None]
+
+
+class Progresso(Base):
+    """Dias já consultados no Garmin, por tipo de dado. É daqui que a carga inicial continua."""
+
+    __tablename__ = "progresso_da_sincronizacao"
+    __table_args__ = (CheckConstraint("de <= ate", name="ck_progresso_periodo"),)
+
+    tipo: Mapped[str] = mapped_column(primary_key=True)
+    de: Mapped[date]
+    ate: Mapped[date]
 
 
 class Usuario(Base):

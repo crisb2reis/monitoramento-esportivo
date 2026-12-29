@@ -1,0 +1,380 @@
+"""Sincronização completa, com o Garmin de mentira e um PostgreSQL de verdade."""
+
+import re
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from garmin_falso import (
+    ARQUIVO,
+    ATIVIDADES,
+    BATERIA,
+    CHAVE,
+    DIA,
+    HRV,
+    RESUMOS,
+    SONO,
+    VO2,
+    arquivo_fit,
+    corrida,
+    noite,
+    pacote,
+)
+from sqlalchemy import func, select
+
+from app import cofre, datas, sincronizacao
+from app.garmin import sincronizar
+from app.modelos import (
+    Atividade,
+    ConexaoGarmin,
+    Hrv,
+    Mes,
+    Noite,
+    Progresso,
+    ResumoDiario,
+    Sincronizacao,
+    Volta,
+)
+
+ALVO = DIA - timedelta(days=sincronizar.HISTORICO)
+TABELAS = (Noite, Hrv, ResumoDiario, Mes, Atividade, Volta)
+
+
+def dias(pedido) -> list[date]:
+    """Os dias pedidos, tanto nos parâmetros como no caminho."""
+    caminho, p = pedido
+    de, ate = (
+        (p["startDate"], p["endDate"]) if "startDate" in p else re.findall(r"\d{4}-\d\d-\d\d", caminho)[-2:]
+    )
+    inicio = date.fromisoformat(de)
+    return [inicio + timedelta(days=i) for i in range((date.fromisoformat(ate) - inicio).days + 1)]
+
+
+def todo_dia(linha):
+    return lambda pedido: [linha(str(d)) for d in dias(pedido) if ALVO <= d <= DIA]
+
+
+def leituras(dia: str) -> dict:
+    acordou = datetime.fromisoformat(f"{dia}T09:40:00+00:00")
+    nomes = ("timestamp", "bodyBatteryLevel")
+    return {
+        "date": dia,
+        "bodyBatteryValuesArray": [[int(acordou.timestamp() * 1000), 80]],
+        "bodyBatteryValueDescriptorDTOList": [
+            {"bodyBatteryValueDescriptorIndex": i, "bodyBatteryValueDescriptorKey": n}
+            for i, n in enumerate(nomes)
+        ],
+    }
+
+
+@pytest.fixture
+def conta(falso, sessao, cofre_aberto, monkeypatch):
+    """Um ano de dados inventados e a chave cadastrada."""
+    monkeypatch.setattr(datas, "hoje", lambda: DIA)
+    treinos = [
+        corrida(1),
+        corrida(2, startTimeGMT="2026-08-01 10:00:00", startTimeLocal="2026-08-01 07:00:00"),
+    ]
+    falso.respostas = {
+        SONO: todo_dia(noite),
+        HRV: lambda p: {"hrvSummaries": todo_dia(lambda d: {"calendarDate": d, "lastNightAvg": 60})(p)},
+        RESUMOS: lambda p: {
+            "data": todo_dia(lambda d: {"calendarDate": d, "heartRate": {"restingValue": 48}})(p)
+        },
+        BATERIA: todo_dia(leituras),
+        VO2: todo_dia(lambda d: {"generic": {"calendarDate": d, "vo2MaxPreciseValue": 40 + int(d[8:]) / 10}}),
+        ATIVIDADES: lambda p: [t for t in treinos if date.fromisoformat(t["startTimeLocal"][:10]) in dias(p)],
+        ARQUIVO: pacote(arquivo_fit()),
+    }
+    falso.treinos = treinos
+    sessao.add(ConexaoGarmin(id=1, chave_cifrada=cofre.cifrar(CHAVE), vence_em=DIA, cadastrada_em=agora()))
+    sessao.commit()
+    return falso
+
+
+def agora() -> datetime:
+    return datetime.now(UTC)
+
+
+def quantos(sessao, tabela) -> int:
+    return sessao.scalar(select(func.count()).select_from(tabela))
+
+
+def ultima(sessao) -> Sincronizacao:
+    return sessao.scalars(select(Sincronizacao).order_by(Sincronizacao.id.desc())).first()
+
+
+def rodar(sessao) -> str:
+    return sincronizar.sincronizar(sessao, CHAVE)
+
+
+def test_carga_inicial_traz_um_ano_e_troca_os_dados_ficticios(conta, com_dados):
+    assert rodar(com_dados) == "sucesso"
+    assert [quantos(com_dados, t) for t in TABELAS] == [366, 366, 366, 13, 2, 4]
+    for tabela in TABELAS[:-1]:
+        assert set(com_dados.scalars(select(tabela.origem))) == {"garmin"}
+    r = com_dados.get(ResumoDiario, ALVO)
+    assert (r.fc_repouso, r.body_battery_ao_acordar) == (48, 80)
+    # O último valor do mês, e não o último a ser consultado.
+    assert com_dados.get(Mes, date(2026, 8, 1)).vo2_corrida == pytest.approx(43.1)
+    assert com_dados.get(Mes, date(2026, 12, 1)).vo2_corrida == pytest.approx(42.8)
+    assert {p.de for p in com_dados.scalars(select(Progresso))} == {ALVO}
+    feita = ultima(com_dados)
+    assert (feita.resultado, feita.mensagem, feita.itens > 1000) == ("sucesso", None, True)
+
+
+def test_repetir_nao_duplica_e_reconsulta_so_os_ultimos_7_dias(conta, sessao):
+    rodar(sessao)
+    antes = [quantos(sessao, t) for t in TABELAS]
+    conta.pedidos.clear()
+    assert rodar(sessao) == "sucesso"
+    assert [quantos(sessao, t) for t in TABELAS] == antes
+    assert [len(dias(p)) for p in conta.pedidos if p[0].startswith(SONO)] == [7]
+    # O arquivo de cada atividade só é baixado uma vez.
+    assert not [p for p in conta.pedidos if p[0].startswith(ARQUIVO)]
+
+
+def test_carga_interrompida_continua_de_onde_parou(conta, sessao):
+    rodar_ate = 5
+    vistos = []
+
+    class Caiu(BaseException):
+        pass
+
+    def sono(s, g, de, ate):
+        if len(vistos) == rodar_ate:
+            raise Caiu
+        vistos.append(de)
+        return sincronizar.sono(s, g, de, ate)
+
+    tipos = sincronizar.TIPOS | {"sono": ("Sono", sono)}
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(sincronizar, "TIPOS", tipos)
+        with pytest.raises(Caiu):
+            rodar(sessao)
+    sessao.rollback()
+    parou_em = sessao.get(Progresso, "sono").de
+    assert parou_em == vistos[-1] and parou_em > ALVO
+    assert ultima(sessao).resultado is None
+    conta.pedidos.clear()
+    assert rodar(sessao) == "sucesso"
+    pedidos = [dias(p) for p in conta.pedidos if p[0].startswith(SONO)]
+    assert pedidos[1][-1] == parou_em - timedelta(days=1)
+    assert quantos(sessao, Noite) == 366
+
+
+def test_depois_de_dias_parado_nao_fica_buraco(conta, sessao, monkeypatch):
+    rodar(sessao)
+    monkeypatch.setattr(datas, "hoje", lambda: DIA + timedelta(days=40))
+    conta.pedidos.clear()
+    rodar(sessao)
+    pedidos = [d for p in conta.pedidos if p[0].startswith(SONO) for d in dias(p)]
+    assert min(pedidos) == DIA - timedelta(days=6) and max(pedidos) == DIA + timedelta(days=40)
+
+
+def test_falha_em_um_tipo_nao_impede_os_outros(conta, sessao):
+    conta.falhas[HRV] = [403]
+    assert rodar(sessao) == "parcial"
+    assert quantos(sessao, Hrv) == 0
+    assert quantos(sessao, Noite) == 366
+    assert ultima(sessao).mensagem == "HRV: o Garmin não aceitou esta consulta (código 403)"
+    assert rodar(sessao) == "sucesso"
+    assert quantos(sessao, Hrv) == 366
+
+
+def test_body_battery_espera_o_sono_que_falhou(conta, sessao):
+    conta.falhas[SONO] = [403]
+    assert rodar(sessao) == "parcial"
+    assert sessao.get(Progresso, "body_battery") is None
+    assert rodar(sessao) == "sucesso"
+    assert sessao.get(ResumoDiario, ALVO).body_battery_ao_acordar == 80
+
+
+def test_historico_que_o_garmin_nao_oferece_nao_e_falha(conta, sessao):
+    original = conta.respostas[SONO]
+    antigo = date(2026, 10, 1)
+    conta.respostas[SONO] = lambda pedido: 400 if dias(pedido)[0] < antigo else original(pedido)
+    assert rodar(sessao) == "sucesso"
+    assert sessao.get(Progresso, "sono").de == ALVO
+    assert 28 < quantos(sessao, Noite) < 366
+
+
+@pytest.mark.parametrize(
+    ("falhas", "trecho"),
+    [
+        ({HRV: [429]}, "reduzir o ritmo"),
+        ({HRV: [503] * 3, RESUMOS: [503] * 3}, "fora do ar"),
+    ],
+)
+def test_limite_ou_garmin_fora_do_ar_para_e_guarda_o_que_ja_veio(conta, sessao, falhas, trecho):
+    conta.falhas = falhas
+    assert rodar(sessao) == "parcial"
+    assert trecho in ultima(sessao).mensagem
+    assert quantos(sessao, Noite) == 28
+    assert not [p for p in conta.pedidos if p[0].startswith(ATIVIDADES)]
+
+
+def test_chave_recusada_marca_a_conexao_e_para_as_automaticas(conta, sessao):
+    conta.falhas["token"] = [401]
+    assert rodar(sessao) == "falha"
+    assert "recusou a chave" in ultima(sessao).mensagem
+    assert not sincronizar.esta_na_hora(sessao)
+    sessao.get(ConexaoGarmin, 1).pedida_em = agora()
+    assert sincronizar.esta_na_hora(sessao)
+
+
+def test_erro_inesperado_fica_registrado_sem_o_texto(conta, sessao, monkeypatch, caplog):
+    def quebrar(*_):
+        raise RuntimeError("valor-pessoal")
+
+    monkeypatch.setattr(sincronizar, "TIPOS", {"sono": ("Sono", quebrar)})
+    assert rodar(sessao) == "falha"
+    assert ultima(sessao).mensagem == "o painel teve um erro inesperado"
+    assert "RuntimeError" in caplog.text and "valor-pessoal" not in caplog.text
+
+
+@pytest.mark.parametrize("troca", [False, True])
+def test_quem_desconecta_no_meio_nao_recebe_mais_dados(conta, sessao, troca):
+    def mudar_a_chave(s, g, de, ate):
+        c = s.get(ConexaoGarmin, 1)
+        if troca:
+            c.cadastrada_em = agora()
+        else:
+            s.delete(c)
+        s.commit()
+        return sincronizar.hrv(s, g, de, ate)
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(sincronizar, "TIPOS", sincronizar.TIPOS | {"hrv": ("HRV", mudar_a_chave)})
+        assert rodar(sessao) == "parcial"
+    assert quantos(sessao, Hrv) == 0
+    assert "mudou" in ultima(sessao).mensagem
+
+
+def test_atividade_corrigida_apagada_e_sem_distancia(conta, sessao):
+    conta.treinos.append(
+        corrida(3, distance=None, startTimeGMT="2026-12-26 10:00:00", startTimeLocal="2026-12-26 07:00:00")
+    )
+    conta.treinos.append(corrida(4, startTimeGMT="2026-12-25 10:00:00", startTimeLocal="2026-12-25 07:00:00"))
+    rodar(sessao)
+    por_id = {a.id_origem: a for a in sessao.scalars(select(Atividade))}
+    assert por_id["3"].distancia_m is None and len(por_id) == 4
+    # A 1 foi corrigida e perdeu as zonas do resumo; a 4 foi apagada no Garmin.
+    conta.treinos[0] |= {"distance": 9000.0, "hrTimeInZone_1": None}
+    del conta.treinos[3]
+    conta.pedidos.clear()
+    rodar(sessao)
+    sessao.expire_all()
+    assert {a.id_origem for a in sessao.scalars(select(Atividade))} == {"1", "2", "3"}
+    assert (por_id["1"].distancia_m, por_id["1"].zonas_s) == (9000, [10, 20, 30, 40, 55])
+    assert [p[0] for p in conta.pedidos if p[0].startswith(ARQUIVO)] == [f"{ARQUIVO}/1"]
+
+
+def test_lista_vazia_do_garmin_nao_apaga_as_atividades(conta, sessao):
+    rodar(sessao)
+    conta.treinos.clear()
+    rodar(sessao)
+    assert quantos(sessao, Atividade) == 2
+
+
+@pytest.mark.parametrize("sem_arquivo", ["404", "invalido"])
+def test_atividade_sem_arquivo_nao_e_pedida_de_novo(conta, sessao, sem_arquivo):
+    if sem_arquivo == "404":
+        conta.falhas[ARQUIVO] = [404, 404]
+    else:
+        conta.respostas[ARQUIVO] = b"nao e zip"
+    assert rodar(sessao) == "sucesso"
+    assert quantos(sessao, Volta) == 0
+    conta.pedidos.clear()
+    rodar(sessao)
+    assert not [p for p in conta.pedidos if p[0].startswith(ARQUIVO)]
+
+
+def test_arquivo_recusado_e_pedido_de_novo_na_proxima(conta, sessao):
+    conta.falhas[ARQUIVO] = [403]
+    assert rodar(sessao) == "parcial"
+    assert rodar(sessao) == "sucesso"
+    assert quantos(sessao, Volta) == 4
+
+
+# Quando sincronizar
+
+
+def test_hora_de_sincronizar(conta, sessao):
+    assert sincronizar.esta_na_hora(sessao)
+    rodar(sessao)
+    assert not sincronizar.esta_na_hora(sessao)
+    feita = ultima(sessao)
+    feita.iniciada_em -= timedelta(minutes=61)
+    sessao.get(ConexaoGarmin, 1).cadastrada_em -= timedelta(hours=2)
+    assert sincronizar.esta_na_hora(sessao)
+    feita.iniciada_em = agora()
+    assert not sincronizar.esta_na_hora(sessao)
+    sessao.get(ConexaoGarmin, 1).cadastrada_em = agora()
+    assert sincronizar.esta_na_hora(sessao)
+    sessao.delete(sessao.get(ConexaoGarmin, 1))
+    sessao.flush()
+    assert not sincronizar.esta_na_hora(sessao)
+
+
+def test_duas_nao_rodam_ao_mesmo_tempo(conta, sessao):
+    assert not sincronizacao.em_andamento(sessao)
+    with sincronizar.com_a_trava() as minha:
+        assert minha and sincronizacao.em_andamento(sessao)
+        assert sincronizar.verificar(sessao, agora=True) is None
+    assert not conta.pedidos and not sincronizacao.em_andamento(sessao)
+    assert sincronizar.verificar(sessao) == "sucesso"
+    assert sincronizar.verificar(sessao) is None
+
+
+def test_sincronizacao_que_caiu_e_encerrada_e_retomada(conta, sessao):
+    sessao.add(Sincronizacao(iniciada_em=agora() + timedelta(seconds=1)))
+    sessao.commit()
+    assert sincronizacao.situacao(sessao).mensagem == sincronizacao.INTERROMPIDA
+    assert sincronizar.verificar(sessao) == "sucesso"
+    assert sorted(sessao.scalars(select(Sincronizacao.resultado))) == ["falha", "sucesso"]
+
+
+# O que o painel mostra
+
+
+def test_pedido_pela_tela_e_situacao(api, conta, sessao):
+    rota = "/api/sincronizacao"
+    assert api.get(rota).json()["estado"] == "aguardando"
+    rodar(sessao)
+    r = api.get(rota).json()
+    assert (r["estado"], r["mensagem"], r["historico_desde"]) == ("sucesso", None, str(ALVO))
+    assert re.fullmatch(r"\d\d:\d\d", r["ultimo_sucesso_hora"])
+    assert api.post(rota).json()["estado"] == "aguardando"
+    assert sincronizar.esta_na_hora(sessao)
+    conta.falhas[HRV] = [429]
+    rodar(sessao)
+    r = api.get(rota).json()
+    assert r["estado"] == "parcial" and "reduzir o ritmo" in r["mensagem"] and r["ultimo_sucesso_dia"]
+    # Com a sincronização rodando, o pedido não cria outra.
+    sessao.add(Sincronizacao(iniciada_em=agora()))
+    sessao.commit()
+    with sincronizar.com_a_trava():
+        assert api.post(rota).json()["estado"] == "em_andamento"
+    assert sessao.get(ConexaoGarmin, 1).pedida_em is None
+
+
+def test_sem_garmin_nao_ha_o_que_sincronizar(api):
+    assert api.get("/api/sincronizacao").json()["estado"] == "desconectado"
+    assert api.post("/api/sincronizacao").status_code == 409
+
+
+def test_apagar_os_dados_recomeca_a_carga(api, conta, sessao):
+    rodar(sessao)
+    api.delete("/api/garmin?dados=apagar")
+    assert quantos(sessao, Progresso) == 0
+
+
+def test_telas_abrem_com_dados_reais_e_atividade_sem_distancia(api, conta, sessao):
+    conta.treinos.append(corrida(3, distance=None))
+    rodar(sessao)
+    telas = ("hoje", "treino", "evolucao", "atividades", "calendario", "comparar")
+    respostas = {t: api.get(f"/api/{t}") for t in telas}
+    assert {r.status_code for r in respostas.values()} == {200}
+    assert respostas["hoje"].json()["noite"]["fases_em_ordem"] is False
+    assert None in [a["km"] for a in respostas["atividades"].json()["itens"]]
+    assert None not in [a["km"] for a in respostas["comparar"].json()["opcoes"]]

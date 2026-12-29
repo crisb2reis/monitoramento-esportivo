@@ -220,6 +220,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sincronizacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver Sincronizacao */
+        get: operations["ver_sincronizacao_api_sincronizacao_get"];
+        put?: never;
+        /** Sincronizar Agora */
+        post: operations["sincronizar_agora_api_sincronizacao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/saude": {
         parameters: {
             query?: never;
@@ -305,7 +323,7 @@ export interface components {
             /** Nome */
             nome: string;
             /** Km */
-            km: number;
+            km: number | null;
             /** Minutos */
             minutos: number;
             /** Ritmo S Km */
@@ -462,6 +480,8 @@ export interface components {
             fim: string | null;
             /** Fases */
             fases: components["schemas"]["Fase"][];
+            /** Fases Em Ordem */
+            fases_em_ordem: boolean;
         };
         /** NovaChave */
         NovaChave: {
@@ -503,7 +523,7 @@ export interface components {
             /** Nome */
             nome: string;
             /** Km */
-            km: number;
+            km: number | null;
             /** Minutos */
             minutos: number;
             /** Ritmo S Km */
@@ -545,6 +565,22 @@ export interface components {
         SituacaoDaConta: {
             /** Configurada */
             configurada: boolean;
+        };
+        /** SituacaoDaSincronizacao */
+        SituacaoDaSincronizacao: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "desconectado" | "aguardando" | "em_andamento" | "sucesso" | "parcial" | "falha";
+            /** Ultimo Sucesso Dia */
+            ultimo_sucesso_dia: string | null;
+            /** Ultimo Sucesso Hora */
+            ultimo_sucesso_hora: string | null;
+            /** Mensagem */
+            mensagem: string | null;
+            /** Historico Desde */
+            historico_desde: string | null;
         };
         /** SituacaoDoGarmin */
         SituacaoDoGarmin: {
@@ -1001,6 +1037,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_sincronizacao_api_sincronizacao_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDaSincronizacao"];
+                };
+            };
+        };
+    };
+    sincronizar_agora_api_sincronizacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDaSincronizacao"];
                 };
             };
         };

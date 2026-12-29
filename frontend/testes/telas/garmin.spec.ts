@@ -35,6 +35,15 @@ test('cadastra, avisa, troca e desconecta', async ({ page }) => {
   await expect(aviso(page)).toHaveCount(0);
   expect(await page.content()).not.toContain('chave-de-teste');
 
+  // A sincronização começa sozinha, e a página mostra o resultado sem recarregar.
+  const feita = page.getByText(/^Última sincronização completa: \d+ \S+, \d\d:\d\d$/);
+  const sincronizar = page.getByRole('button', { name: 'Sincronizar agora' });
+  await expect(feita).toBeVisible({ timeout: 30_000 });
+  await sincronizar.click();
+  await expect(sincronizar).toBeDisabled();
+  await expect(sincronizar).toBeEnabled({ timeout: 30_000 });
+  await expect(feita).toBeVisible();
+
   // Com 30 dias o aviso aparece; com 7 ele muda de destaque. Vale para todas as telas.
   await salvar(page, 'chave-de-teste', 30);
   await expect(aviso(page)).toContainText('vence em 30 dias');
@@ -69,6 +78,7 @@ test('cadastra, avisa, troca e desconecta', async ({ page }) => {
   expect((await pedido).postData()).toMatch(/dados"\s+apagar\s/);
   await expect(page.getByText('Desconectado')).toBeVisible();
   await expect(page.getByText('A chave funcionou e foi salva.')).toHaveCount(0);
+  await expect(sincronizar).toHaveCount(0);
   await expect(aviso(page)).toHaveCount(0);
   await page.goto('/');
   await expect(page.getByText('Dados fictícios')).toBeVisible();

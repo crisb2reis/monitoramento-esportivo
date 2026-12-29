@@ -587,6 +587,56 @@
         }
       }
     },
+    "/api/sincronizacao": {
+      "get": {
+        "tags": [
+          "garmin"
+        ],
+        "summary": "Ver Sincronizacao",
+        "operationId": "ver_sincronizacao_api_sincronizacao_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDaSincronizacao"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "garmin"
+        ],
+        "summary": "Sincronizar Agora",
+        "operationId": "sincronizar_agora_api_sincronizacao_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDaSincronizacao"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/saude": {
       "get": {
         "tags": [
@@ -765,7 +815,14 @@
             "title": "Nome"
           },
           "km": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Km"
           },
           "minutos": {
@@ -1369,6 +1426,10 @@
             },
             "type": "array",
             "title": "Fases"
+          },
+          "fases_em_ordem": {
+            "type": "boolean",
+            "title": "Fases Em Ordem"
           }
         },
         "type": "object",
@@ -1380,7 +1441,8 @@
           "body_battery",
           "inicio",
           "fim",
-          "fases"
+          "fases",
+          "fases_em_ordem"
         ],
         "title": "Noite"
       },
@@ -1453,7 +1515,14 @@
             "title": "Nome"
           },
           "km": {
-            "type": "number",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Km"
           },
           "minutos": {
@@ -1614,6 +1683,77 @@
           "configurada"
         ],
         "title": "SituacaoDaConta"
+      },
+      "SituacaoDaSincronizacao": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "desconectado",
+              "aguardando",
+              "em_andamento",
+              "sucesso",
+              "parcial",
+              "falha"
+            ],
+            "title": "Estado"
+          },
+          "ultimo_sucesso_dia": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Sucesso Dia"
+          },
+          "ultimo_sucesso_hora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Sucesso Hora"
+          },
+          "mensagem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mensagem"
+          },
+          "historico_desde": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Historico Desde"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "ultimo_sucesso_dia",
+          "ultimo_sucesso_hora",
+          "mensagem",
+          "historico_desde"
+        ],
+        "title": "SituacaoDaSincronizacao"
       },
       "SituacaoDoGarmin": {
         "properties": {

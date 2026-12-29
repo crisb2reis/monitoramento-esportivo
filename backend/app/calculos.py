@@ -32,7 +32,7 @@ def semanas_completas(atividades: Sequence[Atividade], hoje: date, n: int) -> li
         for modalidade in ("corrida", "pedal"):
             m = [a for a in da_semana if a.modalidade == modalidade]
             semana[modalidade] = {
-                "km": sum(a.distancia_m for a in m) / 1000,
+                "km": sum(a.distancia_m or 0 for a in m) / 1000,
                 "minutos": round(sum(a.duracao_s for a in m) / 60),
             }
         semanas.append(semana)

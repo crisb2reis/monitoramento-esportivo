@@ -29,6 +29,12 @@ export default async function Garmin() {
       }
     >
       <div className="grade">
+        {conectado && (
+          <Secao titulo="Quando os dados chegam">
+            <p>Primeiro o relógio envia o treino ou a noite para o aplicativo Garmin Connect. Só depois disso o painel consegue buscar, na próxima sincronização.</p>
+            <p>A primeira sincronização traz até 12 meses e pode levar alguns minutos. As seguintes conferem os últimos 7 dias.</p>
+          </Secao>
+        )}
         <Secao titulo={conectado ? 'Trocar a chave' : 'Cadastrar a chave'} nota={conectado ? 'O histórico continua salvo.' : undefined}>
           <ol className="passos">
             <li>

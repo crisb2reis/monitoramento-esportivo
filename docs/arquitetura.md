@@ -5,7 +5,7 @@ flowchart LR
   N[Navegador] --> F[Frontend: Next.js]
   F --> B[Backend: FastAPI]
   B --> P[(PostgreSQL)]
-  S[Sincronização em segundo plano, prevista na #6] --> P
+  S[Sincronização em segundo plano] --> P
   S --> G[API Personal do Garmin]
 ```
 
@@ -22,7 +22,7 @@ flowchart LR
 
 - **O navegador fala só com o Next.js.** O Next.js consulta o backend pela rede interna, então o backend não precisa ficar exposto.
 - **As telas leem somente o PostgreSQL.** Assim, continuam funcionando com o Garmin fora do ar.
-- **A sincronização roda em um processo próprio.** Hoje existe só o download manual, `app.garmin.baixar`. O processo periódico entra na [#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6), com a mesma imagem do backend e outro comando.
+- **A sincronização roda em um processo próprio.** É o `app.garmin.sincronizar`, com a mesma imagem do backend e outro comando. O botão das telas só deixa um pedido no banco, que esse processo atende em segundos.
 - **O esquema muda só por migração**, em `backend/migracoes/`. O backend aplica as migrações pendentes ao iniciar.
 - **O contrato vem do backend.** `npm run tipos:gerar` grava `frontend/openapi.json` e `frontend/lib/contrato.ts`. Um teste do backend falha se o contrato salvo estiver desatualizado.
 - **Dados fictícios têm origem marcada** na coluna `origem`, e as telas mostram o aviso "Dados fictícios". Eles nunca são gravados em um banco que já tenha dados reais.
@@ -33,7 +33,7 @@ flowchart LR
 | --- | --- |
 | Usuário e sessões do painel | `usuario`, `sessoes` |
 | Conexão com o Garmin, com a chave só cifrada | `conexao_garmin` (`backend/app/chave.py`) |
-| Execuções de sincronização | `sincronizacoes` (usada a partir da [#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6)) |
+| Execuções de sincronização | `sincronizacoes`, e em `progresso_da_sincronizacao` os dias já buscados de cada tipo |
 | Um registro por dia | `noites`, `hrv`, `resumos_diarios` |
 | Atividades, com o tempo em cada zona na coluna `zonas_s` | `atividades` |
 | Voltas e melhores trechos de cada atividade | `voltas`, `melhores_marcas` |
@@ -62,6 +62,7 @@ Todas as variáveis são opcionais no uso local. O modelo está em `.env.example
 | `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
 | `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder conectar o Garmin |
 | `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
+| `SINCRONIZAR_A_CADA_MIN` | Sincronização | 60, com mínimo de 15 |
 | `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5434 |
 | `DATABASE_URL_TESTE` | Testes do backend | banco `painel_teste` local |
 | `BACKEND_URL` | Frontend, fora do Docker | `http://localhost:8000` |

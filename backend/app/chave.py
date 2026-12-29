@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from . import cofre
 from .banco import Sessao
 from .datas import dia_local, hoje
-from .modelos import ConexaoGarmin, Importado, Sincronizacao
+from .modelos import ConexaoGarmin, Importado, Progresso, Sincronizacao
 
 AVISAR_COM = 30
 DESTACAR_COM = 7
@@ -149,5 +149,6 @@ def desconectar(s: Sessao, dados: Literal["manter", "apagar"]) -> SituacaoDoGarm
         for tabela in Importado.__subclasses__():
             s.execute(delete(tabela).where(tabela.origem != "ficticio"))
         s.execute(delete(Sincronizacao))
+        s.execute(delete(Progresso))
     s.commit()
     return situacao(s)
