@@ -15,7 +15,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from .. import datas
+from .. import datas, registros
 from ..banco import motor
 from ..chave import chave_salva
 from ..cofre import CofreFechado
@@ -45,7 +45,8 @@ from .erros import (
 )
 from .fit import ArquivoInvalido
 
-registro = logging.getLogger(__name__)
+# Com "python -m", __name__ vira "__main__".
+registro = logging.getLogger("app.garmin.sincronizar")
 
 # Dias consultados de novo a cada vez, para pegar envios atrasados e correções
 RECONSULTAR = 7
@@ -367,7 +368,8 @@ def sincronizar(s: Session, chave: str) -> str:
     s.flush()
     id_, execucao, parou = atual.id, None, None
     s.commit()
-    registro.info("Sincronização %d começou", id_)
+    registros.execucao.set(id_)
+    registro.info("Sincronização começou")
     try:
         with abrir(s, chave) as g:
             execucao = Execucao(s, g, cadastrada_em)
@@ -377,7 +379,7 @@ def sincronizar(s: Session, chave: str) -> str:
     except Exception as erro:
         # O texto de um erro inesperado poderia trazer dados. Fica só o tipo.
         parou = "o painel teve um erro inesperado"
-        registro.error("Sincronização %d: erro inesperado (%s)", id_, type(erro).__name__)
+        registro.error("Erro inesperado (%s)", type(erro).__name__)
     s.rollback()
     problemas = execucao.avisos | execucao.falhas if execucao else {}
     falhas = [f"{nome}: {motivo}" for nome, motivo in problemas.items()]
@@ -396,7 +398,8 @@ def sincronizar(s: Session, chave: str) -> str:
         )
     )
     s.commit()
-    registro.info("Sincronização %d terminou: %s, %d itens", id_, resultado, itens)
+    registro.info("Sincronização terminou: %s, %d itens", resultado, itens)
+    registros.execucao.set(None)
     return resultado
 
 
@@ -447,9 +450,7 @@ def verificar(s: Session, agora: bool = False) -> str | None:
 
 
 def principal() -> int:
-    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
-    # O nível INFO fica só para este módulo: o cliente oficial registraria os endereços consultados.
-    registro.setLevel(logging.INFO)
+    registros.configurar()
     if "--uma-vez" in sys.argv[1:]:
         with Session(motor) as s:
             resultado = verificar(s, agora=True)

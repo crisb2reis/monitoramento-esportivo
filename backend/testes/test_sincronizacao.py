@@ -20,7 +20,7 @@ from garmin_falso import (
     pacote,
 )
 from pydantic import SecretStr
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from app import cofre, datas, sincronizacao
 from app.config import config
@@ -450,3 +450,20 @@ def test_telas_abrem_com_dados_reais_e_atividade_sem_distancia(api, conta, sessa
     assert respostas["hoje"].json()["noite"]["fases_em_ordem"] is False
     assert None in [a["km"] for a in respostas["atividades"].json()["itens"]]
     assert None not in [a["km"] for a in respostas["comparar"].json()["opcoes"]]
+
+
+def test_falha_do_banco_no_meio_nao_deixa_dados_pela_metade(conta, sessao, monkeypatch):
+    def quebrar(s, g, de, ate):
+        gravador = sincronizar.sono(s, g, de, ate)
+
+        def gravar_e_cair():
+            gravador()
+            s.execute(text("SELECT 1 / 0"))
+
+        return gravar_e_cair
+
+    monkeypatch.setattr(sincronizar, "TIPOS", sincronizar.TIPOS | {"sono": ("Sono", quebrar)})
+    assert rodar(sessao) == "parcial"
+    assert quantos(sessao, Noite) == 0 and sessao.get(Progresso, "sono") is None
+    assert quantos(sessao, Hrv) == 366
+    assert ultima(sessao).mensagem == "Sono: o painel não conseguiu guardar os dados"

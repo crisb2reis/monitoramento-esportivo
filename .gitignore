@@ -15,3 +15,4 @@ playwright-report/
 .env.*
 !.env.example
 dados-garmin/
+copias/

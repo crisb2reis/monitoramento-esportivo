@@ -113,6 +113,10 @@ Depois de cadastrar a chave, a sincronização começa sozinha. A primeira traz 
 
 O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` e a pasta `dados-garmin` ficam fora do git.
 
+## Backup
+
+Com a `CHAVE_DE_CIFRAGEM` no `.env`, o painel guarda uma cópia cifrada do banco por dia na pasta `copias`. Provas, metas e ajustes feitos por você só existem ali, porque o Garmin não os tem. Veja como guardar fora do computador e como restaurar em [docs/backup.md](docs/backup.md).
+
 ## Sequência das tarefas
 
 Siga as tarefas na ordem numerada. Cada uma só aparece depois daquelas de que depende. Os detalhes e os critérios de aceite estão em cada [issue](https://github.com/crisb2reis/monitoramento-esportivo/issues), e o andamento é acompanhado por lá.

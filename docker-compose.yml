@@ -46,6 +46,24 @@ services:
     depends_on:
       backend: { condition: service_healthy }
 
+  # Uma cópia cifrada do banco por dia, na pasta copias. Precisa da CHAVE_DE_CIFRAGEM.
+  copia:
+    build: ./backend
+    command: ["python", "-m", "app.copia"]
+    init: true
+    restart: unless-stopped
+    # A pasta copias é criada pelo Docker e, no Linux, pertence ao root.
+    user: root
+    environment:
+      DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_PASSWORD:-painel-local}@banco:5432/painel
+      CHAVE_DE_CIFRAGEM: ${CHAVE_DE_CIFRAGEM:-}
+      FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}
+      PASTA_DAS_COPIAS: /copias
+      GUARDAR_COPIAS: ${GUARDAR_COPIAS:-14}
+    volumes: ["./copias:/copias"]
+    depends_on:
+      backend: { condition: service_healthy }
+
   frontend:
     build: ./frontend
     environment:
