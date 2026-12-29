@@ -26,7 +26,7 @@ function resumo(a: Detalhe, b: Detalhe): string {
 const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v: number) => string }[] = [
   { nome: 'Distância', valor: (t) => Math.round(t.km * 10) / 10, formatar: km },
   { nome: 'Tempo', valor: (t) => Math.round(t.minutos), formatar: duracao },
-  { nome: 'Ritmo médio', valor: (t) => t.ritmo_s_km, formatar: ritmoPorKm, segundosPorKm },
+  { nome: 'Ritmo médio', valor: (t) => t.ritmo_s_km, formatar: ritmoPorKm },
   { nome: 'FC média', valor: (t) => t.fc_media, formatar: bpm },
   { nome: 'Carga', valor: (t) => (t.carga === null ? null : Math.round(t.carga)), formatar: inteiro },
   { nome: 'Batimentos por km', valor: (t) => t.batimentos_por_km, formatar: inteiro },
