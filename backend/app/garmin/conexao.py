@@ -13,29 +13,19 @@ from garmin_personal_api import (
     PersonalApiAuthenticator,
 )
 
+from .erros import ChaveRecusada, ErroDoGarmin, GarminIndisponivel, LimiteAtingido
+
 ESPERA_S = 15
-
-
-class ErroDoGarmin(Exception):
-    """A mensagem é em linguagem simples, sem a chave nem a resposta do Garmin."""
-
-
-class ChaveRecusada(ErroDoGarmin):
-    """O Garmin não aceitou a chave: está errada, venceu ou foi removida lá."""
-
-
-class GarminIndisponivel(ErroDoGarmin):
-    """O Garmin não respondeu como esperado. A chave pode estar certa."""
 
 
 def explicar(erro: HttpError) -> str:
     """Mensagem sem a resposta original, que pode trazer dados pessoais."""
     if erro.status_code in (401, 403):
-        motivo = "o Garmin recusou a chave. Confira se ela está correta e dentro da validade"
+        motivo = ChaveRecusada.padrao
     elif erro.status_code == 429:
-        motivo = "o Garmin pediu para reduzir o ritmo. Espere alguns minutos e tente de novo"
+        motivo = LimiteAtingido.padrao
     else:
-        motivo = "o Garmin respondeu com erro"
+        motivo = ErroDoGarmin.padrao
     return f"{motivo} (código {erro.status_code})"
 
 

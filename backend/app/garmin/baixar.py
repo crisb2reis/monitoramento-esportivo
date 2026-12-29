@@ -17,7 +17,8 @@ from ..banco import motor
 from ..chave import chave_salva, registrar_resposta
 from ..cofre import CofreFechado
 from ..datas import hoje as dia_de_hoje
-from .conexao import ChaveRecusada, conectar, conferir, explicar
+from .conexao import conectar, conferir, explicar
+from .erros import ChaveRecusada
 
 DIAS = 28
 PASTA = Path(__file__).parents[2] / "dados-garmin"

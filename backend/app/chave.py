@@ -112,7 +112,8 @@ def ver_conexao(s: Sessao) -> SituacaoDoGarmin:
 def cadastrar_chave(s: Sessao, dados: NovaChave) -> SituacaoDoGarmin:
     """Testa a chave e só então a guarda, cifrada. Uma nova substitui a anterior e mantém os dados."""
     # Só esta ação usa o Garmin. As telas não o carregam nem dependem dele.
-    from .garmin.conexao import ChaveRecusada, ErroDoGarmin, testar
+    from .garmin.conexao import testar
+    from .garmin.erros import ChaveRecusada, ErroDoGarmin
 
     chave = dados.chave.get_secret_value()
     try:

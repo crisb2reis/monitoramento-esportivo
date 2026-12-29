@@ -8,6 +8,7 @@ dependencies = [
     "cryptography>=46",
     "fastapi>=0.170",
     "garmin-connect-personal-api-python>=1.1",
+    "garmin-fit-sdk>=21.223.0",
     "psycopg[binary]>=3.3",
     "pydantic-settings>=2.16",
     "sqlalchemy>=2.1",

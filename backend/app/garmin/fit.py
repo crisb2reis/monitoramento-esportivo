@@ -1,0 +1,183 @@
+"""Lê o arquivo FIT de uma atividade: voltas, zonas e o ritmo ou a potência ao longo da distância."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from io import BytesIO
+from typing import Any
+from zipfile import ZipFile
+
+from garmin_fit_sdk import Decoder, Stream
+
+# Dez horas de treino ocupam menos de 5 MB.
+TAMANHO_MAXIMO = 20 * 1024 * 1024
+KM = 1000
+# Pedais a partir desta distância usam trechos de 10 km. Os menores, de 5 km.
+PEDAL_LONGO_M = 60_000
+# Acima disso, em metros por segundo, a distância é falha do sensor.
+VELOCIDADE_MAXIMA = 40
+# Nenhuma corrida tem um quilômetro abaixo disso, em segundos.
+RITMO_MINIMO_S = 100
+
+
+class ArquivoInvalido(Exception):
+    """A mensagem não traz nada do conteúdo."""
+
+
+@dataclass(frozen=True)
+class Ponto:
+    # Segundos de atividade, sem contar as pausas
+    segundo: float
+    distancia_m: float
+    potencia: int | None
+
+
+@dataclass(frozen=True)
+class Arquivo:
+    voltas: list[dict]
+    zonas_s: list[int] | None
+    pontos: list[Ponto]
+
+
+def abrir_zip(conteudo: bytes) -> bytes:
+    try:
+        with ZipFile(BytesIO(conteudo)) as pacote:
+            fits = [i for i in pacote.infolist() if i.filename.lower().endswith(".fit")]
+            if not fits:
+                raise ArquivoInvalido("O pacote não tem um arquivo FIT")
+            if fits[0].file_size > TAMANHO_MAXIMO:
+                raise ArquivoInvalido("O arquivo é grande demais")
+            return pacote.read(fits[0])
+    except ArquivoInvalido:
+        raise
+    except Exception:
+        # Um pacote corrompido falha de muitas formas: zlib, senha, método desconhecido.
+        raise ArquivoInvalido("O pacote baixado não pôde ser aberto") from None
+
+
+def _numero(valor: Any) -> float | None:
+    """Um arquivo corrompido pode trazer listas ou textos no lugar de números."""
+    return valor if isinstance(valor, int | float) else None
+
+
+def _pausas(eventos: list[dict]) -> list[tuple[datetime, datetime]]:
+    pausas, parou = [], None
+    for e in eventos:
+        if e.get("event") != "timer" or not e.get("timestamp"):
+            continue
+        if str(e.get("event_type")).startswith("stop"):
+            parou = parou or e["timestamp"]
+        elif e.get("event_type") == "start" and parou:
+            pausas.append((parou, e["timestamp"]))
+            parou = None
+    return pausas
+
+
+def _pontos(registros: list[dict], eventos: list[dict]) -> list[Ponto]:
+    com_hora = [r for r in registros if r.get("timestamp")]
+    if not com_hora:
+        return []
+    comeco, pausas = com_hora[0]["timestamp"], _pausas(eventos)
+    # A distância pode demorar a aparecer, mas o tempo conta desde o começo.
+    pontos = [Ponto(0.0, 0.0, None)]
+    for r in com_hora:
+        distancia = _numero(r.get("distance"))
+        if distancia is None:
+            continue
+        agora = r["timestamp"]
+        parado = sum(max(0.0, (min(fim, agora) - max(de, comeco)).total_seconds()) for de, fim in pausas)
+        ponto = Ponto((agora - comeco).total_seconds() - parado, distancia, _numero(r.get("power")))
+        tempo, avanco = ponto.segundo - pontos[-1].segundo, ponto.distancia_m - pontos[-1].distancia_m
+        # Um registro no mesmo segundo do anterior ainda pode avançar um pouco.
+        if tempo >= 0 and 0 <= avanco <= VELOCIDADE_MAXIMA * max(tempo, 1):
+            pontos.append(ponto)
+        elif len(pontos) == 1:
+            # O começo não foi registrado, então nenhum trecho ficaria no lugar certo.
+            return []
+    return pontos if len(pontos) > 1 else []
+
+
+def _zonas(mensagens: list[dict]) -> list[int] | None:
+    for m in mensagens:
+        tempos = m.get("time_in_hr_zone")
+        # A primeira posição é o tempo abaixo da Z1, e a última, acima da Z5.
+        if m.get("reference_mesg") == "session" and isinstance(tempos, list) and len(tempos) >= 6:
+            if any(_numero(t) is None for t in tempos):
+                return None
+            zonas = tempos[1:6]
+            zonas[4] += sum(tempos[6:])
+            return [round(z) for z in zonas] if any(zonas) else None
+    return None
+
+
+def _volta(numero: int, v: dict) -> dict | None:
+    distancia, duracao = _numero(v.get("total_distance")), _numero(v.get("total_timer_time"))
+    if distancia is None or duracao is None:
+        return None
+    return {
+        "numero": numero,
+        "distancia_m": round(distancia),
+        "duracao_s": round(duracao),
+        "fc_media": _numero(v.get("avg_heart_rate")),
+        "potencia_media": _numero(v.get("avg_power")),
+    }
+
+
+def ler(conteudo: bytes) -> Arquivo:
+    try:
+        decodificador = Decoder(Stream.from_byte_array(bytearray(conteudo)))
+        if not decodificador.is_fit():
+            raise ArquivoInvalido("O arquivo da atividade não é um FIT")
+        # Um arquivo cortado ainda pode trazer dados bons antes do erro.
+        m, _ = decodificador.read()
+        voltas = (_volta(i, v) for i, v in enumerate(m.get("lap_mesgs", []), 1))
+        return Arquivo(
+            voltas=[v for v in voltas if v],
+            zonas_s=_zonas(m.get("time_in_zone_mesgs", [])),
+            pontos=_pontos(m.get("record_mesgs", []), m.get("event_mesgs", [])),
+        )
+    except ArquivoInvalido:
+        raise
+    except Exception:
+        raise ArquivoInvalido("O arquivo da atividade está corrompido") from None
+
+
+def ritmo_por_km(pontos: list[Ponto]) -> list[int]:
+    """Segundos em cada quilômetro completo. O trecho final incompleto fica de fora."""
+    marcas = [0.0]
+    for a, b in zip(pontos, pontos[1:], strict=False):
+        while b.distancia_m >= len(marcas) * KM:
+            falta = (len(marcas) * KM - a.distancia_m) / (b.distancia_m - a.distancia_m)
+            marcas.append(a.segundo + falta * (b.segundo - a.segundo))
+    ritmos = [round(fim - inicio) for inicio, fim in zip(marcas, marcas[1:], strict=False)]
+    # Um quilômetro impossível indica distância errada, e os vizinhos também não seriam confiáveis.
+    return ritmos if all(r >= RITMO_MINIMO_S for r in ritmos) else []
+
+
+def potencia_por_trecho(pontos: list[Ponto], trecho_m: int) -> list[int]:
+    """Potência média em cada trecho completo, ponderada pelo tempo. Vazio sem medidor de potência."""
+    if not pontos or all(p.potencia is None for p in pontos):
+        return []
+    completos = int(pontos[-1].distancia_m // trecho_m)
+    trabalho, tempo = [0.0] * completos, [0.0] * completos
+    for a, b in zip(pontos, pontos[1:], strict=False):
+        i = int(b.distancia_m // trecho_m)
+        if i < completos and b.potencia is not None:
+            trabalho[i] += b.potencia * (b.segundo - a.segundo)
+            tempo[i] += b.segundo - a.segundo
+    # Um trecho inteiro sem leitura deslocaria os seguintes, então a série acaba antes dele.
+    medias = []
+    for j, t in zip(trabalho, tempo, strict=True):
+        if not t:
+            break
+        medias.append(round(j / t))
+    return medias
+
+
+def trechos(modalidade: str, pontos: list[Ponto]) -> dict:
+    """As colunas trecho_m e trechos, vazias quando o arquivo não permite calcular."""
+    if modalidade == "corrida":
+        tamanho, valores = KM, ritmo_por_km(pontos)
+    else:
+        tamanho = 10_000 if pontos and pontos[-1].distancia_m >= PEDAL_LONGO_M else 5_000
+        valores = potencia_por_trecho(pontos, tamanho)
+    return {"trecho_m": tamanho, "trechos": valores} if valores else {"trecho_m": None, "trechos": None}

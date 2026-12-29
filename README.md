@@ -105,9 +105,11 @@ Se o seu `.env` ainda tiver a linha `GARMIN_PERSONAL_API_KEY`, apague-a: ela nã
 
 O painel avisa em todas as telas 30 dias antes do vencimento e destaca o aviso nos últimos 7. Na mesma tela você troca a chave sem perder o histórico, ou desconecta e escolhe se mantém ou apaga os dados importados.
 
+Para ver quais dados o Garmin entrega para a sua conta, rode `docker compose exec backend python -m app.garmin.campos` com o painel no ar. A lista não traz nenhum valor, então pode ser compartilhada.
+
 Para guardar os últimos 28 dias em `backend/dados-garmin/`, rode `uv run python -m app.garmin.baixar` na pasta `backend`. Com `--testar`, ele só confere a conexão. Essa pasta não é apagada pelo painel: se não precisar mais dela, apague à mão.
 
-Os dados baixados **ainda não aparecem nas telas**. Eles servem para descobrir quais campos o Garmin entrega ([#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4)). O `.env` e a pasta `dados-garmin` ficam fora do git.
+Os dados baixados **ainda não aparecem nas telas**. Isso entra na sincronização ([#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6)). O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` e a pasta `dados-garmin` ficam fora do git.
 
 ## Sequência das tarefas
 
