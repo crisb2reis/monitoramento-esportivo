@@ -7,6 +7,8 @@ Metas: WCAG 2.2 no nível AA, larguras de 360 a 1440 px e as duas versões mais 
 | O que | Onde |
 | --- | --- |
 | Regras automáticas do axe em todas as telas, com as tabelas abertas, e nos formulários com erro | `acessibilidade.spec.ts`, `metas.spec.ts`, `primeiro-acesso.ts` |
+| As mesmas regras no tema escuro, na entrada e na criação da conta também | `tema.spec.ts`, `primeiro-acesso.ts` |
+| Contraste das cores de textos e botões nos dois temas, e dos gráficos no tema escuro | `tema.test.ts` |
 | Tab percorre todos os controles, e o foco está sempre visível | `acessibilidade.spec.ts` |
 | Zoom de 200% sem rolagem lateral | `acessibilidade.spec.ts` |
 | 360, 390, 768, 1280 e 1440 px sem rolagem lateral, com controles de 44 px de altura | `telas.spec.ts` |
@@ -18,6 +20,7 @@ O Edge usa o mesmo motor do Chrome, então não tem uma execução própria. No 
 
 - **Gráficos:** cada um tem uma descrição e "Ver em tabela", que mostra os mesmos valores por teclado, toque ou leitor de tela.
 - **Cores:** nunca são a única pista. A corrida é um quadrado e o pedal, um círculo. Entre duas linhas, uma é tracejada. A carga do calendário tem de um a três pontos, e as zonas têm nome.
+- **Tema:** segue o do aparelho. No topo de cada tela dá para escolher automático, claro ou escuro, e a escolha fica guardada por um ano naquele navegador. As cores dos dois temas ficam juntas no começo de `frontend/app/estilo.css`.
 - **Avisos:** mudar um filtro, salvar e errar um campo são anunciados ao leitor de tela.
 - **Menu:** o primeiro Tab oferece "Pular o menu".
 - **Movimento:** o painel não tem animações.

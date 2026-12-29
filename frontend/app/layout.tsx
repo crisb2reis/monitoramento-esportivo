@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import localFont from 'next/font/local';
+import { COR_DO_TOPO } from '../lib/tema.ts';
+import { lerTema } from '../lib/temaSalvo.ts';
 import { Anuncio } from '../ui/Anuncio.tsx';
 import './estilo.css';
 
@@ -28,11 +30,21 @@ export const metadata: Metadata = {
   icons: { icon: 'data:,' },
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: '#0f4a96' };
+export async function generateViewport(): Promise<Viewport> {
+  const tema = await lerTema();
+  if (tema !== 'automatico') return { themeColor: COR_DO_TOPO[tema] };
+  return {
+    themeColor: [
+      { media: '(prefers-color-scheme: light)', color: COR_DO_TOPO.claro },
+      { media: '(prefers-color-scheme: dark)', color: COR_DO_TOPO.escuro },
+    ],
+  };
+}
 
-export default function Raiz({ children }: { children: ReactNode }) {
+export default async function Raiz({ children }: { children: ReactNode }) {
+  const tema = await lerTema();
   return (
-    <html lang="pt-BR" className={`${barlow.variable} ${condensada.variable}`}>
+    <html lang="pt-BR" data-tema={tema === 'automatico' ? undefined : tema} className={`${barlow.variable} ${condensada.variable}`}>
       <body>
         {children}
         <Suspense><Anuncio /></Suspense>

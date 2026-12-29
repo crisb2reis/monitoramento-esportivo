@@ -1,7 +1,7 @@
 export const ZONAS = [
-  { nome: 'Z1 aquecimento', cor: '#9dc8f7' },
-  { nome: 'Z2 leve', cor: '#6aabf1' },
-  { nome: 'Z3 aeróbica', cor: '#338ced' },
-  { nome: 'Z4 limiar', cor: '#1b64be' },
-  { nome: 'Z5 máxima', cor: '#0e3d7e' },
+  { nome: 'Z1 aquecimento', cor: 'var(--z1)' },
+  { nome: 'Z2 leve', cor: 'var(--z2)' },
+  { nome: 'Z3 aeróbica', cor: 'var(--z3)' },
+  { nome: 'Z4 limiar', cor: 'var(--z4)' },
+  { nome: 'Z5 máxima', cor: 'var(--z5)' },
 ];

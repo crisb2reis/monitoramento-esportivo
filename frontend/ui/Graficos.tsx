@@ -103,7 +103,7 @@ export function Linhas({ series, faixa, pontas = true, ...area }: LinhasProps) {
   return (
     <Area {...area}>
       {faixa && (
-        <div style={{ position: 'absolute', left: 0, right: 0, top: `${y(faixa[1])}%`, height: `${y(faixa[0]) - y(faixa[1])}%`, background: '#e3eefb', zIndex: -1 }} />
+        <div style={{ position: 'absolute', left: 0, right: 0, top: `${y(faixa[1])}%`, height: `${y(faixa[0]) - y(faixa[1])}%`, background: 'var(--faixa-pessoal)', zIndex: -1 }} />
       )}
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {series.map((s, k) => (
