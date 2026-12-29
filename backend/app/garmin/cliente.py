@@ -110,6 +110,9 @@ class Garmin:
             if erro.status_code in (401, 403):
                 raise ChaveRecusada from None
             raise ConsultaRecusada(erro.status_code) from None
+        except ConsultaRecusada:
+            # O token veio em um formato desconhecido. Não tem a ver com a consulta que viria depois.
+            raise GarminIndisponivel from None
         self._vence = token.expires_at
         self._cliente.update_bearer_token(token.access_token)
 

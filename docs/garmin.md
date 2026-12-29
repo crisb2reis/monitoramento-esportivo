@@ -51,7 +51,7 @@ Nenhuma mensagem de erro traz a resposta do Garmin nem a chave.
 
 1. Consulta de novo os últimos 7 dias de cada tipo de dado, para pegar envios atrasados e correções. Se o painel ficou parado, volta até onde tinha chegado.
 2. Completa até 12 meses de histórico, do mais novo para o mais antigo. Se o Garmin recusar os dias mais antigos em três sincronizações seguidas, o histórico para ali.
-3. Baixa o arquivo de cada atividade nova. Um arquivo que falha vai para o fim da fila e é abandonado depois de cinco tentativas.
+3. Baixa o arquivo de cada atividade nova. Um arquivo que falha vai para o fim da fila. O painel só desiste dele se o Garmin o recusar depois de cinco tentativas.
 
 - **Interrupção:** cada bloco é gravado inteiro, junto com o progresso. Se algo cair, a próxima vez continua dali.
 - **Uma por vez:** uma trava no PostgreSQL impede duas ao mesmo tempo e se solta sozinha se o processo cair.

@@ -330,7 +330,25 @@ def test_arquivos_ruins_nao_travam_os_bons_nem_o_historico(conta, sessao, codigo
     assert set(sessao.scalars(select(Atividade.id_origem).join(Volta))) == {"2"}
     for _ in range(8):
         resultado = rodar(sessao)
-    assert resultado == "sucesso"
+    # Recusa repetida é definitiva. Queda do Garmin não: quando ele volta, nada se perdeu.
+    assert resultado == ("sucesso" if codigo == 403 else "parcial")
+    if codigo == 503:
+        ruins.clear()
+        assert rodar(sessao) == "sucesso"
+        assert len(set(sessao.scalars(select(Volta.atividade_id)))) == 5
+
+
+def test_arquivo_que_o_banco_recusa_nao_trava_os_outros(conta, sessao, monkeypatch):
+    original = sincronizar.leitura.detalhes
+
+    def estranho(g, a):
+        colunas, voltas = original(g, a)
+        return colunas, [v | {"duracao_s": 10**12} for v in voltas] if a["id_origem"] == "1" else voltas
+
+    monkeypatch.setattr(sincronizar.leitura, "detalhes", estranho)
+    assert rodar(sessao) == "parcial"
+    assert "não conseguiu guardar" in ultima(sessao).mensagem
+    assert set(sessao.scalars(select(Atividade.id_origem).join(Volta))) == {"2"}
 
 
 # Quando sincronizar

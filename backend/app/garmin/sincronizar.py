@@ -52,11 +52,12 @@ RECONSULTAR = 7
 HISTORICO = 365
 # Depois de tantas consultas sem resposta, o Garmin está fora do ar e não adianta seguir.
 DESISTIR_COM = 2
-# Um arquivo que falhou tantas vezes não é mais pedido.
+# Um arquivo que o Garmin recusou depois de tantas falhas não é mais pedido.
 TENTATIVAS_POR_ARQUIVO = 5
 # Depois de tantas sincronizações seguidas com recusa, os dias mais antigos não existem no Garmin.
 RECUSAS_DO_HISTORICO = 3
 VERIFICAR_A_CADA_S = 5
+NAO_GUARDOU = "o painel não conseguiu guardar os dados"
 
 
 class Desconectado(Exception):
@@ -210,7 +211,7 @@ class Execucao:
         except SQLAlchemyError as erro:
             self.s.rollback()
             registro.error("%s: o banco recusou os dados (%s)", nome, type(erro).__name__)
-            self.falhas[nome] = "o painel não conseguiu guardar os dados"
+            self.falhas[nome] = NAO_GUARDOU
 
     def pular(self, tipo: str) -> bool:
         """O Body Battery usa os horários de sono. Sem eles, os dias seriam dados como vistos à toa."""
@@ -283,7 +284,9 @@ class Execucao:
         p = self.s.get(Progresso, tipo)
         p.recusas += 1
         if p.recusas < RECUSAS_DO_HISTORICO:
-            self.avisos[TIPOS[tipo][0]] = "o Garmin recusou os dias mais antigos, e o painel vai tentar de novo"
+            self.avisos[TIPOS[tipo][0]] = (
+                "o Garmin recusou os dias mais antigos, e o painel vai tentar de novo"
+            )
         self.s.commit()
         return False
 
@@ -292,11 +295,7 @@ class Execucao:
         nome = "Detalhes das atividades"
         pendentes = self.s.scalars(
             select(Atividade.id)
-            .where(
-                Atividade.origem == conversao.ORIGEM,
-                Atividade.arquivo_lido_em.is_(None),
-                Atividade.arquivo_tentativas < TENTATIVAS_POR_ARQUIVO,
-            )
+            .where(Atividade.origem == conversao.ORIGEM, Atividade.arquivo_lido_em.is_(None))
             .order_by(Atividade.arquivo_tentativas, Atividade.data_local.desc(), Atividade.id.desc())
         ).all()
         seguidas = 0
@@ -304,18 +303,24 @@ class Execucao:
             try:
                 self.arquivo(id_)
                 seguidas = 0
-            except (ConsultaRecusada, GarminIndisponivel) as erro:
+            except (ChaveRecusada, LimiteAtingido):
+                raise
+            except (ErroDoGarmin, SQLAlchemyError) as erro:
                 self.s.rollback()
-                self.avisos[nome] = str(erro)
-                self.s.execute(
-                    update(Atividade)
-                    .where(Atividade.id == id_)
-                    .values(arquivo_tentativas=Atividade.arquivo_tentativas + 1)
-                )
-                self.s.commit()
+                self.avisos[nome] = str(erro) if isinstance(erro, ErroDoGarmin) else NAO_GUARDOU
+                self.contar_tentativa(id_, desistir=isinstance(erro, ConsultaRecusada))
                 seguidas += 1
                 if seguidas >= 3:
                     return
+
+    def contar_tentativa(self, id_: int, desistir: bool) -> None:
+        """Quem falha vai para o fim da fila. Só se desiste de um arquivo recusado: queda do Garmin passa."""
+        a = self.s.get(Atividade, id_)
+        if a is not None:
+            a.arquivo_tentativas += 1
+            if desistir and a.arquivo_tentativas >= TENTATIVAS_POR_ARQUIVO:
+                a.arquivo_lido_em = datetime.now(UTC)
+        self.s.commit()
 
     def arquivo(self, id_: int) -> None:
         a = self.s.get(Atividade, id_)

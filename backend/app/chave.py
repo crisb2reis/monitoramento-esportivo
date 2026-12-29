@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, SecretStr
-from sqlalchemy import delete, exists, select
+from sqlalchemy import delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -137,6 +137,8 @@ def cadastrar_chave(s: Sessao, dados: NovaChave) -> SituacaoDoGarmin:
     s.execute(
         insert(ConexaoGarmin).values(id=1, **novos).on_conflict_do_update(index_elements=["id"], set_=novos)
     )
+    # Com outra chave, o Garmin pode aceitar dias que antes recusava.
+    s.execute(update(Progresso).values(recusas=0))
     s.commit()
     return situacao(s)
 
