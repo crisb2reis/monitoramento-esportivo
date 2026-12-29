@@ -91,7 +91,7 @@ h1:focus { outline: none; }
 
 h2 { font: 600 26px/1.1 var(--titulo); }
 h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
-.nota { margin-top: 4px; font-size: 15px; color: var(--suave); }
+.nota { max-width: 75ch; margin-top: 4px; font-size: 15px; color: var(--suave); }
 .secao { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(var(--min, 300px), 100%), 1fr)); gap: 44px 56px; }
 .painel { background: var(--painel); border-radius: 12px; padding: 24px clamp(16px, 2.6vw, 30px); display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -150,11 +150,22 @@ h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
 .folgada .barra-h { font-size: 15px; }
 
 /* Medidas do relógio */
-.medidas { margin: 0; }
-.medidas > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 8px 0; border-top: 1px solid var(--linha); }
-.medidas dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.medidas .explicacao { grid-column: 1 / -1; font-size: 14px; font-weight: 400; text-align: left; color: var(--suave); }
-.curvas { display: flex; flex-direction: column; gap: 18px; }
+.resumo-do-treino { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px 32px; overflow-wrap: anywhere; }
+.resumo-do-treino > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.analise { gap: 28px; }
+.analise:focus { outline: none; }
+.medidas, .explicacoes { margin: 0; display: grid; gap: 14px 24px; }
+.medidas { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); }
+.medidas dt { font-size: 14px; color: var(--suave); }
+.medidas dd { margin: 0; font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
+.explicacoes { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.explicacoes dt { font-weight: 600; }
+.explicacoes dd { margin: 0; font-size: 15px; color: var(--suave); }
+/* Os trechos descem por uma coluna e seguem na próxima. */
+.trechos .barras { display: block; columns: 300px; column-gap: 40px; }
+.trechos .barra-h { break-inside: avoid; padding-bottom: 5px; }
+.curvas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 18px 40px; }
+.curvas > div { min-width: 0; }
 .curvas .nota { margin: 0 0 12px; }
 
 /* Mapa do percurso */
@@ -203,6 +214,8 @@ th, td { text-align: left; white-space: nowrap; padding: 0 12px 0 0; border-bott
 thead th { font-size: 14px; font-weight: 600; color: var(--suave); padding: 10px 12px 10px 0; border-color: var(--linha-forte); }
 tbody th { font-weight: 600; }
 tbody tr:last-child > * { border-bottom: 0; }
+/* Poucas colunas: esticada, a tabela afasta o valor do nome. */
+.folga { max-width: 860px; }
 .folga td, .folga tbody th { padding: 14px 12px 14px 0; font-size: 17px; }
 tr.escolhida { background: var(--painel); }
 .abrir { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 0 0 10px; color: var(--marinho); text-decoration: none; }
@@ -290,7 +303,7 @@ tr.escolhida { background: var(--painel); }
 .previa th, .previa td { padding-block: 8px; }
 .previa ul { margin: 0; padding-left: 22px; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .semana > li { grid-template-columns: minmax(0, 1fr); } }
-.meta { gap: 10px; }
+.meta { gap: 10px; max-width: 560px; }
 .meta .percentual { font: 700 40px/1 var(--titulo); }
 .progresso { height: 14px; border-radius: 7px; background: var(--trilha); overflow: hidden; }
 .progresso i { display: block; height: 100%; }

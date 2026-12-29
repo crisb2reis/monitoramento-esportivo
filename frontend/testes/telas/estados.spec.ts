@@ -55,26 +55,26 @@ test('um treino sem GPS avisa no lugar do mapa', async ({ page }) => {
   const detalhe = page.getByRole('region', { name: 'Detalhe da atividade' });
   await expect(detalhe).toContainText('Sem dado de GPS.');
   await expect(detalhe.getByRole('button', { name: 'Mostrar ruas' })).toHaveCount(0);
-  await expect(detalhe).toContainText('Ritmo por quilômetro');
+  await expect(page.getByRole('region', { name: 'Gráficos e medidas' })).toContainText('Ritmo por quilômetro');
 });
 
 test('o que o relógio não mediu não aparece como zero', async ({ page }) => {
-  const detalhe = page.getByRole('region', { name: 'Detalhe da atividade' });
+  const analise = page.getByRole('region', { name: 'Gráficos e medidas' });
   await page.goto('/atividades');
   const id = new URL((await page.locator('tbody tr').first().getByRole('link').getAttribute('href'))!, 'http://localhost').searchParams.get('id');
   const nomes = ['fc_maxima', 'efeito_aerobico', 'efeito_anaerobico', 'calorias_kcal', 'respiracao_media', 'cadencia_media', 'cadencia_maxima', 'passada_mm', 'contato_solo_ms', 'oscilacao_vertical_mm', 'razao_vertical_pct', 'subida_m', 'descida_m', 'altitude_maxima_m', 'velocidade_maxima_kmh', 'temperatura_media_c', 'potencia_media', 'potencia_maxima', 'potencia_normalizada', 'limiar_potencia', 'intensidade', 'tss'];
   const vazias = Object.fromEntries(nomes.map((n) => [n, null]));
   await desviar(page, { [`/api/atividades/${id}`]: { corpo: { metricas: vazias, serie: null, voltas: [], deriva_pct: null } } });
   await page.reload();
-  await expect(detalhe).toContainText('Sem outras medidas.');
-  await expect(detalhe.locator('.medidas')).toHaveCount(0);
-  await expect(detalhe.getByText('Ao longo do treino')).toHaveCount(0);
-  await expect(detalhe.getByText(/^Voltas/)).toHaveCount(0);
+  await expect(analise).toContainText('Sem outras medidas.');
+  await expect(analise.locator('.medidas')).toHaveCount(0);
+  await expect(analise.getByText('Ao longo do treino')).toHaveCount(0);
+  await expect(analise.getByText(/^Voltas/)).toHaveCount(0);
   await semFalhasDeAcesso(page);
   // Só a subida: um percurso plano de verdade mostra zero, e o resto continua de fora.
   await desviar(page, { [`/api/atividades/${id}`]: { corpo: { metricas: { ...vazias, subida_m: 0 }, serie: null, voltas: [], deriva_pct: null } } });
   await page.reload();
-  await expect(detalhe.locator('.medidas > div')).toHaveText(['Subida0 m']);
+  await expect(analise.locator('.medidas > div')).toHaveText(['Subida0 m']);
 });
 
 test('um dado inesperado em um bloco não derruba os outros', async ({ page }) => {
@@ -197,10 +197,10 @@ test('um treino sem FC nem potência diz o que falta', async ({ page }) => {
     await expect(detalhe.locator('.mini').filter({ has: page.getByText(rotulo, { exact: true }) })).toContainText('sem dado');
   }
   await expect(detalhe).toContainText('Sem dado de frequência cardíaca.');
-  await expect(detalhe).toContainText('Sem dado de potência.');
+  await expect(page.getByRole('region', { name: 'Gráficos e medidas' })).toContainText('Sem dado de potência.');
   await desviar(page, { [`/api/atividades/${id}`]: { corpo: { trechos: [], trecho_km: null } } });
   await page.reload();
-  await expect(detalhe).toContainText('Sem dado de potência por trecho.');
+  await expect(page.getByRole('region', { name: 'Gráficos e medidas' })).toContainText('Sem dado de potência por trecho.');
 });
 
 test('o filtro sem resultados avisa', async ({ page }) => {
