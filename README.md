@@ -42,7 +42,7 @@ Se esquecer a senha, rode o comando abaixo no computador do painel. Ele troca a 
 docker compose exec backend python -m app.redefinir_senha
 ```
 
-O painel só responde no seu próprio computador. Depois de 10 senhas erradas, a entrada fica bloqueada por até 15 minutos. Antes de publicar na internet, leia [Segurança](docs/seguranca.md).
+O painel só responde no seu próprio computador. Depois de 10 senhas erradas, a entrada na conta fica bloqueada por até 15 minutos. Antes de publicar na internet, leia [Segurança](docs/seguranca.md).
 
 ## Como desenvolver
 
@@ -218,6 +218,7 @@ O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-espo
 | Ordem | Tarefa | Depende de |
 | --- | --- | --- |
 | 30 | [#62 RNF10: Usuário próprio da API no banco](https://github.com/crisb2reis/monitoramento-esportivo/issues/62) | [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5), [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17) |
+| 31 | [#64 RNF11: Limite de senhas erradas por conta](https://github.com/crisb2reis/monitoramento-esportivo/issues/64) | [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), [#62](https://github.com/crisb2reis/monitoramento-esportivo/issues/62) |
 
 ## Como trabalhar em cada tarefa
 

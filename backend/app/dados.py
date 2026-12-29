@@ -22,7 +22,6 @@ from .modelos import (
     Noite,
     Prova,
     ResumoDiario,
-    TentativaDeEntrada,
     TreinoPlanejado,
     Usuario,
     Volta,
@@ -94,11 +93,12 @@ def exportar(s: Instante, da_entrada: Sessao) -> DadosExportados:
 @rotas.delete("", status_code=204)
 def apagar_tudo(s: Sessao, confirmacao: Confirmacao) -> Response:
     """Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup não mudam."""
-    conta.registrar_tentativa(s)
+    eu = conta_atual(s)
+    conta.registrar_tentativa(s, s.scalars(select(Usuario.nome).where(Usuario.id == eu)).one())
     # Bloqueada, para uma chave que está sendo cadastrada agora não entrar no banco já vazio.
     # key_share: a sincronização e uma entrada em andamento terminam, em vez de travar com esta.
-    eu = select(Usuario).where(Usuario.id == conta_atual(s)).with_for_update(key_share=True)
-    usuario = s.scalars(eu).one()
+    bloqueada = select(Usuario).where(Usuario.id == eu).with_for_update(key_share=True)
+    usuario = s.scalars(bloqueada).one()
     try:
         conta.cifra.verify(usuario.senha_hash, confirmacao.senha.get_secret_value())
     except VerifyMismatchError:
@@ -108,7 +108,7 @@ def apagar_tudo(s: Sessao, confirmacao: Confirmacao) -> Response:
     # Um treino pode estar sendo excluído agora, em outra janela.
     travar_atividades(s)
     # Antes da conta, na mesma ordem de quem está entrando.
-    s.execute(delete(TentativaDeEntrada))
+    conta.esquecer_tentativas(s, usuario.nome)
     # O restante sai junto com a conta, pelas chaves estrangeiras.
     s.execute(delete(Usuario).where(Usuario.id == usuario.id))
     s.commit()

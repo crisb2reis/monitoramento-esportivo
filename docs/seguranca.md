@@ -10,12 +10,12 @@
 | Backup do banco | Cifrado com a mesma `CHAVE_DE_CIFRAGEM`. Veja [backup.md](backup.md) |
 | Dados de cada conta | Separados por duas barreiras. Veja [arquitetura.md](arquitetura.md#separação-das-contas) |
 | Acesso da API ao banco | Usuário próprio, sem poder de administrador, que só vê dados depois de identificar a conta |
-| Entrada | Bloqueio por até 15 minutos depois de 10 senhas erradas |
+| Entrada | Bloqueio da conta por até 15 minutos depois de 10 senhas erradas |
 | Ações vindas de outro site | Recusadas pela origem do pedido |
 | Registros | Não trazem senha, token, chave nem os valores gravados no banco |
 | Backend | Só o Next.js fala com ele. Nenhum outro site recebe permissão de leitura |
 
-O bloqueio da entrada vale para o painel todo, e não para cada conta. Alguém de fora pode provocá-lo, mas quem já entrou continua usando. Para desfazer na hora, rode `docker compose exec backend python -m app.redefinir_senha`. O comando também troca a senha e encerra todas as sessões da conta.
+O bloqueio vale para o usuário digitado, exista ele ou não, e não atrapalha as outras contas. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. Falta limitar por endereço de rede, o que depende do proxy da hospedagem. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`. O comando também troca a senha e encerra todas as sessões da conta.
 
 ## Chave de cifragem
 

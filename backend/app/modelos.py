@@ -359,9 +359,10 @@ class SessaoDeAcesso(Base):
 
 
 class TentativaDeEntrada(Base):
-    """Só o momento de cada entrada sem sucesso, sem usuário nem senha."""
+    """Uma entrada sem sucesso. Do nome digitado fica só um resumo."""
 
     __tablename__ = "tentativas_de_entrada"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     em: Mapped[Instante]
+    nome_hash: Mapped[str]
