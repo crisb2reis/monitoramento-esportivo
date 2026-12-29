@@ -9,8 +9,8 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
-from ..banco import motor
-from ..chave import chave_salva
+from ..banco import identificar, motor
+from ..chave import chave_salva, unica_conectada
 from ..cofre import CofreFechado
 from ..datas import hoje as dia_de_hoje
 from . import conversao, leitura, metricas
@@ -133,7 +133,9 @@ def conferir_atividades(g: Garmin, nome: str, lista: list[dict]) -> Iterator[tup
 def principal() -> int:
     try:
         with Session(motor) as s:
-            chave = chave_salva(s)
+            conta = unica_conectada(s)
+            identificar(s, conta)
+            chave = chave_salva(s) if conta else None
             if chave is None:
                 print("Garmin desconectado. Cadastre a sua chave na tela Garmin do painel.")
                 return 0

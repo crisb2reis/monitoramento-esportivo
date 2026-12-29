@@ -24,7 +24,7 @@ from sqlalchemy import func, select, update  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app import cofre, datas  # noqa: E402
-from app.banco import motor  # noqa: E402
+from app.banco import identificar, motor  # noqa: E402
 from app.garmin import cliente, sincronizar  # noqa: E402
 from app.modelos import Atividade, ConexaoGarmin  # noqa: E402
 
@@ -96,15 +96,17 @@ def garmin_de_mentira() -> None:
     # Sem as pausas entre os pedidos, pesa mais do que uma sincronização de verdade.
     cliente.INTERVALO_S = 0
     with Session(motor) as s:
+        identificar(s, 1)
         s.execute(update(Atividade).values(arquivo_lido_em=None))
         comum = {"vence_em": hoje + timedelta(days=90), "cadastrada_em": datetime.now(UTC)}
-        s.merge(ConexaoGarmin(id=1, chave_cifrada=cofre.cifrar(g.CHAVE), **comum))
+        s.merge(ConexaoGarmin(usuario_id=1, chave_cifrada=cofre.cifrar(g.CHAVE), **comum))
         s.commit()
         print("Sincronização:", sincronizar.sincronizar(s, g.CHAVE))
 
 
 def lidos() -> int:
     with Session(motor) as s:
+        identificar(s, 1)
         return s.scalar(select(func.count()).where(Atividade.arquivo_lido_em.is_not(None)))
 
 
@@ -122,7 +124,7 @@ def principal() -> None:
                     break
                 except httpx.ConnectError:
                     time.sleep(0.1)
-            conta = api.post("/api/conta", json={"usuario": "Medida", "senha": "senha-de-medida-123"})
+            conta = api.post("/api/sessoes", json={"usuario": "medida", "senha": volume.SENHA})
             api.headers["Authorization"] = f"Bearer {conta.raise_for_status().json()['token']}"
             id_ = api.get("/api/atividades").json()["itens"][0]["id"]
             rotas = {nome: rota.format(id=id_) for nome, rota in ROTAS.items()}

@@ -25,13 +25,13 @@ flowchart LR
 - **A sincronização roda em um processo próprio.** É o `app.garmin.sincronizar`, com a mesma imagem do backend e outro comando. O botão das telas só deixa um pedido no banco, que esse processo atende em segundos.
 - **O esquema muda só por migração**, em `backend/migracoes/`. O backend aplica as migrações pendentes ao iniciar.
 - **O contrato vem do backend.** `npm run tipos:gerar` grava `frontend/openapi.json` e `frontend/lib/contrato.ts`. Um teste do backend falha se o contrato salvo estiver desatualizado.
-- **Dados fictícios têm origem marcada** na coluna `origem`, e as telas mostram o aviso "Dados fictícios". Eles nunca são gravados em um banco que já tenha dados reais.
+- **Dados fictícios têm origem marcada** na coluna `origem`, e as telas mostram o aviso "Dados fictícios". Eles entram ao criar a conta e nunca são gravados em uma que já tenha dados reais.
 
 ## Tabelas
 
 | Conteúdo | Onde fica |
 | --- | --- |
-| Usuário e sessões do painel | `usuario`, `sessoes` |
+| Contas e sessões do painel | `usuario`, `sessoes` |
 | Conexão com o Garmin, com a chave só cifrada | `conexao_garmin` (`backend/app/chave.py`) |
 | Execuções de sincronização | `sincronizacoes`, e em `progresso_da_sincronizacao` os dias já buscados de cada tipo |
 | Um registro por dia | `noites`, `hrv`, `resumos_diarios` |
@@ -40,9 +40,25 @@ flowchart LR
 | Indicadores do mês | `meses` |
 | Cadastros da pessoa | `provas`, `metas`, `treinos_planejados` |
 
+- **Tudo tem dona.** Toda tabela com dados da pessoa tem `usuario_id` e sai junto com a conta.
 - **Gravar de novo atualiza.** Dados importados passam por `backend/app/gravacao.py`, que nunca cria duplicata.
 - **Nulo é sem dado; zero é zero.**
 - **Origem de cada valor:** a coluna `origem` diz de onde a linha veio, e `calculados` lista as colunas que o painel calculou. As demais foram recebidas do Garmin. As voltas têm a mesma origem da atividade, e todo o conteúdo de `melhores_marcas` é calculado.
+
+## Separação das contas
+
+O banco já separa os dados de várias contas, mas o painel ainda só deixa criar a primeira. O restante do caminho está na [issue #58](https://github.com/crisb2reis/monitoramento-esportivo/issues/58).
+
+Depois de conferir a sessão, `identificar` (`backend/app/banco.py`) diz ao banco de quem é o pedido. A partir daí valem duas barreiras, e cada uma basta sozinha:
+
+1. **Filtro automático.** Toda consulta do SQLAlchemy a uma tabela `PorConta` recebe o filtro da conta. Ninguém precisa lembrar de escrevê-lo.
+2. **Regra no PostgreSQL (RLS).** Cada transação troca para o papel `painel_conta`, que só enxerga e grava as linhas da conta. Vale também para SQL escrito à mão. O papel é criado pela migração e não tem senha nem entrada própria.
+
+- **Sem conta identificada**, nenhuma linha aparece e nada é gravado.
+- **Quem fica fora da regra:** as migrações, o backup e a lista de contas a sincronizar, que precisam do banco inteiro.
+- **Limite conhecido:** a API ainda entra no banco com o usuário `painel`, que é administrador, e só depois troca de papel. Antes de abrir o painel para outras pessoas, ela precisa de um usuário próprio.
+- **Tabela nova com dados da pessoa:** herde de `PorConta` e, na migração, ligue a RLS e dê acesso ao papel, como na `0013`. Um teste falha se faltar algo.
+- **Sincronização:** uma conta por vez, cada uma com a própria trava. O problema de uma não para as outras.
 
 ## Datas, horários e números
 
@@ -65,6 +81,7 @@ Todas as variáveis são opcionais no uso local. O modelo está em `.env.example
 | `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
 | `PASTA_DAS_COPIAS` | Backup, fora do Docker | `copias`, na raiz do projeto |
 | `GUARDAR_COPIAS` | Backup | 14 |
+| `DADOS_FICTICIOS` | Backend | `true`. Com `false`, uma conta nova começa vazia |
 | `SINCRONIZAR_A_CADA_MIN` | Sincronização | 60, com mínimo de 15 |
 | `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5434 |
 | `DATABASE_URL_TESTE` | Testes do backend | banco `painel_teste` local |

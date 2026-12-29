@@ -6,13 +6,13 @@ from sqlalchemy.orm import Session
 
 from .modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario, Volta
 
-# O que identifica cada linha. O banco garante que ela seja única.
+# O que identifica cada linha. O banco garante que ela seja única e preenche a conta sozinho.
 CHAVES = {
-    Atividade: ("origem", "id_origem"),
-    Noite: ("data",),
-    Hrv: ("data",),
-    ResumoDiario: ("data",),
-    Mes: ("mes",),
+    Atividade: ("usuario_id", "origem", "id_origem"),
+    Noite: ("usuario_id", "data"),
+    Hrv: ("usuario_id", "data"),
+    ResumoDiario: ("usuario_id", "data"),
+    Mes: ("usuario_id", "mes"),
     Volta: ("atividade_id", "numero"),
     Marca: ("atividade_id", "medida", "referencia"),
 }

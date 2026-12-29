@@ -19,6 +19,9 @@ class Config(BaseSettings):
     # Define que dia é hoje. Treinos e sono já vêm com a data local de onde aconteceram.
     fuso_horario: ZoneInfo = ZoneInfo("America/Sao_Paulo")
 
+    # Mostra dados de exemplo até a conta receber os primeiros dados reais
+    dados_ficticios: bool = True
+
     # De quanto em quanto tempo buscar dados novos no Garmin
     sincronizar_a_cada_min: Annotated[int, Field(ge=15)] = 60
     # Backup: onde guardar e quantos dias manter

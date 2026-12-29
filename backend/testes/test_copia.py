@@ -58,18 +58,20 @@ def cheio(outro_banco, cofre_aberto):
     """Dados em todas as tabelas que importam, com texto, listas, JSON e nulos."""
     command.upgrade(copia._alembic(), "head")
     with Session(outro_banco) as s:
+        s.add(Usuario(id=1, nome="Atleta\tcom \\ acento é\n", senha_hash="resumo"))
+        s.commit()
+        banco.identificar(s, 1)
         carregar(s)
         s.execute(text("UPDATE atividades SET origem = 'garmin'"))
         id_ = s.scalar(select(func.min(Atividade.id)))
         s.add_all(
             [
-                Usuario(id=1, nome="Atleta\tcom \\ acento é\n", senha_hash="resumo"),
-                ConexaoGarmin(id=1, chave_cifrada=cifrar("chave-inventada"), vence_em=hoje()),
+                ConexaoGarmin(usuario_id=1, chave_cifrada=cifrar("chave-inventada"), vence_em=hoje()),
                 Prova(**NOVA_PROVA, tempo_desejado_s=7200),
                 Meta(ano=2027, medida="distancia_corrida", alvo=1_000_000),
                 TreinoPlanejado(data=hoje(), modalidade="corrida", nome="Rodagem", observacoes="a\nb"),
                 Volta(atividade_id=id_, numero=99, distancia_m=1000, duracao_s=300),
-                SessaoDeAcesso(token_hash="x", expira_em=datetime.now(UTC) + timedelta(days=1)),
+                SessaoDeAcesso(token_hash="x", usuario_id=1, expira_em=datetime.now(UTC) + timedelta(days=1)),
             ]
         )
         s.commit()
@@ -103,6 +105,7 @@ def test_restauracao_completa_em_banco_vazio(cheio, tmp_path):
         for t in ("provas", "metas", "treinos_planejados", "usuario", "voltas", "noites", "conexao_garmin")
     )
     with Session(cheio) as s:
+        banco.identificar(s, 1)
         assert chave_salva(s) == "chave-inventada"
         # O próximo cadastro não repete um id.
         s.add(Prova(**NOVA_PROVA, tempo_desejado_s=7000))
@@ -133,8 +136,7 @@ def test_painel_recem_instalado_aceita_a_restauracao(cheio, tmp_path):
     antes = conteudo(cheio)
     esvaziar(cheio)
     command.upgrade(copia._alembic(), "head")
-    with Session(cheio) as s:
-        carregar(s)
+    assert not conteudo(cheio)["atividades"]
     copia.restaurar(arquivo)
     assert conteudo(cheio)["atividades"] == antes["atividades"]
 
@@ -182,6 +184,7 @@ def test_copia_na_hora_nao_troca_a_do_dia_nem_entra_no_rodizio(cheio, tmp_path, 
 
 def test_painel_vazio_nao_toma_o_lugar_das_copias_boas(cheio, tmp_path):
     with Session(cheio) as s:
+        banco.identificar(s, 1)
         for tabela in (Prova, Meta, TreinoPlanejado, ConexaoGarmin, Atividade):
             s.execute(delete(tabela))
         s.commit()
@@ -250,4 +253,5 @@ def test_noites_continuam_disponiveis_para_as_telas(cheio, tmp_path):
     """A cópia não segura o banco: só lê."""
     copia.fazer_agora(tmp_path)
     with Session(cheio) as s:
+        banco.identificar(s, 1)
         assert s.scalar(select(func.count()).select_from(Noite)) > 0

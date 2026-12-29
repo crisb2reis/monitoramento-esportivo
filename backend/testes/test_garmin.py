@@ -14,7 +14,7 @@ from app.modelos import ConexaoGarmin
 
 
 def cadastrar(sessao, chave):
-    sessao.add(ConexaoGarmin(id=1, chave_cifrada=cofre.cifrar(chave), vence_em=hoje()))
+    sessao.add(ConexaoGarmin(usuario_id=1, chave_cifrada=cofre.cifrar(chave), vence_em=hoje()))
     sessao.commit()
 
 

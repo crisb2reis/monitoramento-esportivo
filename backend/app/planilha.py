@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from . import arquivo_de_treinos, datas
-from .banco import Sessao
+from .banco import Sessao, conta_atual
 from .esquemas import Modalidade
 from .metas import Id, achar, recusar, texto_aceito
 from .modelos import Atividade, Progresso, TreinoPlanejado
@@ -111,7 +111,7 @@ def realizadas(s: Session, de: date, ate: date) -> dict[tuple[date, str], list[A
 def atividades_chegaram(s: Session) -> Callable[[date], bool]:
     """Se a falta de atividade em um dia quer dizer que o treino não foi feito."""
     dados_ate = ultima_data(s)
-    lidas = s.get(Progresso, "atividades")
+    lidas = s.get(Progresso, (conta_atual(s), "atividades"))
     # Sem nenhuma sincronização, os dados são os fictícios, que chegam todos juntos.
     sincronizado = s.scalar(select(func.count()).select_from(Progresso)) > 0
 

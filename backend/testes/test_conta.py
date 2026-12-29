@@ -4,6 +4,8 @@ import pytest
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
+from app.banco import identificar
+from app.config import config
 from app.conta import JANELA, TENTATIVAS
 from app.main import app
 from app.modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
@@ -31,18 +33,41 @@ def test_a_lista_de_rotas_protegidas_nao_esta_vazia():
     assert ("GET", "/api/hoje") in PROTEGIDAS and len(PROTEGIDAS) >= 9
 
 
-def test_conta_unica(visitante, sessao):
+def test_conta_unica(visitante, sem_conta):
     assert visitante.get("/api/conta").json() == {"configurada": False}
     assert visitante.post("/api/conta", json={"usuario": "Ana", "senha": SENHA}).status_code == 201
     assert visitante.get("/api/conta").json() == {"configurada": True}
     r = visitante.post("/api/conta", json={"usuario": "Bia", "senha": SENHA})
     assert r.status_code == 409
-    assert list(sessao.scalars(select(Usuario.nome))) == ["ana"]
+    assert list(sem_conta.scalars(select(Usuario.nome))) == ["ana"]
 
 
-def test_o_banco_tambem_recusa_segunda_conta(sessao):
-    with pytest.raises(IntegrityError):
-        sessao.execute(insert(Usuario).values(id=2, nome="x", senha_hash="x"))
+def test_o_banco_recusa_duas_contas_com_o_mesmo_usuario(sem_conta, sessao):
+    identificar(sem_conta, None)
+    with pytest.raises(IntegrityError, match="uq_usuario_nome"):
+        sem_conta.execute(insert(Usuario).values(id=2, nome="atleta", senha_hash="x"))
+
+
+def test_conta_nova_comeca_com_os_dados_ficticios(visitante, sem_conta, monkeypatch):
+    monkeypatch.setattr(config, "dados_ficticios", True)
+    r = visitante.post("/api/conta", json={"usuario": "Ana", "senha": SENHA})
+    entrada = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert visitante.get("/api/situacao", headers=entrada).json()["origem"] == "ficticio"
+
+
+def test_redefinir_senha_com_mais_de_uma_conta(sem_conta):
+    sem_conta.add_all(Usuario(id=i, nome=n, senha_hash=n) for i, n in ((1, "ana"), (2, "bia")))
+    fim = datetime.now(UTC) + JANELA
+    sem_conta.flush()
+    sem_conta.add_all(SessaoDeAcesso(token_hash=str(i), usuario_id=i, expira_em=fim) for i in (1, 2))
+    sem_conta.commit()
+    with pytest.raises(ValueError, match="mais de uma conta"):
+        redefinir(sem_conta, "outra-senha-456")
+    with pytest.raises(ValueError, match="Não há conta"):
+        redefinir(sem_conta, "outra-senha-456", "carla")
+    assert redefinir(sem_conta, "outra-senha-456", " Bia ") == "bia"
+    assert list(sem_conta.scalars(select(SessaoDeAcesso.token_hash))) == ["1"]
+    assert sem_conta.get(Usuario, 1).senha_hash == "ana"
 
 
 def test_entrar_e_sair(api):

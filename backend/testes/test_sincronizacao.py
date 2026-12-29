@@ -90,7 +90,9 @@ def conta(falso, sessao, cofre_aberto, monkeypatch):
         ARQUIVO: pacote(arquivo_fit(posicao=rumo_ao_norte, sessoes=({"total_ascent": 55},))),
     }
     falso.treinos = treinos
-    sessao.add(ConexaoGarmin(id=1, chave_cifrada=cofre.cifrar(CHAVE), vence_em=DIA, cadastrada_em=agora()))
+    sessao.add(
+        ConexaoGarmin(usuario_id=1, chave_cifrada=cofre.cifrar(CHAVE), vence_em=DIA, cadastrada_em=agora())
+    )
     sessao.commit()
     return falso
 
@@ -116,11 +118,11 @@ def test_carga_inicial_traz_um_ano_e_troca_os_dados_ficticios(conta, com_dados):
     assert [quantos(com_dados, t) for t in TABELAS] == [366, 366, 366, 13, 2, 4]
     for tabela in TABELAS[:-1]:
         assert set(com_dados.scalars(select(tabela.origem))) == {"garmin"}
-    r = com_dados.get(ResumoDiario, ALVO)
+    r = com_dados.get(ResumoDiario, (1, ALVO))
     assert (r.fc_repouso, r.body_battery_ao_acordar) == (48, 80)
     # O último valor do mês, e não o último a ser consultado.
-    assert com_dados.get(Mes, date(2026, 8, 1)).vo2_corrida == pytest.approx(43.1)
-    assert com_dados.get(Mes, date(2026, 12, 1)).vo2_corrida == pytest.approx(42.8)
+    assert com_dados.get(Mes, (1, date(2026, 8, 1))).vo2_corrida == pytest.approx(43.1)
+    assert com_dados.get(Mes, (1, date(2026, 12, 1))).vo2_corrida == pytest.approx(42.8)
     assert {p.de for p in com_dados.scalars(select(Progresso))} == {ALVO}
     feita = ultima(com_dados)
     assert (feita.resultado, feita.mensagem, feita.itens > 1000) == ("sucesso", None, True)
@@ -156,7 +158,7 @@ def test_carga_interrompida_continua_de_onde_parou(conta, sessao):
         with pytest.raises(Caiu):
             rodar(sessao)
     sessao.rollback()
-    parou_em = sessao.get(Progresso, "sono").de
+    parou_em = sessao.get(Progresso, (1, "sono")).de
     assert parou_em == vistos[-1] and parou_em > ALVO
     assert ultima(sessao).resultado is None
     conta.pedidos.clear()
@@ -188,9 +190,9 @@ def test_falha_em_um_tipo_nao_impede_os_outros(conta, sessao):
 def test_body_battery_espera_o_sono_que_falhou(conta, sessao):
     conta.falhas[SONO] = [403]
     assert rodar(sessao) == "parcial"
-    assert sessao.get(Progresso, "body_battery") is None
+    assert sessao.get(Progresso, (1, "body_battery")) is None
     assert rodar(sessao) == "sucesso"
-    assert sessao.get(ResumoDiario, ALVO).body_battery_ao_acordar == 80
+    assert sessao.get(ResumoDiario, (1, ALVO)).body_battery_ao_acordar == 80
 
 
 def test_historico_que_o_garmin_nao_oferece_so_e_aceito_na_terceira_recusa(conta, sessao):
@@ -199,7 +201,7 @@ def test_historico_que_o_garmin_nao_oferece_so_e_aceito_na_terceira_recusa(conta
     conta.respostas[SONO] = lambda pedido: 400 if dias(pedido)[0] < antigo else original(pedido)
     assert [rodar(sessao) for _ in range(4)] == ["parcial", "parcial", "sucesso", "sucesso"]
     # Mostra o que veio de verdade, com a precisão de uma semana.
-    ate_onde = sessao.get(Progresso, "sono").de
+    ate_onde = sessao.get(Progresso, (1, "sono")).de
     assert antigo <= ate_onde < antigo + timedelta(days=7)
     assert sincronizacao.situacao(sessao).historico_desde == ate_onde
     assert quantos(sessao, Noite) == (DIA - ate_onde).days + 1
@@ -329,7 +331,7 @@ def test_trocar_o_esporte_no_garmin_desfaz_o_tipo_corrigido(conta, sessao):
 def test_medias_esperam_as_atividades_antigas(api, conta, sessao):
     rodar(sessao)
     assert api.get("/api/treino").json()["media_anterior_min"] is not None
-    p = sessao.get(Progresso, "atividades")
+    p = sessao.get(Progresso, (1, "atividades"))
     p.de = DIA - timedelta(days=10)
     sessao.commit()
     r = api.get("/api/treino").json()
@@ -443,7 +445,7 @@ def test_hora_de_sincronizar(conta, sessao):
 
 def test_duas_nao_rodam_ao_mesmo_tempo(conta, sessao):
     assert not sincronizacao.em_andamento(sessao)
-    with sincronizar.com_a_trava() as minha:
+    with sincronizar.com_a_trava(1) as minha:
         assert minha and sincronizacao.em_andamento(sessao)
         assert sincronizar.verificar(sessao, agora=True) is None
     assert not conta.pedidos and not sincronizacao.em_andamento(sessao)
@@ -478,7 +480,7 @@ def test_pedido_pela_tela_e_situacao(api, conta, sessao):
     # Com a sincronização rodando, o pedido não cria outra.
     sessao.add(Sincronizacao(iniciada_em=agora()))
     sessao.commit()
-    with sincronizar.com_a_trava():
+    with sincronizar.com_a_trava(1):
         assert api.post(rota).json()["estado"] == "em_andamento"
     assert sessao.get(ConexaoGarmin, 1).pedida_em is None
 
@@ -534,6 +536,6 @@ def test_falha_do_banco_no_meio_nao_deixa_dados_pela_metade(conta, sessao, monke
 
     monkeypatch.setattr(sincronizar, "TIPOS", sincronizar.TIPOS | {"sono": ("Sono", quebrar)})
     assert rodar(sessao) == "parcial"
-    assert quantos(sessao, Noite) == 0 and sessao.get(Progresso, "sono") is None
+    assert quantos(sessao, Noite) == 0 and sessao.get(Progresso, (1, "sono")) is None
     assert quantos(sessao, Hrv) == 366
     assert ultima(sessao).mensagem == "Sono: o painel não conseguiu guardar os dados"

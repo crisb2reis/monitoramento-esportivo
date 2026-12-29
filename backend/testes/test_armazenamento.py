@@ -117,8 +117,8 @@ def test_banco_recusa_valores_invalidos(sessao, invalido):
 
 def test_indices_por_data_e_modalidade(migrado):
     indices = {i["name"]: i["column_names"] for i in inspect(motor).get_indexes("atividades")}
-    assert indices["ix_atividades_data"] == ["data_local", "id"]
-    assert indices["ix_atividades_modalidade_data"] == ["modalidade", "data_local"]
+    assert indices["ix_atividades_data"] == ["usuario_id", "data_local", "id"]
+    assert indices["ix_atividades_modalidade_data"] == ["usuario_id", "modalidade", "data_local"]
 
 
 def test_dados_ficticios_dizem_o_que_foi_calculado(com_dados):
@@ -139,6 +139,7 @@ def test_migracao_leva_os_dias_para_as_tabelas_novas_e_volta(migrado):
     command.downgrade(alembic, "0003")
     try:
         with motor.begin() as c:
+            c.execute(text("INSERT INTO usuario (id, nome, senha_hash) VALUES (1, 'x', 'x')"))
             c.execute(
                 text(
                     "INSERT INTO dias VALUES ('2026-12-28', 'ficticio', 26640, 84, '2026-12-27 23:02', "
@@ -156,4 +157,5 @@ def test_migracao_leva_os_dias_para_as_tabelas_novas_e_volta(migrado):
     finally:
         with motor.begin() as c:
             c.execute(text("DELETE FROM dias"))
+            c.execute(text("DELETE FROM usuario"))
         command.upgrade(alembic, "head")
