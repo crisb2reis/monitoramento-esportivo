@@ -15,7 +15,7 @@
 | Registros | Não trazem senha, token, chave nem os valores gravados no banco |
 | Backend | Só o Next.js fala com ele. Nenhum outro site recebe permissão de leitura |
 
-O bloqueio vale para o usuário digitado, exista ele ou não, e não atrapalha as outras contas. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. Falta limitar por endereço de rede, o que depende do proxy da hospedagem. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`. O comando também troca a senha e encerra todas as sessões da conta.
+O bloqueio vale para o usuário digitado, exista ele ou não, e não atrapalha as outras contas. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. O limite do painel todo não tem comando para desfazer: espere até 15 minutos sem novas tentativas. Falta limitar por endereço de rede, o que depende do proxy da hospedagem. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`. O comando também troca a senha e encerra todas as sessões da conta.
 
 ## Chave de cifragem
 
