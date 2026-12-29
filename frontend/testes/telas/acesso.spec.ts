@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { request as pedir } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { entrar, TELAS } from './comum.ts';
 
@@ -14,6 +16,53 @@ test('o erro é o mesmo com usuário certo ou inexistente', async ({ page }) => 
   for (const usuario of ['atleta', 'ninguem']) {
     await entrar(page, usuario, 'senha-errada-1');
     await expect(page.getByText('Usuário ou senha incorretos.')).toBeVisible();
+  }
+});
+
+/** Pedido direto, sem navegador, para escolher os cabeçalhos. */
+const responder = (caminho: string, headers: Record<string, string>, method = 'GET') =>
+  new Promise<{ codigo?: number; cabecalhos: Record<string, unknown> }>((ok, erro) => {
+    const p = pedir({ host: '127.0.0.1', port: 3100, path: caminho, method, headers }, (r) => {
+      r.resume();
+      ok({ codigo: r.statusCode, cabecalhos: r.headers });
+    });
+    p.on('error', erro);
+    p.end();
+  });
+
+test('fora deste computador, só abre por HTTPS', async () => {
+  expect((await responder('/entrar', { host: 'painel.exemplo' })).codigo).toBe(403);
+  const seguro = await responder('/entrar', { host: 'painel.exemplo', 'x-forwarded-proto': 'https' });
+  expect(seguro.codigo).toBe(200);
+  expect(seguro.cabecalhos).toMatchObject({ 'strict-transport-security': 'max-age=31536000', 'x-content-type-options': 'nosniff' });
+  expect(seguro.cabecalhos['content-security-policy']).toContain("frame-ancestors 'none'");
+});
+
+test('os scripts da página levam o nonce, inclusive em um endereço que não existe', async ({ request }) => {
+  for (const rota of ['/entrar', '/nao-existe']) {
+    const r = await request.get(rota);
+    const nonce = r.headers()['content-security-policy'].match(/'nonce-([^']+)'/)![1];
+    const scripts = (await r.text()).match(/<script\b[^>]*>/g)!;
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const s of scripts) expect(s).toContain(`nonce="${nonce}"`);
+  }
+});
+
+test('ações pedidas por outro site são recusadas', async () => {
+  for (const origem of [{ origin: 'https://outro.exemplo' }, { origin: 'null' }, {}] as Record<string, string>[]) {
+    expect((await responder('/entrar', { host: 'localhost:3100', ...origem }, 'POST')).codigo).toBe(403);
+  }
+});
+
+test('o código enviado ao navegador não tem segredos nem o endereço do backend', () => {
+  const pasta = '.next/static';
+  const arquivos = readdirSync(pasta, { recursive: true, encoding: 'utf8' }).filter((a) => a.endsWith('.js'));
+  expect(arquivos.length).toBeGreaterThan(5);
+  for (const arquivo of arquivos) {
+    const codigo = readFileSync(`${pasta}/${arquivo}`, 'utf8');
+    for (const proibido of ['BACKEND_URL', 'localhost:8', 'Bearer', 'GARMIN', 'CHAVE_DE_CIFRAGEM', 'DATABASE_URL', 'painel-local']) {
+      expect(codigo.includes(proibido), `${proibido} em ${arquivo}`).toBe(false);
+    }
   }
 });
 

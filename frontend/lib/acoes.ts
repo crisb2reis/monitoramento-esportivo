@@ -29,7 +29,11 @@ async function pedirAcesso(rota: string, usuario: string, senha: string, erros: 
 
 export async function entrar(_: Estado, dados: FormData): Promise<Estado> {
   const incorretos = 'Usuário ou senha incorretos.';
-  return pedirAcesso('/api/sessoes', texto(dados, 'usuario'), texto(dados, 'senha'), { 401: incorretos, 422: incorretos });
+  return pedirAcesso('/api/sessoes', texto(dados, 'usuario'), texto(dados, 'senha'), {
+    401: incorretos,
+    422: incorretos,
+    429: 'Foram muitas tentativas. Espere 15 minutos e tente de novo.',
+  });
 }
 
 export async function criarConta(_: Estado, dados: FormData): Promise<Estado> {

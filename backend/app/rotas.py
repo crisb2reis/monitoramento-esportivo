@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Path, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,10 @@ from .datas import relogio_local
 from .modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
 
 rotas = APIRouter(prefix="/api")
+
+MAIOR_INTEIRO = 2**31 - 1
+Id = Annotated[int, Path(ge=1, le=MAIOR_INTEIRO)]
+IdOpcional = Annotated[int | None, Query(ge=1, le=MAIOR_INTEIRO)]
 
 # Um registro por dia em cada uma.
 DIARIAS = (Noite, Hrv, ResumoDiario)
@@ -171,7 +175,7 @@ def atividades(
     s: Sessao,
     modalidade: esquemas.Modalidade | None = None,
     limite: Annotated[int, Query(ge=1, le=200)] = 12,
-    inicio: Annotated[int, Query(ge=0)] = 0,
+    inicio: Annotated[int, Query(ge=0, le=MAIOR_INTEIRO)] = 0,
 ):
     data = ultimo_dia(s)
     filtro = [Atividade.modalidade == modalidade] if modalidade else []
@@ -186,7 +190,7 @@ def atividades(
 
 
 @rotas.get("/atividades/{id}", response_model=esquemas.Detalhe)
-def atividade(s: Sessao, id: int):
+def atividade(s: Sessao, id: Id):
     a = s.get(Atividade, id)
     if a is None:
         raise HTTPException(404, "Atividade não encontrada")
@@ -194,7 +198,7 @@ def atividade(s: Sessao, id: int):
 
 
 @rotas.get("/calendario", response_model=esquemas.Calendario)
-def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")] = None):
+def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$")] = None):
     hoje = ultimo_dia(s)
     datas = (Atividade.data_local, *(t.data for t in DIARIAS))
     com_dados = {f"{d:%Y-%m}" for coluna in datas for d in s.scalars(select(coluna))}
@@ -236,7 +240,7 @@ def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^\d{4}-(0[1
 
 
 @rotas.get("/comparar", response_model=esquemas.Comparacao)
-def comparar(s: Sessao, a: int | None = None, b: int | None = None):
+def comparar(s: Sessao, a: IdOpcional = None, b: IdOpcional = None):
     consulta = select(Atividade).where(Atividade.modalidade == "corrida")
     corridas = list(s.scalars(consulta.order_by(Atividade.data_local.desc(), Atividade.id.desc())))
     por_id = {c.id: c for c in corridas}

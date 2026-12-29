@@ -1,6 +1,9 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
 
-export default function NaoEncontrado() {
+export default async function NaoEncontrado() {
+  // Uma página pronta de antemão não teria o nonce que libera os scripts.
+  await connection();
   return (
     <main className="faixa aviso-pagina">
       <h2>Não há dados aqui</h2>

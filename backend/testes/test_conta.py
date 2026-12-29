@@ -4,8 +4,9 @@ import pytest
 from sqlalchemy import func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
+from app.conta import JANELA, TENTATIVAS
 from app.main import app
-from app.modelos import SessaoDeAcesso, Usuario
+from app.modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
 from app.redefinir_senha import redefinir
 
 SENHA = "senha-de-teste-123"
@@ -92,3 +93,27 @@ def test_redefinir_senha_encerra_as_sessoes(api, sessao):
     assert api.post("/api/sessoes", json={"usuario": "atleta", "senha": "outra-senha-456"}).status_code == 201
     with pytest.raises(ValueError, match="caracteres"):
         redefinir(sessao, "curta")
+
+
+def test_muitas_senhas_erradas_bloqueiam_a_entrada(api, sessao):
+    def tentar(senha):
+        return api.post("/api/sessoes", json={"usuario": "atleta", "senha": senha})
+
+    assert [tentar("senha-errada-1").status_code for _ in range(TENTATIVAS)] == [401] * TENTATIVAS
+    # Nem a senha certa entra durante o bloqueio, e quem já entrou continua usando.
+    bloqueada = tentar(SENHA)
+    assert bloqueada.status_code == 429
+    assert 0 < int(bloqueada.headers["Retry-After"]) <= JANELA.total_seconds()
+    assert api.get("/api/situacao").status_code == 200
+
+    sessao.execute(update(TentativaDeEntrada).values(em=datetime.now(UTC) - JANELA))
+    assert tentar(SENHA).status_code == 201
+    # Entrar zera a contagem.
+    assert sessao.scalar(select(func.count()).select_from(TentativaDeEntrada)) == 0
+
+
+def test_redefinir_senha_desfaz_o_bloqueio(api, sessao):
+    for _ in range(TENTATIVAS + 1):
+        api.post("/api/sessoes", json={"usuario": "atleta", "senha": "senha-errada-1"})
+    redefinir(sessao, "outra-senha-456")
+    assert api.post("/api/sessoes", json={"usuario": "atleta", "senha": "outra-senha-456"}).status_code == 201

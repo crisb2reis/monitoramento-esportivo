@@ -1,0 +1,37 @@
+# Segurança
+
+## Como os dados são protegidos
+
+| O que | Proteção |
+| --- | --- |
+| Senha do painel | Guardada com Argon2id |
+| Sessão | Cookie que scripts da página não leem. O banco guarda só um resumo do token |
+| Chave do Garmin no banco | Cifrada com a `CHAVE_DE_CIFRAGEM`, que fica só no `.env` |
+| Entrada | Bloqueio por até 15 minutos depois de 10 senhas erradas |
+| Ações vindas de outro site | Recusadas pela origem do pedido |
+| Registros | Não trazem senha, token, chave nem os valores gravados no banco |
+| Backend | Só o Next.js fala com ele. Nenhum outro site recebe permissão de leitura |
+
+O bloqueio da entrada vale para o painel todo, que tem um único usuário. Alguém de fora pode provocá-lo, mas quem já entrou continua usando. Para desfazer na hora, rode `docker compose exec backend python -m app.redefinir_senha`. O comando também troca a senha e encerra todas as sessões.
+
+## Chave de cifragem
+
+```bash
+docker compose run --rm --no-deps backend python -m app.cofre
+```
+
+Copie a linha que aparecer para o `.env`. Guarde uma cópia em um lugar separado do backup do banco: quem tiver os dois consegue ler a chave do Garmin. Se você perder a chave de cifragem, cadastre a chave do Garmin de novo.
+
+## Publicar fora do seu computador
+
+- Use um proxy com HTTPS na frente do frontend. Ele precisa enviar `X-Forwarded-Proto` e manter o `Host` original. Deve também substituir `X-Forwarded-Proto` e `X-Forwarded-Host` quando vierem de fora.
+- Confira se o proxy não troca o `Host` por `localhost`, como o nginx faz por padrão. Nesse caso, o painel não percebe que está fora do seu computador e aceita HTTP.
+- Por HTTP, o painel só abre em `localhost`. Em outro endereço, ele responde que precisa de HTTPS.
+- Não publique as portas do backend nem do banco.
+- Troque a `POSTGRES_PASSWORD` antes de criar o banco.
+
+## Verificações automáticas
+
+O fluxo [seguranca.yml](../.github/workflows/seguranca.yml) roda em cada pull request e uma vez por semana. Ele procura segredos em todo o histórico e falhas conhecidas nas dependências. O GitHub também recusa o envio de segredos que ele reconhece.
+
+O repositório é público. Nunca envie chave, exportação do Garmin ou dado pessoal, nem em testes, imagens ou issues.

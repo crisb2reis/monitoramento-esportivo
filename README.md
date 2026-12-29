@@ -30,7 +30,7 @@ Se esquecer a senha, rode o comando abaixo no computador do painel. Ele troca a 
 docker compose exec backend python -m app.redefinir_senha
 ```
 
-O painel só responde no seu próprio computador. Não o publique na internet antes da conclusão da [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), que trata de HTTPS e do limite de tentativas de entrada.
+O painel só responde no seu próprio computador. Depois de 10 senhas erradas, a entrada fica bloqueada por até 15 minutos. Antes de publicar na internet, leia [Segurança](docs/seguranca.md).
 
 ## Como desenvolver
 
