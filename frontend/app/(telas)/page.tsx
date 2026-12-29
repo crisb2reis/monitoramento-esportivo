@@ -6,7 +6,7 @@ import { comDados } from '../../ui/Tela.tsx';
 import { api } from '../../lib/api.ts';
 import { diasEntre, somarDias } from '../../lib/datas.ts';
 import { escala } from '../../lib/escala.ts';
-import { bpm, diaMes, diaMesLongo, duracao, horas, inteiro, maiuscula, milissegundos, nomeDoDia, ou, semanaDiaMes } from '../../lib/formato.ts';
+import { bpm, diaMes, diaMesLongo, duracao, horas, inteiro, maiuscula, milissegundos, nomeDoDia, ou, plural, SEM_DADO, semanaDiaMes } from '../../lib/formato.ts';
 import type { Noite, NomeFase } from '../../lib/tipos.ts';
 import { Ir } from '../../ui/Ir.tsx';
 
@@ -22,7 +22,8 @@ function Hipnograma({ noite }: { noite: Noite }) {
   const somar = (fases: Noite['fases']) => fases.reduce((s, f) => s + f.minutos, 0);
   const blocos = noite.fases.map((f, i) => ({ ...f, inicio: somar(noite.fases.slice(0, i)) }));
   const total = somar(noite.fases);
-  if (!total) return null;
+  const periodo = noite.inicio && noite.fim && <p className="aviso">Das {noite.inicio} às {noite.fim}</p>;
+  if (!total) return periodo ? <div className="fases">{periodo}</div> : null;
   // Sem a ordem das fases, cada barra mostra só a parte da noite e começa na margem.
   const ordem = noite.fases_em_ordem;
   return (
@@ -33,7 +34,8 @@ function Hipnograma({ noite }: { noite: Noite }) {
           <div className="fase" key={fase}>
             <div>
               {nome}
-              <small>{duracao(somar(da))}</small>
+              {/* Na ordem da noite, uma fase que não aparece durou zero. Só com os totais, ela não foi informada. */}
+              <small>{ordem || da.length ? duracao(somar(da)) : SEM_DADO}</small>
             </div>
             <div className="trilho" aria-hidden="true">
               {da.map((b) => (
@@ -52,7 +54,7 @@ function Hipnograma({ noite }: { noite: Noite }) {
           </div>
         </div>
       )}
-      {!ordem && noite.inicio && noite.fim && <p className="aviso">Das {noite.inicio} às {noite.fim}</p>}
+      {!ordem && periodo}
     </div>
   );
 }
@@ -60,7 +62,14 @@ function Hipnograma({ noite }: { noite: Noite }) {
 function titulo(noite: Noite, chegou: boolean, posicao: keyof typeof POSICAO | null): string {
   if (!chegou || noite.sono_min === null) return 'Ainda não há dados de sono desta noite';
   const sono = `Você dormiu ${duracao(noite.sono_min)}`;
-  return posicao ? `${sono} e o HRV está ${POSICAO[posicao]}` : sono;
+  if (posicao) return `${sono} e o HRV está ${POSICAO[posicao]}`;
+  return noite.hrv === null ? sono : `${sono} e o HRV foi de ${milissegundos(noite.hrv)}, ainda sem faixa pessoal`;
+}
+
+/** Diz de quantos dias a média foi feita, porque pode faltar dado em alguns. */
+function media(valores: (number | null)[], valor: number | null, formatar: (v: number) => string, um: string): string {
+  const n = valores.filter((v) => v !== null).length;
+  return valor === null ? 'média ainda sem dado' : `média de ${plural(n, um)}: ${formatar(valor)}`;
 }
 
 const nomeDaNoite = (d: string) => `noite de ${nomeDoDia(somarDias(d, -1))} para ${nomeDoDia(d)}, ${diaMesLongo(d)}`;
@@ -86,16 +95,16 @@ export default comDados(async function Hoje() {
         <>
           <Bloco>{() => Hipnograma({ noite })}</Bloco>
           <div className="numeros">
-            <Numero rotulo="Pontuação do sono" valor={ou(noite.pontuacao, inteiro)} unidade="de 100" obs={`média de 14 noites: ${ou(r.media_pontuacao_14, inteiro)}`} />
+            <Numero rotulo="Pontuação do sono" valor={ou(noite.pontuacao, inteiro)} unidade="de 100" obs={media(dias.map((d) => d.pontuacao), r.media_pontuacao_14, inteiro, 'noite')} />
             <Numero rotulo="HRV noturno" valor={ou(noite.hrv, inteiro)} unidade="ms" obs={faixa ? `sua faixa: ${faixa.minimo} a ${milissegundos(faixa.maximo)}` : 'faixa pessoal ainda sem dado'} />
-            <Numero rotulo="FC de repouso" valor={ou(noite.fc_repouso, inteiro)} unidade="bpm" obs={`média de 7 dias: ${ou(r.media_fc_repouso_7, bpm)}`} />
+            <Numero rotulo="FC de repouso" valor={ou(noite.fc_repouso, inteiro)} unidade="bpm" obs={media(dias.slice(-7).map((d) => d.fc_repouso), r.media_fc_repouso_7, bpm, 'dia')} />
             <Numero rotulo="Body Battery" valor={ou(noite.body_battery, inteiro)} unidade="de 100" obs="ao acordar" />
           </div>
         </>
       }
     >
       <div className="grade">
-        <Secao titulo="Sono" nota={`Média de ${ou(r.media_sono_14, duracao)} em 14 noites`}>
+        <Secao titulo="Sono" nota={maiuscula(media(dias.map((d) => d.sono_min), r.media_sono_14, duracao, 'noite'))}>
           {() => <Colunas
             descricao="Duração do sono nas últimas 14 noites"
             eixo={escala([0, 540, ...dias.map((d) => d.sono_min)], 180)}

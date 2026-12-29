@@ -1584,6 +1584,17 @@
             ],
             "title": "Sono Min"
           },
+          "pontuacao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pontuacao"
+          },
           "hrv": {
             "anyOf": [
               {
@@ -1611,6 +1622,7 @@
         "required": [
           "data",
           "sono_min",
+          "pontuacao",
           "hrv",
           "fc_repouso"
         ],

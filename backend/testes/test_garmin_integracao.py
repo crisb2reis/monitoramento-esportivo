@@ -187,7 +187,7 @@ def test_servidor_que_repete_a_mesma_pagina_nao_prende_a_consulta(falso):
 # Conversão
 
 
-def test_dados_do_dia_sao_gravados_como_vieram(falso, sessao):
+def test_dados_do_dia_sao_gravados_como_vieram(falso, sessao, api):
     acordou = datetime(2026, 12, 28, 9, 40, tzinfo=UTC)
     leituras = [
         [int((acordou + timedelta(minutes=m)).timestamp() * 1000), "MEASURED", v]
@@ -234,6 +234,22 @@ def test_dados_do_dia_sao_gravados_como_vieram(falso, sessao):
     assert (h.media_ms, h.faixa_min, h.faixa_max) == (61, 55, 70)
     r = sessao.scalars(select(ResumoDiario)).one()
     assert (r.fc_repouso, r.body_battery_ao_acordar, r.origem) == (48, 83, "garmin")
+
+    # A tela Hoje recebe os mesmos números que o Garmin mandou para a noite.
+    tela = api.get("/api/hoje").json()
+    fases = {f["fase"]: f["minutos"] for f in tela["noite"].pop("fases")}
+    assert fases == {"profundo": 90, "leve": 250, "rem": 110, "acordado": 0}
+    assert tela["noite"] == {
+        "sono_min": 450,
+        "pontuacao": 81,
+        "hrv": 61,
+        "fc_repouso": 48,
+        "body_battery": 83,
+        "inicio": "23:00",
+        "fim": "06:40",
+        "fases_em_ordem": False,
+    }
+    assert (tela["faixa_hrv"], tela["posicao_hrv"]) == ({"minimo": 55, "maximo": 70}, "dentro")
 
 
 def test_campo_ausente_vira_sem_dado_e_nunca_zero():

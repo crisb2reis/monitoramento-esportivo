@@ -40,6 +40,19 @@ def test_hoje(api, com_dados):
     assert (r["noite"]["inicio"], r["noite"]["fim"], len(r["dias"])) == ("23:02", "06:38", 14)
 
 
+def test_faixa_do_hrv_continua_enquanto_a_noite_nao_chega(api, com_dados):
+    ultimo = com_dados.get(Hrv, date(2026, 12, 28))
+    faixa = {"minimo": ultimo.faixa_min, "maximo": ultimo.faixa_max}
+    # Só o resumo do dia seguinte chegou.
+    com_dados.add(ResumoDiario(data=date(2026, 12, 29), origem="ficticio", fc_repouso=50))
+    com_dados.flush()
+    r = api.get("/api/hoje").json()
+    assert (r["data"], r["noite"]["hrv"], r["posicao_hrv"]) == ("2026-12-29", None, None)
+    assert r["faixa_hrv"] == faixa
+    com_dados.execute(update(Hrv).values(faixa_min=None))
+    assert api.get("/api/hoje").json()["faixa_hrv"] is None
+
+
 def test_dia_sem_registro_vira_lacuna(api, com_dados):
     com_dados.delete(com_dados.get(Noite, date(2026, 12, 20)))
     dias = {d["data"]: d for d in api.get("/api/hoje").json()["dias"]}

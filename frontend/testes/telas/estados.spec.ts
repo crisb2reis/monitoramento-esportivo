@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { somarDias } from '../../lib/datas.ts';
+import { semanaDiaMes } from '../../lib/formato.ts';
 import { entrar, TELAS } from './comum.ts';
 
 // Uma sessão por teste: as falhas pedidas aqui não atingem os outros.
@@ -119,10 +121,45 @@ test('sem a ordem das fases, os horários da noite continuam na tela', async ({ 
 });
 
 test('a frase de Hoje acompanha a posição do HRV', async ({ page }) => {
-  for (const [posicao_hrv, fim] of [['abaixo', ' e o HRV está abaixo da sua faixa'], ['acima', ' e o HRV está acima da sua faixa'], [null, '']]) {
+  for (const [posicao_hrv, fim] of [['abaixo', ' e o HRV está abaixo da sua faixa'], ['acima', ' e o HRV está acima da sua faixa'], [null, ' e o HRV foi de 58 ms, ainda sem faixa pessoal']]) {
     await desviar(page, { '/api/hoje': { corpo: { posicao_hrv } } });
     await page.goto('/');
     await expect(h1(page)).toHaveText(`Você dormiu 7 h 24 min${fim}`);
+  }
+});
+
+test('as médias dizem de quantos dias foram feitas', async ({ page }) => {
+  const dias = Array.from({ length: 14 }, (_, i) => ({ data: `2026-12-${15 + i}`, sono_min: i > 10 ? 400 : null, pontuacao: i > 11 ? 80 : null, hrv: 60, fc_repouso: i > 12 ? 50 : null }));
+  await desviar(page, { '/api/hoje': { corpo: { dias, media_sono_14: 400, media_pontuacao_14: 80, media_fc_repouso_7: null } } });
+  await page.goto('/');
+  await expect(page.getByText('Média de 3 noites: 6 h 40 min')).toBeVisible();
+  await expect(page.getByText('média de 2 noites: 80')).toBeVisible();
+  await expect(page.locator('.numero').filter({ hasText: 'FC de repouso' })).toContainText('média ainda sem dado');
+});
+
+test('uma fase que o Garmin não informou não aparece como zero, e os horários ficam', async ({ page }) => {
+  const noite = { sono_min: 420, pontuacao: 80, hrv: 60, fc_repouso: 48, body_battery: 80, inicio: '23:59', fim: '06:59', fases: [{ fase: 'leve', minutos: 420 }, { fase: 'acordado', minutos: 0 }], fases_em_ordem: false };
+  await desviar(page, { '/api/hoje': { corpo: { noite } } });
+  await page.goto('/');
+  const fase = (nome: string) => page.locator('.fase').filter({ hasText: nome });
+  await expect(fase('REM')).toContainText('sem dado');
+  await expect(fase('Acordado')).toContainText('0 min');
+  await desviar(page, { '/api/hoje': { corpo: { noite: { ...noite, fases: [] } } } });
+  await page.goto('/');
+  await expect(page.getByText('Das 23:59 às 06:59')).toBeVisible();
+});
+
+test('cada ponto dos gráficos de Hoje mostra a data e o valor', async ({ page }) => {
+  const datas = Array.from({ length: 14 }, (_, i) => semanaDiaMes(somarDias('2026-12-15', i)));
+  for (const [nome, valor, formato] of [['Duração do sono', '7 h 24 min', /^\d+ h \d\d min$/], ['HRV noturno', '58 ms', /^\d+ ms$/], ['Frequência cardíaca', '48 bpm', /^\d+ bpm$/]] as const) {
+    const pontos = page.getByRole('figure', { name: nome }).locator('.coluna');
+    await expect(pontos).toHaveCount(14);
+    const dicas = (await pontos.locator('.dica').allTextContents()).map((d) => d.split('\n'));
+    expect(dicas.map(([data]) => data)).toEqual(datas);
+    for (const [, lido] of dicas) expect(lido).toMatch(formato);
+    await pontos.last().hover();
+    await expect(pontos.last().locator('.dica')).toBeVisible();
+    await expect(pontos.last().locator('.dica')).toHaveText(`seg, 28 dez\n${valor}`);
   }
 });
 
