@@ -100,9 +100,10 @@ A integração fica desligada até você colocar a sua chave:
 1. Crie a chave na página [Personal API Key](https://connect.garmin.com/app/settings/personalApiToken) do Garmin Connect. Ela aparece uma única vez.
 2. Copie `.env.example` para `.env` e cole a chave em `GARMIN_PERSONAL_API_KEY`.
 3. Na pasta `backend`, rode `uv run python -m app.garmin.baixar --testar` para conferir a conexão.
-4. Rode `uv run python -m app.garmin.baixar` para guardar os últimos 28 dias em `backend/dados-garmin/`.
+4. Rode `uv run python -m app.garmin.campos` para ver quais dados o Garmin entrega para a sua conta. A lista não traz nenhum valor, então pode ser compartilhada.
+5. Se quiser as respostas originais, rode `uv run python -m app.garmin.baixar` para guardar os últimos 28 dias em `backend/dados-garmin/`.
 
-Os dados baixados **ainda não aparecem nas telas**. Eles servem para descobrir quais campos o Garmin entrega ([#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4)). O `.env` e a pasta `dados-garmin` ficam fora do git.
+Os dados baixados **ainda não aparecem nas telas**. Isso entra na sincronização ([#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6)). O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` e a pasta `dados-garmin` ficam fora do git.
 
 ## Sequência das tarefas
 

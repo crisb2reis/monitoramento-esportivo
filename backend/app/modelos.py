@@ -119,7 +119,8 @@ class Noite(Importado, Base):
     fim: Mapped[Instante | None]
     # No lugar em que a pessoa acordou
     desvio_utc_min: Mapped[int | None]
-    # [{"fase": "leve", "segundos": 1320}, ...] na ordem da noite
+    # [{"fase": "leve", "segundos": 1320}, ...] na ordem da noite.
+    # Com "total": true, é a soma da fase na noite toda, sem ordem. É o que o Garmin entrega.
     fases: Mapped[list[dict] | None] = mapped_column(JSONB(none_as_null=True))
 
 
