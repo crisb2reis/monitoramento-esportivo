@@ -266,15 +266,15 @@ def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^20[0-9]{2}
         do_dia = treinos.get(d.data, [])
         cargas = [a.carga for a in do_dia if a.carga is not None]
         # Treino sem carga registrada é diferente de dia sem treino.
-        # Arredonda antes do nível, para ele combinar com o número que a tela mostra.
-        carga = None if do_dia and not cargas else round(sum(cargas))
+        carga = None if do_dia and not cargas else sum(cargas)
         dias.append(
             {
                 "data": d.data,
                 "futuro": d.data > hoje,
                 "carga": carga,
                 "antes_dos_dados": d.data < inicio and not do_dia,
-                "nivel": calculos.nivel_de_carga(carga or 0),
+                # Arredonda para combinar com o número que a tela mostra.
+                "nivel": calculos.nivel_de_carga(round(carga or 0)),
                 "sono_min": minutos(d.noite.duracao_s),
                 "hrv": d.hrv.media_ms,
                 "treinos": [resumo(a) for a in do_dia],

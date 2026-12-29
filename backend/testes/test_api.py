@@ -191,7 +191,7 @@ def test_dois_treinos_no_dia_aparecem_e_somam_a_carga(api, com_dados):
     a.carga, outra.carga = 49.8, 49.8
     com_dados.flush()
     dia = next(d for d in api.get("/api/calendario").json()["dias"] if d["data"] == f"{a.data_local}")
-    assert (dia["carga"], dia["nivel"]) == (100, 3)
+    assert (dia["carga"], dia["nivel"]) == (pytest.approx(99.6), 3)
     # Sem carga registrada não é carga zero.
     a.carga = outra.carga = None
     com_dados.flush()

@@ -150,7 +150,7 @@ class DiaDoCalendario(BaseModel):
     # Verdadeiro quando não se sabe se houve treino
     antes_dos_dados: bool
     # Vazia quando houve treino, mas sem carga registrada
-    carga: int | None
+    carga: float | None
     nivel: int
     sono_min: float | None
     hrv: int | None
