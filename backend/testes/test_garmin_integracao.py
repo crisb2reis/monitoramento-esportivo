@@ -426,6 +426,13 @@ def test_saltos_e_falta_de_sinal_nao_entram_no_percurso():
     assert [lat for lat, _ in p] == sorted(lat for lat, _ in p)
 
 
+def test_muitos_saltos_nao_apagam_o_percurso_inteiro():
+    longe = {"position_lat": 2**29, "position_long": 2**29}
+    p = percurso_com(dict.fromkeys(range(30, 1400, 30), longe))
+    assert len(p) > 500
+    assert {lon for _, lon in p} == {-45.0}
+
+
 def test_sem_gps_ou_parado_nao_ha_percurso():
     assert fit.ler(arquivo_fit()).percurso == []
     assert fit.ler(arquivo_fit(posicao=lambda _: rumo_ao_norte(0))).percurso == []

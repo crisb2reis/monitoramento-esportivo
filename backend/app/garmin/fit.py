@@ -146,7 +146,9 @@ def _sem_saltos(registros: list[dict]) -> list[tuple[float, float]]:
             partes.append([])
         partes[-1].append(ponto)
         anterior = agora
-    minimo = sum(map(len, partes)) / 20
+    # Com muitos saltos, todas as partes são pequenas, e as maiores continuam valendo.
+    tamanhos = [len(parte) for parte in partes]
+    minimo = min(sum(tamanhos) / 20, max(tamanhos, default=0) / 2)
     return [p for parte in partes if len(parte) >= minimo for p in parte]
 
 

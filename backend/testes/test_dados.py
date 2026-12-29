@@ -21,7 +21,9 @@ def encher(s) -> None:
         s,
         Atividade,
         [
-            comum | {"origem": o, "id_origem": "1", "nome": f"Corrida {o}", "trechos": [300, 301]}
+            comum
+            | {"origem": o, "id_origem": "1", "nome": f"Corrida {o}", "trechos": [300, 301]}
+            | {"percurso": [[-15.0, -45.0], [-15.1, -45.0]]}
             for o in ("garmin", "ficticio")
         ],
     )
@@ -55,6 +57,7 @@ def test_exporta_tudo_da_pessoa_com_a_fonte_e_sem_segredos(api, sessao, cofre_ab
     }
     assert all(t["fonte"] for t in tabelas.values())
     assert tabelas["atividades"]["linhas"][0]["trechos"] == [300, 301]
+    assert tabelas["atividades"]["linhas"][0]["percurso"] == [[-15.0, -45.0], [-15.1, -45.0]]
     assert tabelas["noites"]["linhas"][0]["data"] == "2026-12-28"
     for segredo in ("chave", "senha", "atleta", "ficticio", "token"):
         assert segredo not in json.dumps(dados).lower()

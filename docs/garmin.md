@@ -70,6 +70,6 @@ O ritmo e a potência por trecho descontam as pausas do relógio e ignoram o úl
 
 ## Percurso
 
-O arquivo FIT traz a latitude e a longitude em semicírculos: `graus = semicírculos × 180 / 2^31`. O painel converte e guarda um ponto a cada 5 metros, ou mais espaçado nos treinos longos, para ficar em cerca de 1.000 pontos. Trechos sem sinal viram uma linha reta. Saltos acima de 40 m/s separam a linha, e as partes com menos de 5% dos pontos são descartadas como falha do GPS.
+O arquivo FIT traz a latitude e a longitude em semicírculos: `graus = semicírculos × 180 / 2^31`. O painel converte e guarda um ponto a cada 5 metros, ou mais espaçado nos treinos longos, para ficar em cerca de 1.000 pontos. Trechos sem sinal viram uma linha reta. Saltos acima de 40 m/s separam a linha, e as partes bem menores que as outras, com menos de 5% dos pontos, são descartadas como falha do GPS.
 
 Na atualização que trouxe o mapa, os arquivos já lidos são baixados mais uma vez. Os percursos aparecem aos poucos, do treino mais recente para o mais antigo.
