@@ -1,6 +1,7 @@
 """Conta, entrada e saída. O banco aceita várias contas, mas o cadastro só abre a primeira."""
 
 import hashlib
+import logging
 import secrets
 from datetime import UTC, datetime, timedelta
 from math import ceil
@@ -12,11 +13,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AfterValidator, BaseModel, SecretStr, StringConstraints
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .banco import Sessao, identificar
 from .config import config
 from .modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
+
+registro = logging.getLogger(__name__)
 
 DURACAO = timedelta(days=30)
 SENHA_MINIMA = 10
@@ -146,7 +150,12 @@ def criar_conta(s: Sessao, dados: NovaConta) -> Acesso:
         from .ficticios.carregar import carregar
 
         identificar(s, usuario_id)
-        carregar(s)
+        try:
+            carregar(s)
+        except SQLAlchemyError as erro:
+            # A conta já existe. Sem os exemplos, o painel só começa vazio.
+            s.rollback()
+            registro.error("Os dados de exemplo não foram gravados (%s)", type(erro).__name__)
     return acesso
 
 

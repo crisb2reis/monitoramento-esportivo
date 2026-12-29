@@ -65,7 +65,10 @@ def _comecar_transacao(s: Session, _, c: Connection) -> None:
 
 @event.listens_for(Session, "do_orm_execute")
 def _filtrar_pela_conta(e: ORMExecuteState) -> None:
-    """Sem conta identificada, nenhuma linha aparece. Só a sincronização pede todas_as_contas."""
+    """Sem conta identificada, nenhuma linha das tabelas PorConta aparece por aqui.
+
+    A opção todas_as_contas é para a sincronização e os comandos de terminal.
+    """
     if e.execution_options.get("todas_as_contas") or not (e.is_select or e.is_update or e.is_delete):
         return
     # Nenhuma conta tem o número 0. Um None aqui viraria outro comando, "IS NULL".

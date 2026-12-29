@@ -2,11 +2,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import func, insert, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.banco import identificar
 from app.config import config
 from app.conta import JANELA, TENTATIVAS
+from app.ficticios import carregar
 from app.main import app
 from app.modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
 from app.redefinir_senha import redefinir
@@ -142,3 +143,13 @@ def test_redefinir_senha_desfaz_o_bloqueio(api, sessao):
         api.post("/api/sessoes", json={"usuario": "atleta", "senha": "senha-errada-1"})
     redefinir(sessao, "outra-senha-456")
     assert api.post("/api/sessoes", json={"usuario": "atleta", "senha": "outra-senha-456"}).status_code == 201
+
+
+def test_falha_nos_dados_ficticios_nao_impede_a_conta_nova(visitante, sem_conta, monkeypatch, caplog):
+    def falhar(s):
+        raise OperationalError("segredo", {}, Exception())
+
+    monkeypatch.setattr(config, "dados_ficticios", True)
+    monkeypatch.setattr(carregar, "carregar", falhar)
+    assert visitante.post("/api/conta", json={"usuario": "eu", "senha": SENHA}).status_code == 201
+    assert "Os dados de exemplo não foram gravados (OperationalError)" in caplog.text

@@ -1,5 +1,7 @@
 """Duas contas no mesmo painel, em conexões de verdade. Nada de uma aparece, muda ou sai pela outra."""
 
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -16,6 +18,7 @@ from app import banco, cofre, datas
 from app.banco import identificar, motor
 from app.ficticios.carregar import carregar
 from app.garmin import sincronizar
+from app.gravacao import travar_atividades
 from app.main import app
 from app.modelos import (
     PAPEL,
@@ -26,6 +29,7 @@ from app.modelos import (
     PorConta,
     Progresso,
     Prova,
+    SessaoDeAcesso,
     Sincronizacao,
     TentativaDeEntrada,
     TreinoPlanejado,
@@ -220,6 +224,44 @@ def test_sincronizar_uma_conta_nao_apaga_os_treinos_da_outra(ana, bia, barreira,
         nomes = set(s.scalars(select(Atividade.id_origem)))
     assert "1" in nomes
     assert guardado(ANA) == antes
+
+
+@pytest.mark.parametrize("acao", ["enviar", "apagar", "apagar durante uma entrada"])
+def test_ninguem_trava_com_a_sincronizacao_nem_com_a_entrada(ana, acao):
+    """Uma transação no meio do caminho ainda grava linhas da conta enquanto o outro pedido espera."""
+
+    def pedir():
+        if acao == "enviar":
+            return ana.post("/api/atividades/arquivo", content=treino_fit())
+        return ana.request("DELETE", "/api/dados", json={"senha": SENHA})
+
+    esperando = text(
+        "SELECT count(*) FROM pg_stat_activity"
+        " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+    )
+    if acao == "apagar durante uma entrada":
+        with Session(motor) as s:
+            s.add(TentativaDeEntrada(em=datetime.now(UTC)))
+            s.commit()
+    # Se o teste falhar, a sessão fecha primeiro e solta o pedido que espera por ela.
+    livre = motor.execution_options(isolation_level="AUTOCOMMIT")
+    with ThreadPoolExecutor(1) as fora, livre.connect() as c, Session(motor) as s:
+        if acao == "apagar durante uma entrada":
+            s.execute(delete(TentativaDeEntrada))
+            nova = SessaoDeAcesso(token_hash="x" * 64, usuario_id=ANA, expira_em=datetime.now(UTC))
+        else:
+            identificar(s, ANA)
+            s.scalar(select(ConexaoGarmin.cadastrada_em).with_for_update(read=True))
+            travar_atividades(s)
+            nova = Prova(nome="Nova", data=DIA, distancia_m=1000, tempo_desejado_s=300)
+        resposta = fora.submit(pedir)
+        limite = time.monotonic() + 10
+        while not c.scalar(esperando):
+            assert time.monotonic() < limite and not resposta.done()
+            time.sleep(0.02)
+        s.add(nova)
+        s.commit()
+        assert resposta.result(10).status_code == (201 if acao == "enviar" else 204)
 
 
 def test_o_problema_de_uma_conta_nao_para_a_sincronizacao_das_outras(ana, bia, falso, monkeypatch, caplog):

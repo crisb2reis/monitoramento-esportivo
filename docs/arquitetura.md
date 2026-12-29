@@ -49,14 +49,14 @@ flowchart LR
 
 O banco já separa os dados de várias contas, mas o painel ainda só deixa criar a primeira. O restante do caminho está na [issue #58](https://github.com/crisb2reis/monitoramento-esportivo/issues/58).
 
-Depois de conferir a sessão, `identificar` (`backend/app/banco.py`) diz ao banco de quem é o pedido. A partir daí valem duas barreiras, e cada uma basta sozinha:
+Depois de conferir a sessão, `identificar` (`backend/app/banco.py`) diz ao banco de quem é o pedido. A partir daí valem duas barreiras. Os testes desligam uma de cada vez e conferem que a outra segura as telas:
 
-1. **Filtro automático.** Toda consulta do SQLAlchemy a uma tabela `PorConta` recebe o filtro da conta. Ninguém precisa lembrar de escrevê-lo.
+1. **Filtro automático.** Toda consulta do SQLAlchemy a uma tabela `PorConta` recebe o filtro da conta. Ninguém precisa lembrar de escrevê-lo. Não cobre SQL escrito à mão, consultas a `Tabela.__table__`, inserções, nem as tabelas `usuario` e `sessoes`.
 2. **Regra no PostgreSQL (RLS).** Cada transação troca para o papel `painel_conta`, que só enxerga e grava as linhas da conta. Vale também para SQL escrito à mão. O papel é criado pela migração e não tem senha nem entrada própria.
 
-- **Sem conta identificada**, nenhuma linha aparece e nada é gravado.
-- **Quem fica fora da regra:** as migrações, o backup e a lista de contas a sincronizar, que precisam do banco inteiro.
-- **Limite conhecido:** a API ainda entra no banco com o usuário `painel`, que é administrador, e só depois troca de papel. Antes de abrir o painel para outras pessoas, ela precisa de um usuário próprio.
+- **Sem conta identificada**, só o filtro automático vale: as consultas do SQLAlchemy às tabelas `PorConta` voltam vazias, e gravar sem dizer a conta falha. SQL escrito à mão ainda alcança o banco inteiro, então chame `identificar` antes de tudo.
+- **Quem trabalha sem conta identificada:** a criação da conta, a entrada, a conferência da sessão, as migrações, o backup, a lista de contas a sincronizar e os comandos de terminal `redefinir_senha`, `ficticios.carregar` e os do Garmin, até escolherem a conta.
+- **Limite conhecido:** a API ainda entra no banco com o usuário `painel`, que é administrador, e só depois troca de papel. Antes de abrir o painel para outras pessoas, ela precisa de um usuário próprio, sem acesso a nada enquanto a conta não for identificada. A migração `0013` cria o papel, então quem a roda precisa poder criar papéis.
 - **Tabela nova com dados da pessoa:** herde de `PorConta` e, na migração, ligue a RLS e dê acesso ao papel, como na `0013`. Um teste falha se faltar algo.
 - **Sincronização:** uma conta por vez, cada uma com a própria trava. O problema de uma não para as outras.
 

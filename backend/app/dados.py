@@ -96,7 +96,9 @@ def apagar_tudo(s: Sessao, confirmacao: Confirmacao) -> Response:
     """Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup não mudam."""
     conta.registrar_tentativa(s)
     # Bloqueada, para uma chave que está sendo cadastrada agora não entrar no banco já vazio.
-    usuario = s.scalars(select(Usuario).where(Usuario.id == conta_atual(s)).with_for_update()).one()
+    # key_share: a sincronização e uma entrada em andamento terminam, em vez de travar com esta.
+    eu = select(Usuario).where(Usuario.id == conta_atual(s)).with_for_update(key_share=True)
+    usuario = s.scalars(eu).one()
     try:
         conta.cifra.verify(usuario.senha_hash, confirmacao.senha.get_secret_value())
     except VerifyMismatchError:
@@ -105,8 +107,9 @@ def apagar_tudo(s: Sessao, confirmacao: Confirmacao) -> Response:
     s.execute(delete(ConexaoGarmin))
     # Um treino pode estar sendo excluído agora, em outra janela.
     travar_atividades(s)
+    # Antes da conta, na mesma ordem de quem está entrando.
+    s.execute(delete(TentativaDeEntrada))
     # O restante sai junto com a conta, pelas chaves estrangeiras.
     s.execute(delete(Usuario).where(Usuario.id == usuario.id))
-    s.execute(delete(TentativaDeEntrada))
     s.commit()
     return Response(status_code=204)
