@@ -10,30 +10,35 @@ import logging
 import re
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+import psycopg
 from alembic import command
 from alembic.config import Config as ConfigAlembic
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
+from alembic.util import CommandError
 from psycopg import sql
 from sqlalchemy import Connection, inspect, select, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from . import registros
 from .banco import motor
 from .cofre import CofreFechado, cifrar_bytes, decifrar_bytes
 from .config import config
-from .datas import hoje
-from .modelos import Base, Importado, SessaoDeAcesso, TentativaDeEntrada
+from .datas import dia_local, hoje
+from .modelos import Base, Importado, SessaoDeAcesso, TentativaDeEntrada, Usuario
 
 registro = logging.getLogger("app.copia")
 
 FORMATO = 1
-NOME = re.compile(r"painel-(\d{4}-\d{2}-\d{2})\.copia")
+# Só as diárias entram no rodízio. As feitas com "agora" levam também a hora e nunca são apagadas.
+DIARIA = re.compile(r"painel-(\d{4}-\d{2}-\d{2})\.copia")
 VERIFICAR_A_CADA_S = 600
 # Só valem para o painel de agora. Depois de restaurar, basta entrar de novo.
 FORA = {SessaoDeAcesso.__tablename__, TentativaDeEntrada.__tablename__}
@@ -41,6 +46,15 @@ FORA = {SessaoDeAcesso.__tablename__, TentativaDeEntrada.__tablename__}
 
 class ErroNaCopia(Exception):
     """A mensagem não traz nada do conteúdo."""
+
+
+@contextmanager
+def _sem_valores() -> Iterator[None]:
+    """O COPY usa o psycopg direto, e o erro dele repete a linha recusada. Fica só o tipo."""
+    try:
+        yield
+    except psycopg.Error as erro:
+        raise ErroNaCopia(f"O banco recusou a operação ({type(erro).__name__})") from None
 
 
 def _alembic() -> ConfigAlembic:
@@ -64,7 +78,7 @@ def montar() -> bytes:
         with ZipFile(pacote, "w", ZIP_DEFLATED) as z:
             for nome in _tabelas():
                 colunas = [coluna.name for coluna in Base.metadata.tables[nome].columns]
-                with z.open(nome, "w", force_zip64=True) as destino:
+                with _sem_valores(), z.open(nome, "w", force_zip64=True) as destino:
                     with cursor.copy(_copy(nome, colunas, "TO STDOUT")) as origem:
                         for pedaco in origem:
                             destino.write(pedaco)
@@ -84,21 +98,34 @@ def _copy(tabela: str, colunas: list[str], direcao: str) -> sql.Composed:
     return sql.SQL("COPY {} ({}) " + direcao).format(sql.Identifier(tabela), nomes)
 
 
-def fazer(pasta: Path, dia: date) -> Path:
+def fazer(pasta: Path, nome: str) -> Path:
     conteudo = montar()
     pasta.mkdir(parents=True, exist_ok=True)
-    destino = pasta / f"painel-{dia}.copia"
+    destino = pasta / nome
     # Com o nome final só no fim, uma queda no meio não deixa um arquivo cortado parecendo bom.
     parcial = destino.with_suffix(".parcial")
     parcial.write_bytes(conteudo)
     parcial.replace(destino)
-    antigas = sorted(p for p in pasta.iterdir() if NOME.fullmatch(p.name))[: -config.guardar_copias]
-    for antiga in antigas:
-        antiga.unlink()
-    registro.info(
-        "Cópia do dia %s pronta, %d KB; %d antigas removidas", dia, len(conteudo) // 1024, len(antigas)
-    )
+    registro.info("Cópia %s pronta, com %d KB", nome, len(conteudo) // 1024)
     return destino
+
+
+def nome_diario(dia: date) -> str:
+    return f"painel-{dia}.copia"
+
+
+def fazer_agora(pasta: Path) -> Path:
+    """Não troca a cópia do dia: quem apagou algo por engano ainda tem a que foi feita antes."""
+    return fazer(pasta, f"painel-{datetime.now(config.fuso_horario):%Y-%m-%d-%H%M%S}.copia")
+
+
+def fazer_a_do_dia(pasta: Path) -> Path:
+    nova = fazer(pasta, nome_diario(hoje()))
+    diarias = sorted(p for p in pasta.iterdir() if DIARIA.fullmatch(p.name) and p != nova)
+    # A nova conta como uma das guardadas.
+    for antiga in diarias[: max(0, len(diarias) + 1 - config.guardar_copias)]:
+        antiga.unlink()
+    return nova
 
 
 def abrir(arquivo: Path) -> tuple[dict, dict[str, bytes]]:
@@ -122,11 +149,13 @@ def abrir(arquivo: Path) -> tuple[dict, dict[str, bytes]]:
     return manifesto, dados
 
 
-def tem_dados_da_pessoa(c: Connection) -> bool:
+def tem_dados_da_pessoa(c: Connection, contar_a_conta: bool = True) -> bool:
     """Um painel recém-instalado tem só dados fictícios, que podem ser trocados."""
     existentes = set(inspect(c).get_table_names())
     ficticias = {t.__tablename__ for t in Importado.__subclasses__()}
     for nome in existentes & set(_tabelas()):
+        if nome == Usuario.__tablename__ and not contar_a_conta:
+            continue
         tabela = Base.metadata.tables[nome]
         consulta = select(text("1")).select_from(tabela).limit(1)
         if nome in ficticias:
@@ -143,20 +172,26 @@ def restaurar(arquivo: Path) -> dict:
     manifesto, dados = abrir(arquivo)
     with motor.connect() as c:
         if tem_dados_da_pessoa(c):
-            raise ErroNaCopia("Este banco já tem dados seus. Restaure em um banco novo")
+            raise ErroNaCopia("Este banco já tem uma conta ou dados seus. Restaure em um banco novo")
     alembic = _alembic()
     command.downgrade(alembic, "base")
     command.upgrade(alembic, manifesto["revisao"])
     with motor.begin() as c:
         cursor = c.connection.driver_connection.cursor()
         for t in manifesto["tabelas"]:
-            with cursor.copy(_copy(t["nome"], t["colunas"], "FROM STDIN")) as destino:
+            with _sem_valores(), cursor.copy(_copy(t["nome"], t["colunas"], "FROM STDIN")) as destino:
                 destino.write(dados[t["nome"]])
             if cursor.rowcount != t["linhas"]:
                 raise ErroNaCopia("A cópia está incompleta. Nada foi carregado")
             for coluna in t["colunas"]:
                 _acertar_contador(cursor, t["nome"], coluna)
-    command.upgrade(alembic, "head")
+    try:
+        command.upgrade(alembic, "head")
+    except SQLAlchemyError as erro:
+        raise ErroNaCopia(
+            f"Os dados foram carregados, mas a atualização do banco falhou ({type(erro).__name__}). "
+            "Eles estão salvos na versão antiga: não restaure de novo e procure ajuda com esta mensagem"
+        ) from None
     return manifesto
 
 
@@ -169,10 +204,14 @@ def _acertar_contador(cursor, tabela: str, coluna: str) -> None:
 
 
 def se_faltar(pasta: Path) -> bool:
-    """Faz a cópia do dia, se ainda não existir."""
-    if (pasta / f"painel-{hoje()}.copia").exists():
+    """Faz a cópia do dia, se ainda não existir e houver o que guardar."""
+    if (pasta / nome_diario(hoje())).exists():
         return False
-    fazer(pasta, hoje())
+    with motor.connect() as c:
+        # Depois de perder o banco, cópias de um painel vazio tomariam o lugar das boas.
+        if not tem_dados_da_pessoa(c, contar_a_conta=False):
+            return False
+    fazer_a_do_dia(pasta)
     return True
 
 
@@ -199,18 +238,22 @@ def principal(argumentos: list[str]) -> int:
             case []:
                 rodar()
             case ["agora"]:
-                print(f"Cópia pronta: {fazer(config.pasta_das_copias, hoje())}")
+                print(f"Cópia pronta: {fazer_agora(config.pasta_das_copias)}")
             case ["restaurar", arquivo]:
                 manifesto = restaurar(Path(arquivo))
                 linhas = sum(t["linhas"] for t in manifesto["tabelas"])
-                print(f"Cópia de {manifesto['feita_em'][:10]} restaurada, com {linhas} registros.")
+                feita_em = dia_local(datetime.fromisoformat(manifesto["feita_em"]))
+                print(f"Cópia de {feita_em} restaurada, com {linhas} registros.")
             case _:
                 print(__doc__)
                 return 2
     except (CofreFechado, ErroNaCopia) as erro:
         print(f"{erro}.", file=sys.stderr)
         return 1
-    except (OSError, SQLAlchemyError) as erro:
+    except OperationalError:
+        print("O banco não respondeu. Espere alguns segundos e tente de novo.", file=sys.stderr)
+        return 1
+    except (OSError, SQLAlchemyError, CommandError) as erro:
         print(f"Não deu certo ({type(erro).__name__}).", file=sys.stderr)
         return 1
     return 0

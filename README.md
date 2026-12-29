@@ -115,7 +115,7 @@ O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` 
 
 ## Backup
 
-Com a `CHAVE_DE_CIFRAGEM` no `.env`, o painel guarda uma cópia cifrada do banco por dia na pasta `copias`. Provas, metas e ajustes feitos por você só existem ali, porque o Garmin não os tem. Veja como guardar fora do computador e como restaurar em [docs/backup.md](docs/backup.md).
+Com a `CHAVE_DE_CIFRAGEM` no `.env`, o painel guarda uma cópia cifrada do banco por dia na pasta `copias`. Provas e metas só existem ali, porque o Garmin não os tem. Veja como guardar fora do computador e como restaurar em [docs/backup.md](docs/backup.md).
 
 ## Sequência das tarefas
 

@@ -2,9 +2,9 @@
 
 ## O que é guardado
 
-O serviço `copia` grava um arquivo por dia em `copias/`, como `painel-2026-12-29.copia`, e mantém os 14 mais recentes. Mude a quantidade com `GUARDAR_COPIAS` no `.env`.
+O serviço `copia` grava um arquivo por dia em `copias/`, como `painel-2026-12-29.copia`, e mantém os 14 mais recentes. Mude a quantidade com `GUARDAR_COPIAS` no `.env`. Enquanto o painel só tiver dados fictícios, nenhuma cópia é feita, para não ocupar o lugar das boas.
 
-- **Entra tudo:** conta, provas, metas, ajustes feitos por você, dados importados, progresso da sincronização e a chave do Garmin, que já fica cifrada no banco.
+- **Entra tudo:** conta, provas, metas, dados importados, progresso da sincronização e a chave do Garmin, que já fica cifrada no banco.
 - **Fica de fora:** sessões abertas e tentativas de entrada. Depois de restaurar, entre de novo com o mesmo usuário e senha.
 - **Cifragem:** cada arquivo só abre com a `CHAVE_DE_CIFRAGEM` do `.env`. Sem ela no `.env`, nenhuma cópia é feita, e o motivo aparece em `docker compose logs copia`.
 
@@ -16,16 +16,18 @@ Para fazer uma cópia na hora:
 docker compose run --rm copia python -m app.copia agora
 ```
 
+Ela leva a hora no nome, não troca a cópia do dia e só sai da pasta se você a apagar.
+
 ## Restaurar
 
-A restauração só funciona em um banco sem dados seus, para nunca apagar nada por engano. Um painel recém-instalado, só com dados fictícios, serve.
+A restauração só funciona em um banco sem dados seus, para nunca apagar nada por engano. Um painel recém-instalado serve, se você ainda não criou a conta nele.
 
 1. Em um computador novo, baixe o projeto e coloque no `.env` a mesma `CHAVE_DE_CIFRAGEM` de quando a cópia foi feita.
 2. Coloque o arquivo na pasta `copias`.
 3. Suba só o banco e restaure:
 
 ```bash
-docker compose up -d banco
+docker compose up -d --wait banco
 docker compose run --rm --no-deps copia python -m app.copia restaurar /copias/painel-2026-12-29.copia
 docker compose up -d --build
 ```

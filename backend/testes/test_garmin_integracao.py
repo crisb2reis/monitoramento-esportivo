@@ -113,6 +113,15 @@ def test_garmin_fora_do_ar(falso, monkeypatch):
         pass
 
 
+def test_servidor_que_aceita_e_nao_responde(falso, monkeypatch):
+    monkeypatch.setattr(cliente, "TEMPO_MAXIMO_S", 0.2)
+    falso.respostas[SONO] = lambda _: time.sleep(0.5)
+    comeco = time.monotonic()
+    with Garmin(CHAVE) as g, pytest.raises(GarminIndisponivel):
+        g.sono(DIA, DIA)
+    assert time.monotonic() - comeco < 5
+
+
 def test_resposta_que_nao_e_json_conta_como_falha_passageira(falso):
     falso.respostas[SONO] = b"<html>em manutencao</html>"
     with Garmin(CHAVE) as g, pytest.raises(GarminIndisponivel):

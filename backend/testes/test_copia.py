@@ -8,8 +8,9 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from alembic import command
 from pydantic import SecretStr
-from sqlalchemy import create_engine, func, inspect, select, text
+from sqlalchemy import create_engine, delete, func, inspect, select, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import banco, copia, registros
@@ -89,7 +90,7 @@ def esvaziar(motor) -> None:
 
 def test_restauracao_completa_em_banco_vazio(cheio, tmp_path):
     antes = conteudo(cheio)
-    arquivo = copia.fazer(tmp_path, hoje())
+    arquivo = copia.fazer_agora(tmp_path)
     esvaziar(cheio)
     assert copia.principal(["restaurar", str(arquivo)]) == 0
     depois = conteudo(cheio)
@@ -104,7 +105,7 @@ def test_restauracao_completa_em_banco_vazio(cheio, tmp_path):
 
 
 def test_o_arquivo_nao_mostra_nada_sem_a_chave(cheio, tmp_path, monkeypatch, capsys):
-    arquivo = copia.fazer(tmp_path, hoje())
+    arquivo = copia.fazer_agora(tmp_path)
     bruto = arquivo.read_bytes()
     assert b"Atleta" not in bruto and b"Prova" not in bruto and b"PK" not in bruto[:4]
     esvaziar(cheio)
@@ -115,15 +116,15 @@ def test_o_arquivo_nao_mostra_nada_sem_a_chave(cheio, tmp_path, monkeypatch, cap
 
 
 def test_nao_restaura_por_cima_dos_dados_da_pessoa(cheio, tmp_path, capsys):
-    arquivo = copia.fazer(tmp_path, hoje())
+    arquivo = copia.fazer_agora(tmp_path)
     antes = conteudo(cheio)
     assert copia.principal(["restaurar", str(arquivo)]) == 1
-    assert "já tem dados seus" in capsys.readouterr().err
+    assert "já tem uma conta ou dados seus" in capsys.readouterr().err
     assert conteudo(cheio) == antes
 
 
 def test_painel_recem_instalado_aceita_a_restauracao(cheio, tmp_path):
-    arquivo = copia.fazer(tmp_path, hoje())
+    arquivo = copia.fazer_agora(tmp_path)
     antes = conteudo(cheio)
     esvaziar(cheio)
     command.upgrade(copia._alembic(), "head")
@@ -135,7 +136,7 @@ def test_painel_recem_instalado_aceita_a_restauracao(cheio, tmp_path):
 
 @pytest.mark.parametrize("estrago", ["cortado", "trocado", "sumiu"])
 def test_copia_danificada_nao_toca_no_banco(cheio, tmp_path, capsys, estrago):
-    arquivo = copia.fazer(tmp_path, hoje())
+    arquivo = copia.fazer_agora(tmp_path)
     esvaziar(cheio)
     if estrago == "sumiu":
         arquivo.unlink()
@@ -164,10 +165,64 @@ def test_uma_por_dia_e_so_as_mais_recentes(cheio, tmp_path, monkeypatch):
     ]
 
 
+def test_copia_na_hora_nao_troca_a_do_dia_nem_entra_no_rodizio(cheio, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "guardar_copias", 1)
+    na_hora = copia.fazer_agora(tmp_path)
+    do_dia = copia.fazer_a_do_dia(tmp_path)
+    futura = tmp_path / "painel-2099-01-01.copia"
+    futura.write_bytes(b"")
+    copia.fazer_a_do_dia(tmp_path)
+    assert set(tmp_path.iterdir()) == {na_hora, do_dia}
+
+
+def test_painel_vazio_nao_toma_o_lugar_das_copias_boas(cheio, tmp_path):
+    with Session(cheio) as s:
+        for tabela in (Prova, Meta, ConexaoGarmin, Atividade):
+            s.execute(delete(tabela))
+        s.commit()
+    assert not copia.se_faltar(tmp_path)
+    assert not tmp_path.exists() or not list(tmp_path.iterdir())
+
+
+def test_linha_recusada_pelo_banco_nao_aparece_no_erro(cheio, tmp_path, monkeypatch, capsys):
+    arquivo = copia.fazer_agora(tmp_path)
+    manifesto, dados = copia.abrir(arquivo)
+    dados["hrv"] = dados["hrv"].replace(b"ficticio", b"\\N")
+    monkeypatch.setattr(copia, "abrir", lambda _: (manifesto, dados))
+    esvaziar(cheio)
+    assert copia.principal(["restaurar", str(arquivo)]) == 1
+    saida = "".join(capsys.readouterr())
+    assert "O banco recusou a operação (NotNullViolation)" in saida
+    assert "Failing row" not in saida and "2026-" not in saida
+    assert not conteudo(cheio)["usuario"]
+
+
+@pytest.mark.parametrize("onde", ["copia", "atualizacao"])
+def test_falhas_do_banco_tem_mensagem_propria(cheio, tmp_path, monkeypatch, capsys, onde):
+    arquivo = copia.fazer_agora(tmp_path)
+    esvaziar(cheio)
+    if onde == "atualizacao":
+        original = command.upgrade
+
+        def falhar_no_fim(alembic, revisao):
+            if revisao == "head":
+                raise IntegrityError("valor-pessoal", None, Exception())
+            original(alembic, revisao)
+
+        monkeypatch.setattr(copia.command, "upgrade", falhar_no_fim)
+        esperado = "Os dados foram carregados"
+    else:
+        monkeypatch.setattr(copia, "motor", create_engine("postgresql+psycopg://x:x@localhost:9/x"))
+        esperado = "O banco não respondeu"
+    assert copia.principal(["restaurar", str(arquivo)]) == 1
+    erro = capsys.readouterr().err
+    assert esperado in erro and "valor-pessoal" not in erro
+
+
 def test_sem_chave_de_cifragem_nao_ha_copia(cheio, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "chave_de_cifragem", SecretStr(""))
     with pytest.raises(CofreFechado):
-        copia.fazer(tmp_path, hoje())
+        copia.fazer_agora(tmp_path)
     assert not list(tmp_path.iterdir())
 
 
@@ -188,6 +243,6 @@ def test_registro_em_json_sem_o_texto_do_erro():
 
 def test_noites_continuam_disponiveis_para_as_telas(cheio, tmp_path):
     """A cópia não segura o banco: só lê."""
-    copia.fazer(tmp_path, hoje())
+    copia.fazer_agora(tmp_path)
     with Session(cheio) as s:
         assert s.scalar(select(func.count()).select_from(Noite)) > 0
