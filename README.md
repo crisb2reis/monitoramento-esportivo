@@ -18,7 +18,7 @@ cd monitoramento-esportivo
 docker compose up --build
 ```
 
-Abra http://localhost:3000. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8000/docs.
+Abra http://localhost:3003. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8003/docs.
 
 ### Primeiro acesso
 

@@ -5,7 +5,7 @@ import os
 import pytest
 
 URL = os.environ.get(
-    "DATABASE_URL_TESTE", "postgresql+psycopg://painel:painel-local@localhost:5432/painel_teste"
+    "DATABASE_URL_TESTE", "postgresql+psycopg://painel:painel-local@localhost:5434/painel_teste"
 )
 os.environ["DATABASE_URL"] = URL
 os.environ["GARMIN_PERSONAL_API_KEY"] = ""

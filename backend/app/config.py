@@ -7,7 +7,7 @@ class Config(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
-    database_url: str = "postgresql+psycopg://painel:painel-local@localhost:5432/painel"
+    database_url: str = "postgresql+psycopg://painel:painel-local@localhost:5434/painel"
     # SecretStr não aparece em logs nem em mensagens de erro.
     garmin_personal_api_key: SecretStr = SecretStr("")
 

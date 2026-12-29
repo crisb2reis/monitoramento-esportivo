@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 const BACKEND = 8100;
 const FRONTEND = 3100;
 // Este banco é apagado e recriado a cada execução.
-const BANCO = process.env.DATABASE_URL_TELAS ?? 'postgresql+psycopg://painel:painel-local@localhost:5432/painel_telas';
+const BANCO = process.env.DATABASE_URL_TELAS ?? 'postgresql+psycopg://painel:painel-local@localhost:5434/painel_telas';
 if (!BANCO.endsWith('_telas')) throw new Error('Use um banco terminado em _telas');
 
 const sessao = 'test-results/sessao.json';

@@ -35,6 +35,6 @@ Todas as variáveis são opcionais no uso local. O modelo está em `.env.example
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
 | `GARMIN_PERSONAL_API_KEY` | Backend | vazia, com o Garmin desligado |
-| `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5432 |
+| `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5434 |
 | `DATABASE_URL_TESTE` | Testes do backend | banco `painel_teste` local |
 | `BACKEND_URL` | Frontend, fora do Docker | `http://localhost:8000` |
