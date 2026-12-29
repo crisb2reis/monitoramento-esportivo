@@ -17,7 +17,14 @@ Todas as fórmulas ficam em `backend/app/calculos.py` e são usadas por todas as
 | Ritmo por km e potência por trecho | Vêm do arquivo do relógio. Veja [garmin.md](garmin.md#corrida-e-pedal) |
 | Ritmo leve do mês | Tempo total dividido pela distância total das rodagens leves do mês |
 | Potência em 20 min do mês | A maior média de 20 minutos entre os pedais do mês |
+| Deriva cardíaca | Quanto a velocidade (corrida) ou a potência (pedal) por batimento caiu da primeira para a segunda metade, em %. Veja [abaixo](#deriva-cardíaca) |
 | Batimentos por km | Frequência cardíaca média × tempo em minutos ÷ distância em km |
+
+## Deriva cardíaca
+
+O painel divide o treino em duas metades de mesmo tempo, sem as pausas. Em cada uma, calcula a velocidade ou a potência média dividida pela frequência cardíaca média. A deriva é `(1 − segunda ÷ primeira) × 100`. É a mesma ideia do [desacoplamento aeróbico](https://help.trainingpeaks.com/hc/en-us/articles/204071724-Aerobic-Decoupling-and-Efficiency-Factor), mas com a potência média no lugar da normalizada, então os números podem ser diferentes dos de outros programas.
+
+Ela fica sem dado em treinos com menos de 40 minutos, quando faltam leituras em mais de 20% de uma das metades, nos pedais sem medidor de potência e nos intervalados, em que o esforço muda de propósito. Subidas, vento e calor também mudam o resultado.
 
 ## Histórico insuficiente
 

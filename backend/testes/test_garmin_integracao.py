@@ -27,7 +27,7 @@ from sqlalchemy import select
 from app import cofre
 from app.chave import situacao
 from app.datas import hoje
-from app.garmin import campos, cliente, conversao, fit, leitura
+from app.garmin import campos, cliente, conversao, fit, leitura, metricas
 from app.garmin.cliente import Garmin, periodos
 from app.garmin.erros import (
     ChaveRecusada,
@@ -344,9 +344,14 @@ def test_atividade_com_arquivo_e_gravada_com_voltas(falso, sessao):
     assert a.zonas_s == [100, 200, 300, 400, 500]
     # 1400 s a 3 m/s são 4,2 km: quatro quilômetros completos.
     assert (a.trecho_m, a.trechos) == (1000, [333] * 4)
-    assert a.calculados == ["trecho_m", "trechos"]
+    assert a.calculados == ["trecho_m", "trechos", "serie", "deriva_pct"]
     assert marcas == [{"medida": "tempo", "referencia": 1000, "valor": 333}]
-    assert [v.numero for v in sessao.scalars(select(Volta).order_by(Volta.numero))] == [1, 2]
+    salvas = sessao.scalars(select(Volta).order_by(Volta.numero)).all()
+    # 86 voltas de uma perna são 172 passos.
+    assert [(v.numero, v.fc_maxima, v.cadencia_media, v.subida_m) for v in salvas] == [
+        (1, 171, 172, 12),
+        (2, 171, 172, 12),
+    ]
 
 
 def test_pausa_nao_entra_no_ritmo():
@@ -469,6 +474,9 @@ def test_arquivos_corrompidos_so_dao_o_erro_proprio():
                 if isinstance(lido, fit.Arquivo):
                     fit.trechos("corrida", lido.pontos)
                     fit.trechos("pedal", lido.pontos)
+                    for modalidade in ("corrida", "pedal"):
+                        metricas.colunas(modalidade, lido)
+                        metricas.voltas(modalidade, lido)
             except fit.ArquivoInvalido:
                 pass
 
@@ -532,7 +540,13 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, cadastrar, capsys):
             ]
         },
         ATIVIDADES: [corrida(7)],
-        ARQUIVO: pacote(arquivo_fit(posicao=rumo_ao_norte)),
+        ARQUIVO: pacote(
+            arquivo_fit(
+                posicao=rumo_ao_norte,
+                leitura=lambda _: {"heart_rate": 143},
+                sessoes=({"total_training_effect": 3.7},),
+            )
+        ),
         VO2: [],
     }
     falso.falhas[VO2] = [403]
@@ -548,6 +562,10 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, cadastrar, capsys):
         "VO2 máx.: falhou: o Garmin não aceitou esta consulta (código 403)",
         "Corrida: ritmo por km da última atividade: encontrado",
         "Corrida: percurso da última atividade: encontrado",
+        "Corrida: efeito_aerobico da última atividade: encontrado",
+        "Corrida: tss da última atividade: ausente",
+        "Corrida: curva de fc da última atividade: encontrado",
+        "Corrida: curva de potencia da última atividade: ausente",
         "Pedal: sem atividade nos últimos 28 dias",
         "Histórico de atividades, um ano atrás: encontrado",
     ):
@@ -559,6 +577,8 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, cadastrar, capsys):
         "48",
         "Corrida inventada",
         "148",
+        "143",
+        "3.7",
         "92",
         "-45.0",
         "dado-pessoal",

@@ -59,6 +59,8 @@ TENTATIVAS_POR_ARQUIVO = 5
 # Depois de tantas sincronizações seguidas com recusa, os dias mais antigos não existem no Garmin.
 RECUSAS_DO_HISTORICO = 3
 VERIFICAR_A_CADA_S = 5
+# Um arquivo que não dá para ler deixa estas vazias.
+COLUNAS_DO_ARQUIVO = ("trecho_m", "trechos", "percurso", "metricas", "serie", "deriva_pct")
 NAO_GUARDOU = "o painel não conseguiu guardar os dados"
 
 
@@ -293,7 +295,7 @@ class Execucao:
         return False
 
     def arquivos(self) -> None:
-        """Voltas, zonas, ritmo e percurso de cada atividade nova, um por vez, da mais recente para trás."""
+        """Voltas, zonas, ritmo, percurso e medidas de cada atividade nova, da mais recente para trás."""
         nome = "Detalhes das atividades"
         pendentes = self.s.scalars(
             select(Atividade.id)
@@ -331,7 +333,7 @@ class Execucao:
             return
         lida = {"id_origem": a.id_origem, "modalidade": a.modalidade, "zonas_s": a.zonas_s}
         self.s.commit()
-        colunas, voltas, marcas = {"trecho_m": None, "trechos": None, "percurso": None}, [], []
+        colunas, voltas, marcas = dict.fromkeys(COLUNAS_DO_ARQUIVO), [], []
         try:
             colunas, voltas, marcas = leitura.detalhes(self.g, lida)
         except ArquivoInvalido as erro:

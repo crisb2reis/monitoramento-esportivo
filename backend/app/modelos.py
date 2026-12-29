@@ -75,6 +75,12 @@ class Atividade(Importado, Base):
     # [[latitude, longitude], ...] em graus, do começo ao fim. Vazio sem GPS.
     # Só é lido quando alguém pede, para não pesar nas listas.
     percurso: Mapped[list[list[float]] | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
+    # As medidas do resumo do relógio, só as que existem. Os nomes estão em garmin/metricas.py.
+    metricas: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
+    # {"passo_s": 45, "fc": [...], ...}: a média de cada intervalo, sem contar as pausas
+    serie: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), deferred=True)
+    # Queda do rendimento por batimento entre as metades do treino, em %
+    deriva_pct: Mapped[float | None]
     # Tipo de treino escolhido pela pessoa. A sincronização nunca mexe aqui.
     tipo_manual: Mapped[str | None]
     # Quando o arquivo do relógio foi lido. Vazio: ainda falta buscar.
@@ -96,6 +102,10 @@ class Volta(Base):
     duracao_s: Mapped[int]
     fc_media: Mapped[int | None]
     potencia_media: Mapped[int | None]
+    fc_maxima: Mapped[int | None]
+    # Corrida: passos por minuto. Pedal: rotações por minuto.
+    cadencia_media: Mapped[int | None]
+    subida_m: Mapped[int | None]
 
 
 class Marca(Base):

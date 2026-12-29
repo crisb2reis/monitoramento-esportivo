@@ -63,9 +63,12 @@ def arquivo_fit(
     potencia: int | None = None,
     segundos=1400,
     posicao: Callable[[int], dict] = lambda _: {},
+    leitura: Callable[[int], dict] = lambda _: {},
+    sessoes: tuple[dict, ...] = (),
 ) -> bytes:
     """Atividade em ritmo constante, com uma pausa opcional no segundo 100.
-    `posicao` dá a latitude e a longitude de cada segundo, em semicírculos."""
+    `posicao` dá a latitude e a longitude de cada segundo, em semicírculos,
+    `leitura`, o que mais o relógio gravou nele, e `sessoes`, o resumo da atividade."""
     comeco, m = datetime(2026, 12, 28, 9, tzinfo=UTC), Profile["mesg_num"]
     e = Encoder()
     e.write_mesg({"mesg_num": m["FILE_ID"], "type": "activity", "time_created": comeco})
@@ -73,7 +76,7 @@ def arquivo_fit(
     for i in range(segundos + 1):
         agora = comeco + timedelta(seconds=i + (pausa_s if i > 100 else 0))
         registro = {"mesg_num": m["RECORD"], "timestamp": agora, "distance": i * metros_por_s}
-        registro |= posicao(i)
+        registro |= posicao(i) | leitura(i)
         e.write_mesg(registro | ({} if potencia is None else {"power": potencia}))
         if i == 100 and pausa_s:
             for tipo, quando in (("stop_all", agora), ("start", agora + timedelta(seconds=pausa_s))):
@@ -88,8 +91,13 @@ def arquivo_fit(
                 "total_distance": 1000.0,
                 "total_timer_time": 333.0,
                 "avg_heart_rate": 150,
+                "max_heart_rate": 171,
+                "avg_cadence": 86,
+                "total_ascent": 12,
             }
         )
+    for sessao in sessoes:
+        e.write_mesg({"mesg_num": m["SESSION"], "timestamp": comeco} | sessao)
     e.write_mesg(
         {
             "mesg_num": m["TIME_IN_ZONE"],

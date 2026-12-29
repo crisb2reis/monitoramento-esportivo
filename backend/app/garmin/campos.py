@@ -13,7 +13,7 @@ from ..banco import motor
 from ..chave import chave_salva
 from ..cofre import CofreFechado
 from ..datas import hoje as dia_de_hoje
-from . import conversao, leitura
+from . import conversao, leitura, metricas
 from .cliente import Garmin, abrir
 from .conversao import FASES
 from .erros import ConsultaRecusada, ErroDoGarmin, FormatoInesperado, GarminIndisponivel
@@ -122,6 +122,11 @@ def conferir_atividades(g: Garmin, nome: str, lista: list[dict]) -> Iterator[tup
     yield f"{nome}: zonas da última atividade, com o arquivo", situacao([colunas["zonas_s"]])
     yield f"{nome}: {serie} da última atividade", situacao([colunas["trechos"]])
     yield f"{nome}: percurso da última atividade", situacao([colunas["percurso"]])
+    for medida in metricas.NOMES:
+        yield f"{nome}: {medida} da última atividade", situacao([(colunas["metricas"] or {}).get(medida)])
+    for curva in metricas.CURVAS:
+        yield f"{nome}: curva de {curva} da última atividade", situacao([(colunas["serie"] or {}).get(curva)])
+    yield f"{nome}: deriva_pct da última atividade", situacao([colunas["deriva_pct"]])
     yield f"{nome}: melhores marcas da última atividade", situacao([marcas or None])
 
 
