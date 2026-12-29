@@ -9,7 +9,7 @@ const foco = (page: Page) => page.evaluate(() => {
   const { outlineStyle, outlineWidth } = getComputedStyle(e);
   const r = e.getBoundingClientRect();
   const visivel = r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-  return { nome: (e.getAttribute('aria-label') ?? e.innerText).slice(0, 40), certo: visivel && (data || outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2) };
+  return { nome: (e.getAttribute('aria-label') ?? e.innerText).slice(0, 40), onde: `${e.tagName} em ${Math.round(r.left)}, ${Math.round(r.top)}, contorno ${outlineStyle} ${outlineWidth}`, certo: visivel && (data || outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2) };
 });
 
 for (const { rota, nome } of [...TELAS, { rota: '/garmin', nome: 'Garmin' }]) {
@@ -29,9 +29,11 @@ for (const { rota, nome } of [...TELAS, { rota: '/garmin', nome: 'Garmin' }]) {
     const partesDaData = 3 * (await page.locator('input[type=date]').filter({ visible: true }).count());
     for (let i = 0; i < controles + partesDaData; i++) {
       await page.keyboard.press('Tab');
-      // Cada navegador divide a data do seu jeito. Depois do último controle, o foco sai da página.
-      if (i >= controles && !(await foco(page))) break;
-      expect(await foco(page), `parada ${i + 1}`).toMatchObject({ certo: true });
+      // Cada navegador divide a data do seu jeito. Depois do último controle, o foco sai da página ou recomeça.
+      const agora = await foco(page);
+      if (i >= controles && (!agora || agora.nome === 'Pular o menu')) break;
+      // A rolagem até o controle pode terminar um instante depois.
+      await expect.poll(() => foco(page), { message: `parada ${i + 1}`, timeout: 2000 }).toMatchObject({ certo: true });
     }
   });
 }

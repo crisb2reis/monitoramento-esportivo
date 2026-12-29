@@ -107,13 +107,14 @@ export function FormularioDaMeta({ salvar, iniciais, anos, botao }: { salvar: Sa
 export function Excluir({ nome, excluir }: { nome: string; excluir: () => Promise<string> }) {
   const pergunta = useId();
   const [certeza, setCerteza] = useState<boolean | null>(null);
-  const [erro, enviar, enviando] = useActionState(excluir, '');
+  const [retorno, enviar, enviando] = useActionState(async () => ({ erro: await excluir() }), { erro: '' });
   const aoEnviar = useFocoAoSair();
+  const formulario = useFocoNaVolta(retorno);
   if (!certeza) return <button type="button" className="botao" autoFocus={certeza === false} onClick={() => setCerteza(true)}>Excluir</button>;
   return (
-    <form action={enviar} onSubmit={aoEnviar} className="acesso">
+    <form ref={formulario} action={enviar} onSubmit={aoEnviar} className="acesso">
       <p id={pergunta}>Excluir “{nome}”? Isso não pode ser desfeito.</p>
-      <p role="alert" className="erro">{erro}</p>
+      <p role="alert" className="erro">{retorno.erro}</p>
       <button type="submit" className="botao perigo" disabled={enviando}>Sim, excluir</button>
       <button type="button" className="botao" autoFocus aria-describedby={pergunta} onClick={() => setCerteza(false)}>Cancelar</button>
     </form>

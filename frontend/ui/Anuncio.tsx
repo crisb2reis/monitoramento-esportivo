@@ -13,6 +13,7 @@ export function Anuncio() {
     const [novos, velhos] = [new URLSearchParams(busca), new URLSearchParams(antes.current.busca)];
     const mesmaTela = antes.current.rota === rota && antes.current.busca !== busca;
     antes.current = { rota, busca };
+    texto.current!.textContent = '';
     if (!mesmaTela) return;
     // Escolher um dia ou um treino muda só o painel ao lado.
     const detalhe = ['dia', 'id'].some((p) => novos.has(p) && novos.get(p) !== velhos.get(p)) && document.querySelector('[data-detalhe] h2');
