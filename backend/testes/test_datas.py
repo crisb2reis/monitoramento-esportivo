@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import datas
 from app.config import Config, config
-from app.modelos import Atividade, Dia, Mes
+from app.modelos import Atividade, Mes, Noite
 
 TOQUIO = ZoneInfo("Asia/Tokyo")
 
@@ -71,7 +71,7 @@ def test_treino_em_outro_fuso_fica_no_dia_de_la():
 def test_data_do_treino_nao_muda_com_os_fusos_do_painel_e_do_banco(api, sessao, monkeypatch, fuso):
     monkeypatch.setattr(config, "fuso_horario", ZoneInfo(fuso))
     sessao.execute(text("SELECT set_config('TimeZone', :fuso, true)"), {"fuso": fuso})
-    sessao.add_all([Dia(data=date(2026, 12, 31), origem="ficticio"), treino(date(2026, 12, 31))])
+    sessao.add_all([Noite(data=date(2026, 12, 31), origem="ficticio"), treino(date(2026, 12, 31))])
     sessao.flush()
     sessao.expire_all()
     assert api.get("/api/atividades").json()["itens"][0]["data"] == "2026-12-31"
@@ -80,11 +80,15 @@ def test_data_do_treino_nao_muda_com_os_fusos_do_painel_e_do_banco(api, sessao, 
 
 
 def test_sono_fica_na_data_em_que_a_pessoa_acordou(sessao):
-    noite = {"sono_inicio": datetime(2026, 12, 31, 23, 2), "sono_fim": datetime(2027, 1, 1, 6, 38)}
-    sessao.add(Dia(data=date(2027, 1, 1), origem="ficticio", **noite))
+    noite = {
+        "inicio": datetime(2027, 1, 1, 2, 2, tzinfo=UTC),
+        "fim": datetime(2027, 1, 1, 9, 38, tzinfo=UTC),
+        "desvio_utc_min": -180,
+    }
+    sessao.add(Noite(data=date(2027, 1, 1), origem="ficticio", **noite))
     sessao.flush()
-    sessao.add(Dia(data=date(2026, 12, 31), origem="ficticio", **noite))
-    with pytest.raises(IntegrityError, match="ck_dias_data_em_que_acordou"):
+    sessao.add(Noite(data=date(2026, 12, 31), origem="ficticio", **noite))
+    with pytest.raises(IntegrityError, match="ck_noites_data_em_que_acordou"):
         sessao.flush()
 
 
@@ -92,7 +96,7 @@ def test_telas_na_virada_do_ano(api, sessao):
     dias = [date(2026, 12, 27), date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 3)]
     sessao.add_all([treino(d) for d in dias])
     sessao.add_all(
-        [Dia(data=date(2027, 1, 4), origem="ficticio"), Mes(mes=date(2026, 12, 1), origem="ficticio")]
+        [Noite(data=date(2027, 1, 4), origem="ficticio"), Mes(mes=date(2026, 12, 1), origem="ficticio")]
     )
     sessao.flush()
 

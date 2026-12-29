@@ -1,6 +1,6 @@
 """Regras de data. Único lugar que transforma um instante em dia."""
 
-from datetime import UTC, date, datetime, tzinfo
+from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 
 from .config import config
 
@@ -17,3 +17,8 @@ def dia_local(momento: datetime, fuso: tzinfo | None = None) -> date:
 
 def hoje() -> date:
     return dia_local(datetime.now(UTC))
+
+
+def relogio_local(instante: datetime, desvio_utc_min: int) -> datetime:
+    """O que o relógio marcava no lugar, a partir do instante e do desvio guardados no banco."""
+    return instante.astimezone(timezone(timedelta(minutes=desvio_utc_min)))

@@ -27,9 +27,26 @@ flowchart LR
 - **O contrato vem do backend.** `npm run tipos:gerar` grava `frontend/openapi.json` e `frontend/lib/contrato.ts`. Um teste do backend falha se o contrato salvo estiver desatualizado.
 - **Dados fictícios têm origem marcada** na coluna `origem`, e as telas mostram o aviso "Dados fictícios". Eles nunca são gravados em um banco que já tenha dados reais.
 
+## Tabelas
+
+| Conteúdo | Onde fica |
+| --- | --- |
+| Usuário e sessões do painel | `usuario`, `sessoes` |
+| Conexão com o Garmin, com a chave só cifrada | `conexao_garmin` (usada a partir da [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3)) |
+| Execuções de sincronização | `sincronizacoes` (usada a partir da [#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6)) |
+| Um registro por dia | `noites`, `hrv`, `resumos_diarios` |
+| Atividades, com o tempo em cada zona na coluna `zonas_s` | `atividades` |
+| Voltas e melhores trechos de cada atividade | `voltas`, `melhores_marcas` |
+| Indicadores do mês | `meses` |
+| Cadastros da pessoa | `provas`, `metas` |
+
+- **Gravar de novo atualiza.** Dados importados passam por `backend/app/gravacao.py`, que nunca cria duplicata.
+- **Nulo é sem dado; zero é zero.**
+- **Origem de cada valor:** a coluna `origem` diz de onde a linha veio, e `calculados` lista as colunas que o painel calculou. As demais foram recebidas do Garmin. Todo o conteúdo de `melhores_marcas` é calculado.
+
 ## Datas, horários e números
 
-- **Treino:** fica no dia do lugar onde aconteceu, mesmo em viagem. A coluna `data_local` não tem fuso e não é convertida.
+- **Treino:** fica no dia do lugar onde aconteceu, mesmo em viagem. O instante do início fica em UTC, com o desvio do lugar em `desvio_utc_min`, e o dia fica em `data_local`. O banco recusa os três se não combinarem.
 - **Sono:** fica na data em que a pessoa acordou. O banco recusa uma noite gravada em outro dia.
 - **Semana:** vai de segunda a domingo.
 - **`FUSO_HORARIO`:** diz que dia é hoje e serve para um horário que venha sem o lugar. A conversão fica só em `backend/app/datas.py`.

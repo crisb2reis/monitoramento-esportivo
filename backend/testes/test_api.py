@@ -7,21 +7,27 @@ from sqlalchemy import func, select
 
 from app.ficticios.carregar import carregar
 from app.main import app
-from app.modelos import Atividade, Dia, Mes
+from app.modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
 
 
 def test_carregar_duas_vezes_nao_duplica(com_dados):
-    antes = [com_dados.scalar(select(func.count()).select_from(t)) for t in (Atividade, Dia, Mes)]
+    antes = [
+        com_dados.scalar(select(func.count()).select_from(t))
+        for t in (Atividade, Noite, Hrv, ResumoDiario, Mes)
+    ]
     carregar(com_dados)
-    assert [com_dados.scalar(select(func.count()).select_from(t)) for t in (Atividade, Dia, Mes)] == antes
+    assert [
+        com_dados.scalar(select(func.count()).select_from(t))
+        for t in (Atividade, Noite, Hrv, ResumoDiario, Mes)
+    ] == antes
     assert min(antes) > 0
 
 
 def test_dados_ficticios_nao_se_misturam_com_reais(sessao):
-    sessao.add(Dia(data=date(2026, 1, 1), origem="garmin"))
+    sessao.add(Hrv(data=date(2026, 1, 1), origem="garmin"))
     sessao.flush()
     carregar(sessao)
-    assert sessao.scalar(select(func.count()).select_from(Dia)) == 1
+    assert sessao.scalar(select(func.count()).select_from(Hrv)) == 1
 
 
 def test_hoje(api, com_dados):
@@ -34,7 +40,7 @@ def test_hoje(api, com_dados):
 
 
 def test_dia_sem_registro_vira_lacuna(api, com_dados):
-    com_dados.delete(com_dados.get(Dia, date(2026, 12, 20)))
+    com_dados.delete(com_dados.get(Noite, date(2026, 12, 20)))
     dias = {d["data"]: d for d in api.get("/api/hoje").json()["dias"]}
     assert len(dias) == 14
     assert dias["2026-12-20"]["sono_min"] is None

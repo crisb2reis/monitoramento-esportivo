@@ -1,29 +1,56 @@
-"""Tabelas. Unidades padrão: metros, segundos, watts e bpm. Nulo quer dizer sem dado, nunca zero."""
+"""Tabelas. Unidades padrão: metros, segundos, watts e bpm. Nulo quer dizer sem dado, nunca zero.
+
+Instantes ficam em UTC. O dia do treino ou da noite, no lugar onde aconteceu, fica em uma coluna à parte.
+"""
 
 from datetime import date, datetime
+from typing import Annotated
 
-from sqlalchemy import CheckConstraint, DateTime, Index, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import Integer
+
+Instante = Annotated[datetime, mapped_column(DateTime(timezone=True))]
 
 
 class Base(DeclarativeBase):
     pass
 
 
-class Atividade(Base):
+# O dia escrito à parte precisa ser o mesmo que o instante mostra no relógio do lugar.
+def dia_confere(instante: str, dia: str, nome: str) -> CheckConstraint:
+    local = f"({instante} AT TIME ZONE 'UTC') + desvio_utc_min * INTERVAL '1 minute'"
+    return CheckConstraint(f"CAST({local} AS date) = {dia}", name=nome)
+
+
+class Importado:
+    """Colunas de tudo o que vem do Garmin ou dos dados fictícios."""
+
+    origem: Mapped[str]
+    # Nomes das colunas calculadas pelo painel. As outras foram recebidas da origem.
+    calculados: Mapped[list[str]] = mapped_column(ARRAY(String), server_default="{}")
+
+
+class Atividade(Importado, Base):
     __tablename__ = "atividades"
     __table_args__ = (
         UniqueConstraint("origem", "id_origem", name="uq_atividades_origem"),
         CheckConstraint("modalidade IN ('corrida', 'pedal')", name="ck_atividades_modalidade"),
+        CheckConstraint("cardinality(zonas_s) = 5", name="ck_atividades_cinco_zonas"),
+        CheckConstraint(
+            "(inicio IS NULL) = (desvio_utc_min IS NULL)", name="ck_atividades_inicio_com_desvio"
+        ),
+        dia_confere("inicio", "data_local", "ck_atividades_data_local"),
         Index("ix_atividades_data", "data_local", "id"),
         Index("ix_atividades_modalidade_data", "modalidade", "data_local"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    origem: Mapped[str]
     id_origem: Mapped[str]
+    inicio: Mapped[Instante | None]
+    # Minutos a somar ao UTC para chegar ao relógio do lugar do treino. São Paulo: -180
+    desvio_utc_min: Mapped[int | None]
     # Dia no lugar do treino. Não muda com o FUSO_HORARIO.
     data_local: Mapped[date]
     modalidade: Mapped[str]
@@ -40,39 +67,156 @@ class Atividade(Base):
     trechos: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))
 
 
-class Dia(Base):
-    """Sono e recuperação, na data em que a pessoa acordou."""
+class Volta(Base):
+    """Voltas marcadas no relógio. Saem junto com a atividade."""
 
-    __tablename__ = "dias"
-    __table_args__ = (CheckConstraint("CAST(sono_fim AS date) = data", name="ck_dias_data_em_que_acordou"),)
+    __tablename__ = "voltas"
+
+    atividade_id: Mapped[int] = mapped_column(
+        ForeignKey("atividades.id", ondelete="CASCADE"), primary_key=True
+    )
+    numero: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    distancia_m: Mapped[int]
+    duracao_s: Mapped[int]
+    fc_media: Mapped[int | None]
+    potencia_media: Mapped[int | None]
+
+
+class Marca(Base):
+    """Melhor trecho de cada atividade, sempre calculado pelo painel. Sai junto com a atividade."""
+
+    __tablename__ = "melhores_marcas"
+    __table_args__ = (
+        CheckConstraint("medida IN ('tempo', 'potencia')", name="ck_melhores_marcas_medida"),
+        Index("ix_melhores_marcas_medida", "medida", "referencia", "valor"),
+    )
+
+    atividade_id: Mapped[int] = mapped_column(
+        ForeignKey("atividades.id", ondelete="CASCADE"), primary_key=True
+    )
+    # tempo: segundos para percorrer a referência em metros.
+    # potencia: watts médios durante a referência em segundos.
+    medida: Mapped[str] = mapped_column(primary_key=True)
+    referencia: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    valor: Mapped[int]
+
+
+class Noite(Importado, Base):
+    """Sono, na data em que a pessoa acordou."""
+
+    __tablename__ = "noites"
+    __table_args__ = (
+        CheckConstraint(
+            "(inicio IS NULL AND fim IS NULL) = (desvio_utc_min IS NULL)", name="ck_noites_horario_com_desvio"
+        ),
+        dia_confere("fim", "data", "ck_noites_data_em_que_acordou"),
+    )
 
     data: Mapped[date] = mapped_column(primary_key=True)
-    origem: Mapped[str]
-    sono_s: Mapped[int | None]
-    pontuacao_sono: Mapped[int | None]
-    # Horário local, sem fuso
-    sono_inicio: Mapped[datetime | None]
-    sono_fim: Mapped[datetime | None]
+    duracao_s: Mapped[int | None]
+    pontuacao: Mapped[int | None]
+    inicio: Mapped[Instante | None]
+    fim: Mapped[Instante | None]
+    # No lugar em que a pessoa acordou
+    desvio_utc_min: Mapped[int | None]
     # [{"fase": "leve", "segundos": 1320}, ...] na ordem da noite
     fases: Mapped[list[dict] | None] = mapped_column(JSONB(none_as_null=True))
-    hrv_ms: Mapped[int | None]
-    hrv_faixa_min: Mapped[int | None]
-    hrv_faixa_max: Mapped[int | None]
+
+
+class Hrv(Importado, Base):
+    __tablename__ = "hrv"
+
+    data: Mapped[date] = mapped_column(primary_key=True)
+    media_ms: Mapped[int | None]
+    faixa_min: Mapped[int | None]
+    faixa_max: Mapped[int | None]
+
+
+class ResumoDiario(Importado, Base):
+    __tablename__ = "resumos_diarios"
+
+    data: Mapped[date] = mapped_column(primary_key=True)
     fc_repouso: Mapped[int | None]
     body_battery_ao_acordar: Mapped[int | None]
 
 
-class Mes(Base):
+class Mes(Importado, Base):
     """Indicadores mensais, no primeiro dia do mês."""
 
     __tablename__ = "meses"
 
     mes: Mapped[date] = mapped_column(primary_key=True)
-    origem: Mapped[str]
     vo2_corrida: Mapped[float | None]
     vo2_pedal: Mapped[float | None]
     ritmo_leve_s_km: Mapped[int | None]
     potencia_20min: Mapped[int | None]
+
+
+class Prova(Base):
+    """Cadastrada pela pessoa. Não existe no Garmin."""
+
+    __tablename__ = "provas"
+    __table_args__ = (
+        CheckConstraint("distancia_m > 0 AND tempo_desejado_s > 0", name="ck_provas_valores_positivos"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str]
+    data: Mapped[date]
+    distancia_m: Mapped[int]
+    tempo_desejado_s: Mapped[int]
+
+
+class Meta(Base):
+    """Meta anual cadastrada pela pessoa. Não existe no Garmin."""
+
+    __tablename__ = "metas"
+    __table_args__ = (
+        UniqueConstraint("ano", "medida", name="uq_metas_ano_medida"),
+        CheckConstraint(
+            "medida IN ('distancia_corrida', 'distancia_pedal', 'noites_de_sono')", name="ck_metas_medida"
+        ),
+        CheckConstraint("alvo > 0", name="ck_metas_alvo_positivo"),
+        CheckConstraint(
+            "(medida = 'noites_de_sono') = (sono_minimo_s IS NOT NULL)", name="ck_metas_sono_minimo"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ano: Mapped[int]
+    medida: Mapped[str]
+    # Metros nas metas de distância, noites na meta de sono
+    alvo: Mapped[int]
+    sono_minimo_s: Mapped[int | None]
+
+
+class ConexaoGarmin(Base):
+    """A chave pessoal, só cifrada. O banco só aceita a linha de id 1."""
+
+    __tablename__ = "conexao_garmin"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_conexao_garmin_unica"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    chave_cifrada: Mapped[bytes]
+    vence_em: Mapped[date]
+    cadastrada_em: Mapped[Instante] = mapped_column(server_default=func.now())
+
+
+class Sincronizacao(Base):
+    """Uma execução da sincronização. Sem resultado, ela ainda está em andamento."""
+
+    __tablename__ = "sincronizacoes"
+    __table_args__ = (
+        CheckConstraint("resultado IN ('sucesso', 'parcial', 'falha')", name="ck_sincronizacoes_resultado"),
+        CheckConstraint("(terminada_em IS NULL) = (resultado IS NULL)", name="ck_sincronizacoes_fim"),
+        Index("ix_sincronizacoes_iniciada_em", "iniciada_em"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    iniciada_em: Mapped[Instante] = mapped_column(server_default=func.now())
+    terminada_em: Mapped[Instante | None]
+    resultado: Mapped[str | None]
+    itens: Mapped[int] = mapped_column(server_default="0")
 
 
 class Usuario(Base):
@@ -84,7 +228,7 @@ class Usuario(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     nome: Mapped[str]
     senha_hash: Mapped[str]
-    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    criado_em: Mapped[Instante] = mapped_column(server_default=func.now())
 
 
 class SessaoDeAcesso(Base):
@@ -93,5 +237,5 @@ class SessaoDeAcesso(Base):
     __tablename__ = "sessoes"
 
     token_hash: Mapped[str] = mapped_column(primary_key=True)
-    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    criada_em: Mapped[Instante] = mapped_column(server_default=func.now())
+    expira_em: Mapped[Instante] = mapped_column(index=True)

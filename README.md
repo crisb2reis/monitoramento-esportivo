@@ -56,6 +56,7 @@ npm run dev
 | `backend/app/rotas.py` | API do painel |
 | `backend/app/conta.py` | Conta única, entrada e saída |
 | `backend/app/modelos.py` e `backend/migracoes/` | Tabelas e migrações do banco |
+| `backend/app/gravacao.py` | Gravação de dados importados, sem duplicar |
 | `backend/app/ficticios/` | Dados fictícios |
 | `backend/app/garmin/` | Acesso ao Garmin, desligado sem chave |
 | `frontend/app/` | Uma pasta por tela |
