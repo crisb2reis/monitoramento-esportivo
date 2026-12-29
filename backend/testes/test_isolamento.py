@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app import acesso, banco, cofre, datas
 from app.banco import identificar, motor
 from app.config import config
+from app.conta import TENTATIVAS, resumir_nome
 from app.ficticios.carregar import carregar
 from app.garmin import sincronizar
 from app.gravacao import travar_atividades
@@ -253,7 +254,7 @@ def test_ninguem_trava_com_a_sincronizacao_nem_com_a_entrada(ana, acao):
     )
     if acao == "apagar durante uma entrada":
         with Session(motor) as s:
-            s.add(TentativaDeEntrada(em=datetime.now(UTC)))
+            s.add(TentativaDeEntrada(em=datetime.now(UTC), nome_hash=resumir_nome("ana")))
             s.commit()
     # Se o teste falhar, a sessão fecha primeiro e solta o pedido que espera por ela.
     livre = motor.execution_options(isolation_level="AUTOCOMMIT")
@@ -392,6 +393,23 @@ def test_criar_a_conta_como_a_api(limpo, como_a_api, monkeypatch):
     finally:
         assert cliente.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 204
     assert cliente.get("/api/conta").json() == {"configurada": False}
+
+
+def test_senhas_erradas_de_uma_conta_nao_bloqueiam_a_outra(ana, bia, como_a_api):
+    def tentar(nome, senha):
+        return TestClient(app).post("/api/sessoes", json={"usuario": nome, "senha": senha}).status_code
+
+    # O nome conta igual, com maiúsculas ou espaços a mais.
+    assert [tentar(n, "senha-errada-1") for n in ("ana", " ANA ") * 5] == [401] * TENTATIVAS
+    assert tentar("ana", SENHA) == 429
+    assert tentar("bia", "senha-errada-1") == 401
+    # Entrar em uma conta zera só as tentativas dela.
+    assert tentar("bia", SENHA) == 201
+    assert tentar("ana", SENHA) == 429
+    # Apagar os dados usa o mesmo limite, também só o da conta.
+    assert ana.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 429
+    assert bia.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 204
+    assert tentar("ana", SENHA) == 429
 
 
 def test_sem_senha_a_api_nao_e_liberada(migrado, monkeypatch, capsys):

@@ -26,6 +26,8 @@ DURACAO = timedelta(days=30)
 SENHA_MINIMA = 10
 SENHA_MAXIMA = 128
 TENTATIVAS = 10
+# De todas as contas somadas. Cada conferência de senha custa processamento, e inventar nomes não tem fim.
+TENTATIVAS_NO_PAINEL = 100
 JANELA = timedelta(minutes=15)
 
 cifra = PasswordHasher()  # Argon2id
@@ -41,6 +43,11 @@ def normalizar(nome: str) -> str:
 def resumir(token: str) -> str:
     # O token já é aleatório e longo, então um SHA-256 simples basta.
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def resumir_nome(nome: str) -> str:
+    """Só para comparar. O nome digitado não é guardado: pode ser uma senha no campo errado."""
+    return hashlib.sha256(normalizar(nome).encode()).hexdigest()
 
 
 def exigir_token(
@@ -101,25 +108,37 @@ def abrir_acesso(s: Session, usuario_id: int) -> Acesso:
     return acesso
 
 
-def registrar_tentativa(s: Session) -> None:
-    """Recusa depois de muitas senhas erradas. O limite ainda é do painel todo, e não de cada conta."""
+def registrar_tentativa(s: Session, nome: str) -> None:
+    """Recusa depois de muitas senhas erradas para o mesmo nome, exista a conta ou não."""
     agora = datetime.now(UTC)
     # Uma por vez, para pedidos simultâneos não passarem do limite.
     s.execute(select(func.pg_advisory_xact_lock(func.hashtext("tentativas_de_entrada"))))
     s.execute(delete(TentativaDeEntrada).where(TentativaDeEntrada.em <= agora - JANELA))
-    quantas, primeira = s.execute(
-        select(func.count(), func.min(TentativaDeEntrada.em)).select_from(TentativaDeEntrada)
-    ).one()
-    if quantas >= TENTATIVAS:
-        espera = (primeira + JANELA - agora).total_seconds()
+    resumo = resumir_nome(nome)
+    todas = s.execute(
+        select(TentativaDeEntrada.em, TentativaDeEntrada.nome_hash).order_by(TentativaDeEntrada.em)
+    ).all()
+    deste_nome = [t.em for t in todas if t.nome_hash == resumo]
+    # A espera acaba quando a mais antiga sai da janela.
+    esperas = []
+    if len(deste_nome) >= TENTATIVAS:
+        esperas.append(deste_nome[0] + JANELA - agora)
+    if len(todas) >= TENTATIVAS_NO_PAINEL:
+        esperas.append(todas[0].em + JANELA - agora)
+    if esperas:
+        espera = max(esperas).total_seconds()
         s.commit()
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Muitas tentativas. Espere alguns minutos",
             headers={"Retry-After": str(max(1, ceil(espera)))},
         )
-    s.add(TentativaDeEntrada(em=agora))
+    s.add(TentativaDeEntrada(em=agora, nome_hash=resumo))
     s.commit()
+
+
+def esquecer_tentativas(s: Session, nome: str) -> None:
+    s.execute(delete(TentativaDeEntrada).where(TentativaDeEntrada.nome_hash == resumir_nome(nome)))
 
 
 JA_TEM_CONTA = HTTPException(status.HTTP_409_CONFLICT, "Este painel já tem uma conta")
@@ -161,7 +180,7 @@ def criar_conta(s: Sessao, dados: NovaConta) -> Acesso:
 
 @rotas.post("/sessoes", status_code=status.HTTP_201_CREATED)
 def entrar(s: Sessao, dados: Entrada) -> Acesso:
-    registrar_tentativa(s)
+    registrar_tentativa(s, dados.usuario)
     usuario = s.scalar(select(Usuario).where(Usuario.nome == normalizar(dados.usuario)))
     senha = dados.senha.get_secret_value()
     try:
@@ -170,7 +189,7 @@ def entrar(s: Sessao, dados: Entrada) -> Acesso:
         usuario = None
     if usuario is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário ou senha incorretos")
-    s.execute(delete(TentativaDeEntrada))
+    esquecer_tentativas(s, usuario.nome)
     if cifra.check_needs_rehash(usuario.senha_hash):
         usuario.senha_hash = cifra.hash(senha)
     return abrir_acesso(s, usuario.id)

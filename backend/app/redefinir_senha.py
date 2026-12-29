@@ -11,8 +11,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from .banco import motor
-from .conta import SENHA_MAXIMA, SENHA_MINIMA, cifra, normalizar
-from .modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
+from .conta import SENHA_MAXIMA, SENHA_MINIMA, cifra, esquecer_tentativas, normalizar
+from .modelos import SessaoDeAcesso, Usuario
 
 
 def redefinir(s: Session, senha: str, nome: str | None = None) -> str:
@@ -29,7 +29,7 @@ def redefinir(s: Session, senha: str, nome: str | None = None) -> str:
         raise ValueError(f"A senha precisa ter de {SENHA_MINIMA} a {SENHA_MAXIMA} caracteres.")
     usuario.senha_hash = cifra.hash(senha)
     s.execute(delete(SessaoDeAcesso).where(SessaoDeAcesso.usuario_id == usuario.id))
-    s.execute(delete(TentativaDeEntrada))
+    esquecer_tentativas(s, usuario.nome)
     s.commit()
     return usuario.nome
 

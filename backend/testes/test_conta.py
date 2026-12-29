@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.banco import identificar
 from app.config import config
-from app.conta import JANELA, TENTATIVAS
+from app.conta import JANELA, TENTATIVAS, TENTATIVAS_NO_PAINEL
 from app.ficticios import carregar
 from app.main import app
 from app.modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
@@ -136,6 +136,21 @@ def test_muitas_senhas_erradas_bloqueiam_a_entrada(api, sessao):
     assert tentar(SENHA).status_code == 201
     # Entrar zera a contagem.
     assert sessao.scalar(select(func.count()).select_from(TentativaDeEntrada)) == 0
+
+
+def test_nomes_inventados_tem_limite_e_nao_sao_guardados(api, sessao):
+    def tentar(nome):
+        return api.post("/api/sessoes", json={"usuario": nome, "senha": "senha-errada-1"}).status_code
+
+    # Um nome sem conta é bloqueado igual, para não revelar quais existem.
+    assert [tentar("ninguem") for _ in range(TENTATIVAS + 1)] == [401] * TENTATIVAS + [429]
+    guardados = sessao.scalars(select(TentativaDeEntrada.nome_hash)).all()
+    assert len(guardados) == TENTATIVAS and not any("ninguem" in g for g in guardados)
+    faltam = TENTATIVAS_NO_PAINEL - TENTATIVAS
+    agora = datetime.now(UTC)
+    sessao.add_all([TentativaDeEntrada(em=agora, nome_hash=f"{n}") for n in range(faltam)])
+    sessao.commit()
+    assert tentar("outro") == 429
 
 
 def test_redefinir_senha_desfaz_o_bloqueio(api, sessao):
