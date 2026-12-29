@@ -1,0 +1,40 @@
+# Arquitetura
+
+```mermaid
+flowchart LR
+  N[Navegador] --> F[Frontend: Next.js]
+  F --> B[Backend: FastAPI]
+  B --> P[(PostgreSQL)]
+  S[Sincronização em segundo plano, prevista na #6] --> P
+  S --> G[API Personal do Garmin]
+```
+
+## Quem faz o quê
+
+| Parte | Responsabilidade | Não faz |
+| --- | --- | --- |
+| Frontend | Monta as telas no servidor e formata números e datas | Não chama o Garmin, não acessa o banco e não calcula indicadores |
+| Backend | API do painel, cálculos e acesso ao banco | Não chama o Garmin durante o pedido de uma tela |
+| Banco | Guarda os dados em unidades padrão | |
+| Garmin (`backend/app/garmin/`) | Único lugar que conhece a API do Garmin | Não é importado pelas rotas |
+
+## Regras
+
+- **O navegador fala só com o Next.js.** O Next.js consulta o backend pela rede interna, então o backend não precisa ficar exposto.
+- **As telas leem somente o PostgreSQL.** Assim, continuam funcionando com o Garmin fora do ar.
+- **A sincronização roda em um processo próprio.** Hoje existe só o download manual, `app.garmin.baixar`. O processo periódico entra na [#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6), com a mesma imagem do backend e outro comando.
+- **O esquema muda só por migração**, em `backend/migracoes/`. O backend aplica as migrações pendentes ao iniciar.
+- **O contrato vem do backend.** `npm run tipos:gerar` grava `frontend/openapi.json` e `frontend/lib/contrato.ts`. Um teste do backend falha se o contrato salvo estiver desatualizado.
+- **Dados fictícios têm origem marcada** na coluna `origem`, e as telas mostram o aviso "Dados fictícios". Eles nunca são gravados em um banco que já tenha dados reais.
+
+## Configuração
+
+Todas as variáveis são opcionais no uso local. O modelo está em `.env.example`.
+
+| Variável | Usada por | Padrão |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
+| `GARMIN_PERSONAL_API_KEY` | Backend | vazia, com o Garmin desligado |
+| `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5432 |
+| `DATABASE_URL_TESTE` | Testes do backend | banco `painel_teste` local |
+| `BACKEND_URL` | Frontend, fora do Docker | `http://localhost:8000` |
