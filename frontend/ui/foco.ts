@@ -12,9 +12,14 @@ export function useFocoNaVolta(retorno: unknown) {
   const formulario = useRef<HTMLFormElement>(null);
   const inicial = useRef(retorno);
   useEffect(() => {
-    if (retorno === inicial.current || document.activeElement !== document.body) return;
-    const alvo = formulario.current?.querySelector<HTMLElement>('[aria-invalid]') ?? formulario.current?.querySelector<HTMLElement>('[type=submit]');
-    alvo?.focus();
+    const form = formulario.current;
+    const ativo = document.activeElement;
+    // Se a pessoa já foi para outro lugar, o foco é dela.
+    if (retorno === inicial.current || !form || (ativo !== document.body && !form.contains(ativo))) return;
+    const errado = form.querySelector<HTMLElement>('[aria-invalid]');
+    // O Safari só tira o foco do botão desligado um instante depois, então ele pode ainda estar aqui.
+    if (errado) errado.focus();
+    else if (ativo === document.body || ativo?.matches('[type=submit]')) form.querySelector<HTMLElement>('[type=submit]')?.focus();
   }, [retorno]);
   return formulario;
 }
