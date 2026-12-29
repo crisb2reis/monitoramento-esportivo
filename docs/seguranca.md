@@ -7,6 +7,7 @@
 | Senha do painel | Guardada com Argon2id |
 | Sessão | Cookie que scripts da página não leem. O banco guarda só um resumo do token |
 | Chave do Garmin no banco | Cifrada com a `CHAVE_DE_CIFRAGEM`, que fica só no `.env` |
+| Backup do banco | Cifrado com a mesma `CHAVE_DE_CIFRAGEM`. Veja [backup.md](backup.md) |
 | Entrada | Bloqueio por até 15 minutos depois de 10 senhas erradas |
 | Ações vindas de outro site | Recusadas pela origem do pedido |
 | Registros | Não trazem senha, token, chave nem os valores gravados no banco |
@@ -20,7 +21,7 @@ O bloqueio da entrada vale para o painel todo, que tem um único usuário. Algu�
 docker compose run --rm --no-deps backend python -m app.cofre
 ```
 
-Copie a linha que aparecer para o `.env`. Guarde uma cópia em um lugar separado do backup do banco: quem tiver os dois consegue ler a chave do Garmin. Se você perder a chave de cifragem, cadastre a chave do Garmin de novo.
+Copie a linha que aparecer para o `.env`. Guarde uma cópia em um lugar separado do backup do banco: quem tiver os dois consegue ler a chave do Garmin. Se você perder a chave de cifragem, nenhum backup pode ser aberto, e a chave do Garmin precisa ser cadastrada de novo.
 
 ## Publicar fora do seu computador
 

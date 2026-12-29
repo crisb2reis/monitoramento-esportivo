@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from .config import config
 
 # Sem hide_parameters, um erro de SQL escreveria os valores gravados no log.
-motor = create_engine(config.database_url, pool_pre_ping=True, hide_parameters=True)
+motor = create_engine(
+    config.database_url, pool_pre_ping=True, hide_parameters=True, connect_args={"connect_timeout": 10}
+)
 
 
 @event.listens_for(motor, "handle_error")

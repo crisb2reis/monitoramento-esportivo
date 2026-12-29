@@ -60,8 +60,10 @@ Todas as variáveis são opcionais no uso local. O modelo está em `.env.example
 | Variável | Usada por | Padrão |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | Docker Compose | `painel-local` |
-| `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder conectar o Garmin |
+| `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder conectar o Garmin nem fazer backup |
 | `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
+| `PASTA_DAS_COPIAS` | Backup, fora do Docker | `copias`, na raiz do projeto |
+| `GUARDAR_COPIAS` | Backup | 14 |
 | `SINCRONIZAR_A_CADA_MIN` | Sincronização | 60, com mínimo de 15 |
 | `DATABASE_URL` | Backend, fora do Docker | banco local na porta 5434 |
 | `DATABASE_URL_TESTE` | Testes do backend | banco `painel_teste` local |

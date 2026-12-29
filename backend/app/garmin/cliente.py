@@ -25,6 +25,8 @@ from .erros import ChaveRecusada, ConsultaRecusada, GarminIndisponivel, LimiteAt
 
 # O Garmin não publica o limite de uso. Um pedido por segundo é uma escolha conservadora.
 INTERVALO_S = 1.0
+# Espera máxima por uma resposta
+TEMPO_MAXIMO_S = 30
 # O token dura cerca de 24 horas. Troca um pouco antes, para não vencer no meio de um pedido.
 MARGEM_DO_TOKEN_S = 300
 # Espera antes de cada nova tentativa depois de uma falha passageira
@@ -66,9 +68,11 @@ class Garmin:
         self._pasta = TemporaryDirectory()
         self._sessao = requests.Session()
         self._autenticador = PersonalApiAuthenticator(
-            session=self._sessao, bearer_token_cache_file=Path(self._pasta.name) / "token.json"
+            session=self._sessao,
+            timeout=TEMPO_MAXIMO_S,
+            bearer_token_cache_file=Path(self._pasta.name) / "token.json",
         )
-        self._cliente = GarminPersonalApiClient("", session=self._sessao)
+        self._cliente = GarminPersonalApiClient("", session=self._sessao, timeout=TEMPO_MAXIMO_S)
         try:
             self._renovar()
         except BaseException:

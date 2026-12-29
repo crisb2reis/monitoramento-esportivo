@@ -1,4 +1,4 @@
-"""Cifra a chave do Garmin antes de gravar. A chave de cifragem fica só no .env, fora do banco.
+"""Cifra a chave do Garmin e as cópias do banco. A chave de cifragem fica só no .env, fora do banco.
 
 docker compose run --rm --no-deps backend python -m app.cofre   cria uma chave de cifragem
 """
@@ -22,8 +22,19 @@ def _fernet() -> Fernet:
         raise CofreFechado("A CHAVE_DE_CIFRAGEM do arquivo .env não é válida") from None
 
 
+def cifrar_bytes(conteudo: bytes) -> bytes:
+    return _fernet().encrypt(conteudo)
+
+
+def decifrar_bytes(cifrado: bytes) -> bytes:
+    try:
+        return _fernet().decrypt(cifrado)
+    except InvalidToken:
+        raise CofreFechado("A CHAVE_DE_CIFRAGEM não é a que cifrou este conteúdo") from None
+
+
 def cifrar(texto: str) -> bytes:
-    return _fernet().encrypt(texto.encode())
+    return cifrar_bytes(texto.encode())
 
 
 def decifrar(cifrado: bytes) -> str:

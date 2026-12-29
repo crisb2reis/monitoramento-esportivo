@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
@@ -20,6 +21,9 @@ class Config(BaseSettings):
 
     # De quanto em quanto tempo buscar dados novos no Garmin
     sincronizar_a_cada_min: Annotated[int, Field(ge=15)] = 60
+    # Backup: onde guardar e quantos dias manter
+    pasta_das_copias: Path = Path(__file__).parents[2] / "copias"
+    guardar_copias: Annotated[int, Field(ge=1)] = 14
 
 
 config = Config()
