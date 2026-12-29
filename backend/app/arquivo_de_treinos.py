@@ -366,8 +366,8 @@ def ler(conteudo: bytes) -> Lido:
                 repetidas += 1
             elif lida:
                 linhas.append(Linha(aba.nome if len(achadas) > 1 else "", numero, *lida))
-    if len(linhas) > MAXIMO_DE_LINHAS:
-        raise ArquivoRecusado(GRANDE_DEMAIS)
+            if len(linhas) > MAXIMO_DE_LINHAS:
+                raise ArquivoRecusado(GRANDE_DEMAIS)
     if repetidas:
         avisos.append(f"Treinos iguais em mais de uma aba, que entram uma vez só: {repetidas}")
     return Lido(linhas, avisos, descansos)
