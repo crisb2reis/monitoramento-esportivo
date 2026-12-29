@@ -1,8 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
-export const USUARIO = 'atleta';
-export const SENHA = 'senha-de-teste-123';
+/** Uma das contas do google-falso.mjs. */
+export const CONTA = 'Atleta de teste';
 export const TELAS: { rota: string; nome: string; titulo: RegExp; consulta?: string }[] = [
   { rota: '/', nome: 'Hoje', consulta: '/api/hoje', titulo: /^Você dormiu 7 h 24 min e o HRV está na sua faixa$/ },
   { rota: '/treino', nome: 'Treino', consulta: '/api/treino', titulo: /^6 h 42 min de treino, 57 min acima/ },
@@ -15,12 +15,13 @@ export const TELAS: { rota: string; nome: string; titulo: RegExp; consulta?: str
   { rota: '/recordes', nome: 'Recordes', consulta: '/api/recordes', titulo: /^Recorde/ },
 ];
 
-export async function entrar(page: Page, usuario = USUARIO, senha = SENHA) {
+export async function entrar(page: Page, conta = CONTA) {
   await page.goto('/entrar');
-  await page.getByLabel('Usuário').fill(usuario);
-  await page.getByLabel('Senha').fill(senha);
-  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('link', { name: 'Entrar com o Google' }).click();
+  await page.getByRole('link', { name: conta }).click();
 }
+
+export const cancelarNoGoogle = (page: Page) => page.getByRole('link', { name: 'Cancelar' }).click();
 
 /** As regras da WCAG 2.2 AA que dá para conferir sozinho. */
 export async function semFalhasDeAcesso(page: Page) {

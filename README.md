@@ -12,7 +12,7 @@ A planilha pode ser importada de um arquivo `.xlsx` ou `.csv`, com um treino por
 
 Para ver um treino sem conectar o Garmin, abra **Atividades** e envie o arquivo `.fit`, ou o `.zip` que o Garmin Connect entrega em "Exportar original".
 
-Quem abre o painel sem entrar vê uma página de apresentação com o formulário de entrada. Os números dela são inventados: nenhum dado da conta aparece ali.
+Quem abre o painel sem entrar vê uma página de apresentação com a entrada pelo Google. Os números dela são inventados: nenhum dado da conta aparece ali.
 
 O painel segue o tema claro ou escuro do seu aparelho. Para fixar um deles, use a escolha de tema no topo das telas.
 
@@ -27,6 +27,12 @@ Com o [Docker](https://docs.docker.com/get-started/get-docker/) instalado:
 ```bash
 git clone https://github.com/crisb2reis/monitoramento-esportivo.git
 cd monitoramento-esportivo
+cp .env.example .env
+```
+
+Crie um cliente de login no Google e preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env`, como explica [docs/google.md](docs/google.md). Depois:
+
+```bash
 docker compose up --build
 ```
 
@@ -34,15 +40,17 @@ Abra http://localhost:3003. O comando cria o banco e sobe o backend e o frontend
 
 ### Primeiro acesso
 
-Na primeira vez, o painel pede para criar um usuário e uma senha. Ele aceita uma única conta, então crie a sua logo depois de instalar. A entrada vale por 30 dias.
+Na primeira vez, clique em **Entrar com o Google**. O painel aceita uma única conta, a da primeira pessoa que entrar, então entre logo depois de instalar. A entrada vale por 30 dias.
 
-Se esquecer a senha, rode o comando abaixo no computador do painel. Ele troca a senha, encerra todas as sessões da conta e mantém os dados.
+Se você já usava o painel com usuário e senha, entre com eles uma última vez para ligar a sua conta Google. Seus dados continuam, e a senha é apagada.
+
+Se perder o acesso à conta Google, rode o comando abaixo no computador do painel. Ele cria uma senha provisória para ligar outra conta, encerra todas as sessões e mantém os dados.
 
 ```bash
 docker compose exec backend python -m app.redefinir_senha
 ```
 
-O painel só responde no seu próprio computador. Depois de 10 senhas erradas, a entrada na conta fica bloqueada por até 15 minutos. Antes de publicar na internet, leia [Segurança](docs/seguranca.md).
+O painel só responde no seu próprio computador. Antes de publicar na internet, leia [Segurança](docs/seguranca.md).
 
 ## Como desenvolver
 
@@ -61,11 +69,14 @@ npm install
 npm run dev
 ```
 
+O painel abre em http://localhost:3003, a mesma porta do Docker, porque é para lá que o Google devolve você. Preencha antes o cliente do Google no `.env`, como em [docs/google.md](docs/google.md).
+
 | Pasta | O que tem |
 | --- | --- |
 | `backend/app/calculos.py` | Fórmulas usadas por todas as telas, explicadas em [docs/calculos.md](docs/calculos.md) |
 | `backend/app/rotas.py` | API do painel |
-| `backend/app/conta.py` | Conta única, entrada e saída |
+| `backend/app/google.py` | Entrada com a conta Google e criação da conta única |
+| `backend/app/conta.py` | Sessões, saída e a senha das contas ainda não ligadas ao Google |
 | `backend/app/modelos.py` e `backend/migracoes/` | Tabelas e migrações do banco |
 | `backend/app/gravacao.py` | Gravação de dados importados, sem duplicar |
 | `backend/app/planilha.py` e `backend/app/arquivo_de_treinos.py` | Planilha de treino e leitura do arquivo importado |
@@ -107,7 +118,7 @@ NAVEGADOR=firefox npm run test:telas
 NAVEGADOR=webkit npm run test:telas
 ```
 
-Os testes usam só dados fictícios, sem chave do Garmin e sem acesso à API real. Eles rodam em bancos próprios, `painel_teste` e `painel_telas`, que são recriados a cada execução. O seu painel não é alterado.
+Os testes usam só dados fictícios, sem chave do Garmin, sem cliente do Google e sem acesso às APIs reais. Eles rodam em bancos próprios, `painel_teste` e `painel_telas`, que são recriados a cada execução. O seu painel não é alterado.
 
 Se você mudou a senha do banco no `.env`, informe os endereços em `DATABASE_URL_TESTE` e `DATABASE_URL_TELAS`. Ao mudar a API, rode `npm run tipos:gerar` no frontend e versione o resultado.
 
@@ -219,6 +230,7 @@ O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-espo
 | --- | --- | --- |
 | 30 | [#62 RNF10: Usuário próprio da API no banco](https://github.com/crisb2reis/monitoramento-esportivo/issues/62) | [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5), [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17) |
 | 31 | [#64 RNF11: Limite de senhas erradas por conta](https://github.com/crisb2reis/monitoramento-esportivo/issues/64) | [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), [#62](https://github.com/crisb2reis/monitoramento-esportivo/issues/62) |
+| 32 | [#66 RF21: Entrar com a conta Google](https://github.com/crisb2reis/monitoramento-esportivo/issues/66) | [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2), [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), [#64](https://github.com/crisb2reis/monitoramento-esportivo/issues/64) |
 
 ## Como trabalhar em cada tarefa
 

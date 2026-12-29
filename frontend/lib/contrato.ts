@@ -13,12 +13,11 @@ export interface paths {
         };
         /**
          * Situacao Da Conta
-         * @description Diz só se a configuração inicial já foi feita.
+         * @description O que a tela de entrada precisa mostrar.
          */
         get: operations["situacao_da_conta_api_conta_get"];
         put?: never;
-        /** Criar Conta */
-        post: operations["criar_conta_api_conta_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -34,7 +33,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Entrar */
+        /**
+         * Entrar
+         * @description Só para contas ainda não ligadas ao Google. Depois de ligar, elas não têm mais senha.
+         */
         post: operations["entrar_api_sessoes_post"];
         delete?: never;
         options?: never;
@@ -54,6 +56,43 @@ export interface paths {
         post?: never;
         /** Sair */
         delete: operations["sair_api_sessoes_atual_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google/inicio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comecar */
+        post: operations["comecar_api_google_inicio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/google/entrada": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar
+         * @description Entra, liga a conta que ainda usa senha ou cria a primeira conta do painel.
+         */
+        post: operations["entrar_api_google_entrada_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -591,10 +630,10 @@ export interface components {
         /** Confirmacao */
         Confirmacao: {
             /**
-             * Senha
-             * Format: password
+             * Confirmacao
+             * @constant
              */
-            senha: string;
+            confirmacao: "APAGAR TUDO";
         };
         /** DadosDaMeta */
         DadosDaMeta: {
@@ -939,6 +978,13 @@ export interface components {
              */
             ultimo_dia: string;
         };
+        /** Inicio */
+        Inicio: {
+            /** Endereco */
+            endereco: string;
+            /** Pedido */
+            pedido: string;
+        };
         /** Leitura */
         Leitura: {
             /** Treinos */
@@ -1133,16 +1179,6 @@ export interface components {
              */
             vence_em: string;
         };
-        /** NovaConta */
-        NovaConta: {
-            /** Usuario */
-            usuario: string;
-            /**
-             * Senha
-             * Format: password
-             */
-            senha: string;
-        };
         /** NovoTreino */
         NovoTreino: {
             /**
@@ -1245,6 +1281,21 @@ export interface components {
             /** Potencia */
             potencia: components["schemas"]["PotenciaPorDuracao"][];
         };
+        /** Resposta */
+        Resposta: {
+            /**
+             * Pedido
+             * Format: password
+             */
+            pedido: string;
+            /** State */
+            state: string;
+            /**
+             * Codigo
+             * Format: password
+             */
+            codigo: string;
+        };
         /** Resumo */
         Resumo: {
             /** Id */
@@ -1322,6 +1373,10 @@ export interface components {
         SituacaoDaConta: {
             /** Configurada */
             configurada: boolean;
+            /** Com Senha */
+            com_senha: boolean;
+            /** Google */
+            google: boolean;
         };
         /** SituacaoDaSincronizacao */
         SituacaoDaSincronizacao: {
@@ -1475,39 +1530,6 @@ export interface operations {
             };
         };
     };
-    criar_conta_api_conta_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NovaConta"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Acesso"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     entrar_api_sessoes_post: {
         parameters: {
             query?: never;
@@ -1556,6 +1578,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    comecar_api_google_inicio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inicio"];
+                };
+            };
+        };
+    };
+    entrar_api_google_entrada_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Resposta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acesso"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

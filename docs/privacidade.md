@@ -6,17 +6,19 @@ O painel é de uso pessoal e não comercial. Cada instalação tem uma conta, um
 
 Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas, percurso, medidas do relógio e curvas do treino, como a de frequência cardíaca, planilha de treino, provas e metas. Do arquivo importado para a planilha ficam só os treinos, não o arquivo.
 
+Da sua conta Google fica só o `sub`, o número que a identifica. O e-mail e os tokens são descartados. O Google sabe quando você entra, mas não recebe dados de treino nem de saúde. Veja [google.md](google.md).
+
 Os treinos chegam pelo Garmin ou por um arquivo .FIT que você envia em **Atividades**. O arquivo é lido na memória e descartado: ficam só esses dados. Ele tem localização e saúde, então não o publique nem o coloque no repositório.
 
 O percurso é a linha do GPS com até cerca de 1.000 pontos por atividade. **Ele pode mostrar onde você mora**, porque o começo e o fim não são escondidos. Fica só no seu banco e nas cópias de backup, que são cifradas. Entra no arquivo exportado e sai junto com a atividade. Pense nisso antes de compartilhar o arquivo ou uma imagem do mapa.
 
-Nada é enviado a outros serviços, nem para análise de uso ou de erros. O painel só fala com o Garmin, para buscar os seus dados. A única exceção depende de você:
+Nada é enviado a outros serviços, nem para análise de uso ou de erros. O painel fala com o Garmin, para buscar os seus dados, e com o Google, na hora de entrar. Há mais uma exceção, que depende de você:
 
 - **Mostrar ruas**, no mapa de uma atividade, faz o navegador buscar as imagens das ruas no [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). Ele fica sabendo a região do mapa, o seu endereço de internet e o endereço do painel, mas não recebe o percurso nem os dados do treino. As ruas continuam ligadas ao trocar de treino, até você clicar em **Esconder ruas** ou sair da tela.
 
 ## Exportar
 
-Em **Garmin**, "Baixar meus dados" entrega um arquivo JSON com tudo o que é seu. As medidas vêm com a unidade no nome: `_s` é segundos, `_m` é metros, `_ms` é milissegundos. A chave, a senha e os dados fictícios não entram.
+Em **Garmin**, "Baixar meus dados" entrega um arquivo JSON com tudo o que é seu. As medidas vêm com a unidade no nome: `_s` é segundos, `_m` é metros, `_ms` é milissegundos. A chave, a ligação com o Google e os dados fictícios não entram.
 
 Se compartilhar o arquivo ou uma imagem das telas, mantenha a indicação "Fonte: Garmin".
 
@@ -24,13 +26,13 @@ Se compartilhar o arquivo ou uma imagem das telas, mantenha a indicação "Fonte
 
 - **Um treino enviado por arquivo:** abra o treino em **Atividades** e clique em **Excluir**.
 - **Todos os dados importados:** em **Garmin**, desconecte e escolha apagar. Os treinos enviados por arquivo também saem. A planilha de treino, as provas e as metas ficam.
-- **Tudo:** em **Garmin**, "Apagar tudo e recomeçar" pede a sua senha e esvazia o banco, inclusive a conta. O painel volta à configuração inicial.
+- **Tudo:** em **Garmin**, "Apagar tudo e recomeçar" pede para escrever "APAGAR TUDO" e esvazia o banco, inclusive a conta. O painel volta à configuração inicial.
 
 O banco fica vazio na hora. **As cópias de backup não mudam:** os arquivos da pasta `copias` continuam lá, cifrados, até você apagar. Com o painel vazio, nenhuma cópia nova é feita, então as antigas também não saem sozinhas. Apague a pasta e o que tiver copiado para outros lugares.
 
 Se você usou `python -m app.garmin.baixar`, apague também a pasta `backend/dados-garmin`, que guarda as respostas originais do Garmin.
 
-Apagar aqui não muda nada no Garmin Connect. Para o painel perder o acesso de vez, exclua também a chave na sua conta do Garmin.
+Apagar aqui não muda nada no Garmin Connect. Para o painel perder o acesso de vez, exclua também a chave na sua conta do Garmin. Para tirar o app da sua conta Google, use as [conexões com apps de terceiros](https://myaccount.google.com/connections).
 
 ## Indicação da fonte
 

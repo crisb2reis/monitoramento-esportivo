@@ -41,6 +41,14 @@
   --nivel-1: light-dark(#d6e8fc, #1c385c);
   --nivel-2: light-dark(#9dc8f7, #21508a);
   --nivel-3: light-dark(#5fa5ef, #2866ad);
+  /* O botão do Google é igual nos dois modos, como pede o guia de marca dele. */
+  --google-fundo: #ffffff;
+  --google-texto: #1f1f1f;
+  --google-linha: #747775;
+  --google-azul: #4285f4;
+  --google-vermelho: #ea4335;
+  --google-amarelo: #fbbc05;
+  --google-verde: #34a853;
   /* Avisos */
   --alerta: light-dark(#fff1cc, #453509);
   --sobre-alerta: light-dark(#4a3500, #ffe9b0);
@@ -203,6 +211,11 @@ h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
 .topo .botao { border-color: #9dc8f7; color: #fff; }
 .topo .botao[aria-current] { background: #fff; color: var(--topo); }
 .botao { display: inline-flex; align-items: center; text-decoration: none; font-weight: 600; }
+.botao.google { gap: 10px; background: var(--google-fundo); border-color: var(--google-linha); color: var(--google-texto); }
+.g-azul { fill: var(--google-azul); }
+.g-vermelho { fill: var(--google-vermelho); }
+.g-amarelo { fill: var(--google-amarelo); }
+.g-verde { fill: var(--google-verde); }
 .campo { flex: 1 1 240px; }
 .campo label { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 6px; }
 .campo select, .tipo select { width: 100%; min-height: 46px; padding: 0 12px; border-radius: 8px; border: 1px solid #9dc8f7; background: var(--fundo); color: var(--texto); font-weight: 500; }

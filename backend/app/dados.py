@@ -1,11 +1,10 @@
 """Exportar e apagar tudo o que é da pessoa."""
 
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Literal
 
-from argon2.exceptions import VerifyMismatchError
-from fastapi import APIRouter, HTTPException, Response
-from pydantic import AfterValidator, BaseModel, SecretStr
+from fastapi import APIRouter, Response
+from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -32,7 +31,7 @@ TREINO = "Garmin ou arquivo enviado por você, como diz a coluna origem de ativi
 CALCULADO = "Calculado pelo painel com dados do Garmin ou do arquivo enviado"
 VOCE = "Cadastrado por você"
 
-# Nome no arquivo, tabela e de onde vem. A chave do Garmin, a senha e as sessões ficam de fora.
+# Nome no arquivo, tabela e de onde vem. A chave do Garmin, a conta e as sessões ficam de fora.
 EXPORTADAS = {
     "noites": (Noite, GARMIN),
     "hrv": (Hrv, GARMIN),
@@ -58,7 +57,8 @@ class DadosExportados(BaseModel):
 
 
 class Confirmacao(BaseModel):
-    senha: Annotated[SecretStr, AfterValidator(conta.conferir_texto)]
+    # Escrito pela pessoa, para nada ser apagado por um clique errado
+    confirmacao: Literal["APAGAR TUDO"]
 
 
 rotas = APIRouter(prefix="/api/dados", tags=["dados"])
@@ -91,24 +91,20 @@ def exportar(s: Instante, da_entrada: Sessao) -> DadosExportados:
 
 
 @rotas.delete("", status_code=204)
-def apagar_tudo(s: Sessao, confirmacao: Confirmacao) -> Response:
+def apagar_tudo(s: Sessao, _: Confirmacao) -> Response:
     """Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup não mudam."""
     eu = conta_atual(s)
-    conta.registrar_tentativa(s, s.scalars(select(Usuario.nome).where(Usuario.id == eu)).one())
+    nome = s.scalar(select(Usuario.nome).where(Usuario.id == eu))
+    if nome is not None:
+        conta.esquecer_tentativas(s, nome)
     # Bloqueada, para uma chave que está sendo cadastrada agora não entrar no banco já vazio.
     # key_share: a sincronização e uma entrada em andamento terminam, em vez de travar com esta.
     bloqueada = select(Usuario).where(Usuario.id == eu).with_for_update(key_share=True)
     usuario = s.scalars(bloqueada).one()
-    try:
-        conta.cifra.verify(usuario.senha_hash, confirmacao.senha.get_secret_value())
-    except VerifyMismatchError:
-        raise HTTPException(403, "Senha incorreta") from None
     # A conexão sai primeiro: espera a gravação em andamento e impede que a sincronização grave depois.
     s.execute(delete(ConexaoGarmin))
     # Um treino pode estar sendo excluído agora, em outra janela.
     travar_atividades(s)
-    # Antes da conta, na mesma ordem de quem está entrando.
-    conta.esquecer_tentativas(s, usuario.nome)
     # O restante sai junto com a conta, pelas chaves estrangeiras.
     s.execute(delete(Usuario).where(Usuario.id == usuario.id))
     s.commit()

@@ -35,6 +35,9 @@ services:
       CHAVE_DE_CIFRAGEM: ${CHAVE_DE_CIFRAGEM:-}
       FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}
       DADOS_FICTICIOS: ${DADOS_FICTICIOS:-true}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ENDERECO_DO_PAINEL: ${ENDERECO_DO_PAINEL:-http://localhost:3003}
     ports: ["127.0.0.1:8003:8000"]
     depends_on:
       migracao: { condition: service_completed_successfully }

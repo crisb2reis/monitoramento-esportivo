@@ -15,6 +15,14 @@ class Config(BaseSettings):
     database_url: str = "postgresql+psycopg://painel:painel-local@localhost:5434/painel"
     # Só o app.acesso lê. É a senha que a DATABASE_URL da API usa.
     postgres_password_api: SecretStr = SecretStr("")
+    # Cliente OAuth criado no Google Cloud. Veja docs/google.md
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    # Endereço em que o painel é aberto no navegador. O Google devolve a pessoa para ele.
+    endereco_do_painel: str = "http://localhost:3003"
+    # Publicados em https://accounts.google.com/.well-known/openid-configuration. Só os testes trocam.
+    google_url_de_entrada: str = "https://accounts.google.com/o/oauth2/v2/auth"
+    google_url_do_token: str = "https://oauth2.googleapis.com/token"
     # Cifra a chave do Garmin guardada no banco. Crie uma com python -m app.cofre
     # SecretStr não aparece em logs nem em mensagens de erro.
     chave_de_cifragem: SecretStr = SecretStr("")
@@ -29,6 +37,10 @@ class Config(BaseSettings):
     # Backup: onde guardar e quantos dias manter
     pasta_das_copias: Path = Path(__file__).parents[2] / "copias"
     guardar_copias: Annotated[int, Field(ge=1)] = 14
+
+    @property
+    def google_configurado(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret.get_secret_value())
 
 
 config = Config()

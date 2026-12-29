@@ -91,8 +91,8 @@ export function ApagarTudo({ acao }: { acao: Acao }) {
         <p>Apaga os dados importados, as provas, as metas, a chave do Garmin e a sua conta. Não pode ser desfeito.</p>
         <p>As cópias de backup são arquivos na pasta <code>copias</code> e continuam lá até você apagar.</p>
         <label>
-          Sua senha
-          <input name="senha" type="password" required autoComplete="current-password" />
+          Para confirmar, escreva APAGAR TUDO
+          <input name="confirmacao" required autoComplete="off" autoCapitalize="characters" spellCheck={false} />
         </label>
         <Resultado {...retorno} />
         <button type="submit" className="botao perigo" disabled={enviando}>{enviando ? 'Apagando' : 'Apagar tudo'}</button>

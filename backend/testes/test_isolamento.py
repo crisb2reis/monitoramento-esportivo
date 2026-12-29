@@ -10,12 +10,14 @@ from alembic.config import Config
 from conftest import SENHA, SENHA_CIFRADA
 from fastapi.testclient import TestClient
 from garmin_falso import ATIVIDADES, CHAVE, DIA, corrida, treino_fit
+from google_falso import entrar_com_google
 from pydantic import SecretStr
-from sqlalchemy import delete, event, inspect, select, text
+from sqlalchemy import delete, event, func, inspect, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from app import acesso, banco, cofre, datas
+from app import acesso, banco, cofre, conta, datas
+from app import google as app_google
 from app.banco import identificar, motor
 from app.config import config
 from app.conta import TENTATIVAS, resumir_nome
@@ -38,8 +40,10 @@ from app.modelos import (
     TreinoPlanejado,
     Usuario,
 )
+from app.redefinir_senha import redefinir
 
 ANA, BIA = 901, 902
+APAGAR = {"confirmacao": "APAGAR TUDO"}
 # Sem dados da pessoa, ou só da entrada, antes de saber quem ela é
 FORA = {"usuario", "sessoes", "tentativas_de_entrada"}
 CAMINHOS = app.openapi()["paths"]
@@ -202,7 +206,7 @@ def test_o_id_de_outra_conta_nao_existe(ana, bia, barreira):
     [
         ("DELETE", "/api/planilha", None),
         ("DELETE", "/api/garmin?dados=apagar", None),
-        ("DELETE", "/api/dados", {"senha": SENHA}),
+        ("DELETE", "/api/dados", APAGAR),
     ],
 )
 def test_apagar_o_que_e_da_bia_nao_toca_na_ana(ana, bia, barreira, metodo, caminho, corpo):
@@ -246,7 +250,7 @@ def test_ninguem_trava_com_a_sincronizacao_nem_com_a_entrada(ana, acao):
     def pedir():
         if acao == "enviar":
             return ana.post("/api/atividades/arquivo", content=treino_fit())
-        return ana.request("DELETE", "/api/dados", json={"senha": SENHA})
+        return ana.request("DELETE", "/api/dados", json=APAGAR)
 
     esperando = text(
         "SELECT count(*) FROM pg_stat_activity"
@@ -261,6 +265,7 @@ def test_ninguem_trava_com_a_sincronizacao_nem_com_a_entrada(ana, acao):
     with ThreadPoolExecutor(1) as fora, livre.connect() as c, Session(motor) as s:
         if acao == "apagar durante uma entrada":
             s.execute(delete(TentativaDeEntrada))
+            com_a_conta = select(Usuario.id).where(Usuario.id == ANA).with_for_update(nowait=True)
             nova = SessaoDeAcesso(token_hash="x" * 64, usuario_id=ANA, expira_em=datetime.now(UTC))
         else:
             identificar(s, ANA)
@@ -272,6 +277,9 @@ def test_ninguem_trava_com_a_sincronizacao_nem_com_a_entrada(ana, acao):
         while not c.scalar(esperando):
             assert time.monotonic() < limite and not resposta.done()
             time.sleep(0.02)
+        if acao == "apagar durante uma entrada":
+            # Quem espera pelas tentativas ainda não pode ter bloqueado a conta.
+            assert s.scalar(com_a_conta) == ANA
         s.add(nova)
         s.commit()
         assert resposta.result(10).status_code == (201 if acao == "enviar" else 204)
@@ -382,17 +390,18 @@ def test_a_api_nao_alcanca_os_dados_sem_identificar_a_conta(ana, bia, como_a_api
         assert set(s.scalars(text("SELECT usuario_id FROM noites"))) == {ANA}
 
 
-def test_criar_a_conta_como_a_api(limpo, como_a_api, monkeypatch):
+def test_criar_a_conta_como_a_api(limpo, como_a_api, google, monkeypatch):
     """O primeiro acesso inteiro, com os dados de exemplo, a entrada e a exclusão."""
     monkeypatch.setattr(config, "dados_ficticios", True)
     cliente = TestClient(app)
-    assert cliente.post("/api/conta", json={"usuario": "nova", "senha": SENHA}).status_code == 201
+    criada = entrar_com_google(cliente, google)
+    assert criada.status_code == 201
+    cliente.headers["Authorization"] = f"Bearer {criada.json()['token']}"
     try:
-        cliente = entrar("nova")
         assert cliente.get("/api/hoje").json()["dias"]
     finally:
-        assert cliente.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 204
-    assert cliente.get("/api/conta").json() == {"configurada": False}
+        assert cliente.request("DELETE", "/api/dados", json=APAGAR).status_code == 204
+    assert cliente.get("/api/conta").json()["configurada"] is False
 
 
 def test_senhas_erradas_de_uma_conta_nao_bloqueiam_a_outra(ana, bia, como_a_api):
@@ -406,10 +415,59 @@ def test_senhas_erradas_de_uma_conta_nao_bloqueiam_a_outra(ana, bia, como_a_api)
     # Entrar em uma conta zera só as tentativas dela.
     assert tentar("bia", SENHA) == 201
     assert tentar("ana", SENHA) == 429
-    # Apagar os dados usa o mesmo limite, também só o da conta.
-    assert ana.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 429
-    assert bia.request("DELETE", "/api/dados", json={"senha": SENHA}).status_code == 204
+    # Apagar a conta da Bia não desfaz o bloqueio da Ana.
+    assert bia.request("DELETE", "/api/dados", json=APAGAR).status_code == 204
     assert tentar("ana", SENHA) == 429
+
+
+def test_ligar_ao_google_e_recuperar_como_a_api(ana, bia, como_a_api, google):
+    """Com o usuário da API no banco, cada passo só mexe na própria conta."""
+    antes = guardado(BIA)
+    ligada = entrar_com_google(ana, google, "sub-da-ana")
+    assert ligada.status_code == 201
+    assert ana.get("/api/hoje").status_code == 401
+    ana.headers["Authorization"] = f"Bearer {ligada.json()['token']}"
+    assert ana.get("/api/hoje").status_code == 200
+    # Dentro da conta da Bia, a conta Google da Ana abre a da Ana, e não muda de dona.
+    r = entrar_com_google(bia, google, "sub-da-ana")
+    assert bia.get("/api/hoje").status_code == 200
+    ana.headers["Authorization"] = f"Bearer {r.json()['token']}"
+    assert ana.get("/api/metas").json() != bia.get("/api/metas").json()
+    with Session(como_a_api) as s:
+        assert redefinir(s, "outra-senha-456", f"conta-{ANA}") == f"conta-{ANA}"
+    assert ana.get("/api/hoje").status_code == 401
+    assert bia.get("/api/hoje").status_code == 200
+    assert guardado(BIA) == antes
+
+
+def test_ligar_durante_a_conferencia_da_senha_nao_deixa_sessao(ana, como_a_api, google, monkeypatch):
+    conferir = conta.cifra.verify
+
+    class LigaNoMeio:
+        def verify(self, *valores):
+            conferir(*valores)
+            assert entrar_com_google(ana, google).status_code == 201
+
+    monkeypatch.setattr(conta, "cifra", LigaNoMeio())
+    r = TestClient(app).post("/api/sessoes", json={"usuario": "ana", "senha": SENHA})
+    assert r.status_code == 401
+    with Session(motor) as s:
+        assert s.scalar(select(func.count()).select_from(SessaoDeAcesso)) == 1
+
+
+@pytest.mark.parametrize(("no_meio", "esperado"), [("sub-1", 201), ("sub-2", 403)])
+def test_duas_ligacoes_ao_mesmo_tempo(ana, como_a_api, google, monkeypatch, no_meio, esperado):
+    ler, vezes = app_google.sessao_valida, []
+
+    def outra_liga_antes(s, credencial):
+        sessao = ler(s, credencial)
+        vezes.append(1)
+        if len(vezes) == 1:
+            assert entrar_com_google(ana, google, no_meio).status_code == 201
+        return sessao
+
+    monkeypatch.setattr(app_google, "sessao_valida", outra_liga_antes)
+    assert entrar_com_google(ana, google, "sub-1").status_code == esperado
 
 
 def test_sem_senha_a_api_nao_e_liberada(migrado, monkeypatch, capsys):

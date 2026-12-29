@@ -8,6 +8,7 @@ const BACKEND = 8100;
 const FRONTEND = 3100;
 const GARMIN = 8101;
 const DESVIO = 8102;
+const GOOGLE = 8103;
 // Chave de cifragem descartável, no formato do Fernet.
 const CIFRAGEM = randomBytes(32).toString('base64').replaceAll('+', '-').replaceAll('/', '_');
 // Este banco é apagado e recriado a cada execução.
@@ -21,6 +22,16 @@ const DO_ENV = existsSync('../.env') ? parseEnv(readFileSync('../.env', 'utf8'))
 const SENHA_DA_API = process.env.POSTGRES_PASSWORD_API || DO_ENV || decodeURIComponent(new URL(BANCO).password);
 const BANCO_DA_API = BANCO.replace(/\/\/[^@]*@/, `//painel_api:${encodeURIComponent(SENHA_DA_API)}@`);
 const AMBIENTE = { DATABASE_URL: BANCO_DA_API, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` };
+// Um cliente inventado, para o do seu .env não ser usado.
+const CLIENTE = 'cliente-de-teste';
+const SEGREDO = 'segredo-de-teste';
+const DO_GOOGLE = {
+  GOOGLE_CLIENT_ID: CLIENTE,
+  GOOGLE_CLIENT_SECRET: SEGREDO,
+  GOOGLE_URL_DE_ENTRADA: `http://127.0.0.1:${GOOGLE}/entrada`,
+  GOOGLE_URL_DO_TOKEN: `http://127.0.0.1:${GOOGLE}/token`,
+  ENDERECO_DO_PAINEL: `http://localhost:${FRONTEND}`,
+};
 
 // NAVEGADOR=firefox ou NAVEGADOR=webkit, o motor do Safari. O Edge usa o mesmo motor do Chrome.
 const NAVEGADORES = { chrome: { ...devices['Desktop Chrome'], channel: 'chrome' }, firefox: devices['Desktop Firefox'], webkit: devices['Desktop Safari'] };
@@ -35,22 +46,25 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${FRONTEND}`, locale: 'pt-BR', trace: 'retain-on-failure' },
   projects: [
     { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts', use: navegador },
-    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'envio.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
+    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'envio.spec.ts', 'ligar.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
     // Fusos distantes no celular e no servidor: as datas das telas não podem mudar.
     { name: 'celular', testMatch: ['telas.spec.ts', 'acessibilidade.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
     // Depois das telas, que esperam Metas e Planilha ainda sem cadastro.
     { name: 'metas', testMatch: ['metas.spec.ts', 'planilha.spec.ts'], dependencies: ['computador', 'celular'], use: { ...navegador, storageState: sessao } },
     // Este sincroniza e muda o banco que os outros leem. No fim, apaga a conta.
     { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['metas'], use: { ...navegador, storageState: sessao } },
-    // Por último: começa do painel vazio que o anterior deixa.
+    // Começa do painel vazio que o anterior deixa.
     { name: 'envio', testMatch: 'envio.spec.ts', dependencies: ['garmin'], use: navegador },
+    // Por último: volta a conta para a senha e muda a conta Google dela.
+    { name: 'ligar', testMatch: 'ligar.spec.ts', dependencies: ['envio'], use: navegador },
   ],
   webServer: [
     { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },
+    { command: 'node testes/telas/google-falso.mjs', env: { PORT: String(GOOGLE), CLIENTE, SEGREDO }, port: GOOGLE },
     {
       command: `DATABASE_URL=$BANCO uv run sh -c "alembic downgrade base && alembic upgrade head && python -m app.acesso" && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
       cwd: '../backend',
-      env: { ...AMBIENTE, BANCO, POSTGRES_PASSWORD_API: SENHA_DA_API },
+      env: { ...AMBIENTE, ...DO_GOOGLE, BANCO, POSTGRES_PASSWORD_API: SENHA_DA_API },
       url: `http://localhost:${BACKEND}/saude`,
     },
     { command: 'node testes/telas/desvio.mjs', env: { PORT: String(DESVIO), BACKEND_URL: `http://localhost:${BACKEND}` }, port: DESVIO },

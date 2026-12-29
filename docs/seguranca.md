@@ -4,18 +4,32 @@
 
 | O que | Proteção |
 | --- | --- |
-| Senha do painel | Guardada com Argon2id |
+| Entrada | Pela conta Google. O painel guarda só o identificador dela |
+| Senha antiga | Guardada com Argon2id até a conta ser ligada ao Google, e então apagada |
+| Cliente do Google | O segredo fica só no `.env` e só o backend o recebe |
 | Sessão | Cookie que scripts da página não leem. O banco guarda só um resumo do token |
 | Chave do Garmin no banco | Cifrada com a `CHAVE_DE_CIFRAGEM`, que fica só no `.env` |
 | Backup do banco | Cifrado com a mesma `CHAVE_DE_CIFRAGEM`. Veja [backup.md](backup.md) |
 | Dados de cada conta | Separados por duas barreiras. Veja [arquitetura.md](arquitetura.md#separação-das-contas) |
 | Acesso da API ao banco | Usuário próprio, sem poder de administrador, que só vê dados depois de identificar a conta |
-| Entrada | Bloqueio da conta por até 15 minutos depois de 10 senhas erradas |
 | Ações vindas de outro site | Recusadas pela origem do pedido |
-| Registros | Não trazem senha, token, chave nem os valores gravados no banco |
+| Registros | Não trazem senha, token, chave, código do Google nem os valores gravados no banco |
 | Backend | Só o Next.js fala com ele. Nenhum outro site recebe permissão de leitura |
 
-O bloqueio vale para o usuário digitado, exista ele ou não, e não atrapalha as outras contas. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. O limite do painel todo não tem comando para desfazer: espere até 15 minutos sem novas tentativas. Falta limitar por endereço de rede, o que depende do proxy da hospedagem. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`. O comando também troca a senha e encerra todas as sessões da conta.
+## Entrada com o Google
+
+- O painel usa OpenID Connect com código de autorização. O segredo do cliente e os tokens ficam no backend e nunca chegam ao navegador.
+- `state`, `nonce` e PKCE saem de um segredo novo a cada entrada, guardado por 10 minutos em um cookie que scripts da página não leem. Sem ele, a volta do Google é recusada. Isso impede que um link pronto faça você entrar na conta de outra pessoa.
+- O backend confere emissor, destinatário, validade e `nonce` do token. A assinatura não é conferida, porque o token vem direto do Google por HTTPS, [caso em que o Google dispensa a conferência](https://developers.google.com/identity/openid-connect/openid-connect).
+- A conta é reconhecida pelo `sub`, nunca pelo e-mail.
+- Uma conta Google nunca assume sozinha uma conta que já existe: antes é preciso entrar com a senha dela.
+- Falta limitar as tentativas por endereço de rede, o que depende do proxy da hospedagem.
+
+## Contas que ainda usam senha
+
+São as criadas antes da entrada com o Google e as que passaram pelo `app.redefinir_senha`. A senha é apagada quando a conta é ligada. Até lá, 10 senhas erradas bloqueiam o usuário digitado por até 15 minutos, exista ele ou não, sem atrapalhar os outros. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. O limite do painel todo não tem comando para desfazer: espere até 15 minutos sem novas tentativas. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`.
+
+Um backup feito antes de ligar a conta ainda tem o resumo da senha antiga. Se ele for restaurado, a senha volta a valer até você ligar a conta de novo.
 
 ## Chave de cifragem
 
@@ -30,6 +44,7 @@ Copie a linha que aparecer para o `.env`. Guarde uma cópia em um lugar separado
 - Use um proxy com HTTPS na frente do frontend. Ele precisa enviar `X-Forwarded-Proto` e manter o `Host` original. Deve também substituir `X-Forwarded-Proto` e `X-Forwarded-Host` quando vierem de fora.
 - Confira se o proxy não troca o `Host` por `localhost`, como o nginx faz por padrão. Nesse caso, o painel não percebe que está fora do seu computador e aceita HTTP.
 - Por HTTP, o painel só abre em `localhost`. Em outro endereço, ele responde que precisa de HTTPS.
+- Troque o `ENDERECO_DO_PAINEL` e cadastre o novo endereço de retorno no cliente do Google. Veja [google.md](google.md).
 - Não publique as portas do backend nem do banco.
 - Troque a `POSTGRES_PASSWORD` antes de criar o banco e preencha a `POSTGRES_PASSWORD_API` com outra senha. Se as duas forem iguais, quem descobrir a da API também entra como administrador.
 

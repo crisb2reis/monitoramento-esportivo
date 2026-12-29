@@ -336,14 +336,27 @@ class Progresso(PorConta, Base):
 
 
 class Usuario(Base):
-    """Uma conta. Tudo o que é da pessoa sai junto com ela."""
+    """Uma conta. Tudo o que é da pessoa sai junto com ela.
+
+    Entra só com o Google ou só com senha, nunca com os dois. A senha é das contas criadas antes da
+    entrada com o Google e das que perderam o acesso a ele (redefinir_senha.py).
+    """
 
     __tablename__ = "usuario"
-    __table_args__ = (UniqueConstraint("nome", name="uq_usuario_nome"),)
+    __table_args__ = (
+        UniqueConstraint("nome", name="uq_usuario_nome"),
+        UniqueConstraint("google_sub", name="uq_usuario_google_sub"),
+        CheckConstraint(
+            "num_nonnulls(nome, senha_hash) = CASE WHEN google_sub IS NULL THEN 2 ELSE 0 END",
+            name="ck_usuario_google_ou_senha",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    nome: Mapped[str]
-    senha_hash: Mapped[str]
+    # Identificador da conta Google. O e-mail pode mudar de dono, este não.
+    google_sub: Mapped[str | None]
+    nome: Mapped[str | None]
+    senha_hash: Mapped[str | None]
     criado_em: Mapped[Instante] = mapped_column(server_default=func.now())
 
 

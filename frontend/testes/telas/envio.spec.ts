@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { semFalhasDeAcesso, SENHA, USUARIO } from './comum.ts';
+import { CONTA, semFalhasDeAcesso } from './comum.ts';
 
 /** Um treino inventado, criado pelo mesmo gerador dos testes do backend. */
 function treino(expressao: string): Buffer {
@@ -20,10 +20,8 @@ test('envia, recusa e exclui treinos a partir do painel vazio', async ({ page })
   page.on('pageerror', (e) => erros.push(e.message));
 
   await page.goto('/configurar');
-  await page.getByLabel('Usuário').fill(USUARIO);
-  await page.getByLabel('Senha', { exact: true }).fill(SENHA);
-  await page.getByLabel('Repita a senha').fill(SENHA);
-  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.getByRole('link', { name: 'Entrar com o Google' }).click();
+  await page.getByRole('link', { name: CONTA }).click();
 
   // Uma conta nova começa com os dados de exemplo. Sem eles, é o painel de quem usa DADOS_FICTICIOS=false.
   await expect(h1(page)).toContainText('Você dormiu');

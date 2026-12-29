@@ -106,12 +106,9 @@ test.describe('no tema escuro', () => {
 
   test('a entrada, com erro, passa na verificação automática', async ({ page }) => {
     await page.context().clearCookies();
-    await page.goto('/entrar');
+    await page.goto('/entrar?aviso=outra');
     await fundo(page).toHaveCSS('background-color', FUNDO.escuro);
-    await page.getByLabel('Usuário').fill('outra-pessoa');
-    await page.getByLabel('Senha').fill('senha-que-nao-existe');
-    await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByText('Usuário ou senha incorretos.')).toBeVisible();
+    await expect(page.getByText('Este painel é de outra conta Google.')).toBeVisible();
     await semFalhasDeAcesso(page);
   });
 

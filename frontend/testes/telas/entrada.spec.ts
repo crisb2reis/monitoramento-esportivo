@@ -41,7 +41,7 @@ test('sem mouse, o primeiro Tab leva direto ao formulário', async ({ page, brow
   await expect(page.getByRole('link', { name: 'Ir para a entrada' })).toBeFocused();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Usuário')).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Entrar com o Google' })).toBeFocused();
 });
 
 test('com menos movimento, nada se mexe', async ({ page }) => {

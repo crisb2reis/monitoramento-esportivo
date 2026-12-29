@@ -30,6 +30,13 @@ const autorizacao = async (): Promise<Record<string, string>> => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
+/** Se há uma sessão valendo, e não só um cookie guardado. Não muda de tela. */
+export async function sessaoAberta(): Promise<boolean> {
+  if (!(await lerToken())) return false;
+  const r = await fetch(new URL('/api/situacao', BACKEND), { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+  return r.ok;
+}
+
 /** Envia uma ação de conta. Quem chama decide o que fazer com cada resposta. */
 export async function enviar(metodo: 'POST' | 'PUT' | 'DELETE', rota: string, corpo?: object | Uint8Array<ArrayBuffer>, limiteMs = TEMPO_LIMITE_MS): Promise<Response> {
   const arquivo = corpo instanceof Uint8Array;
