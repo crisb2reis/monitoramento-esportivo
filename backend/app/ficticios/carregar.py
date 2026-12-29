@@ -1,60 +1,62 @@
 """Grava os dados fictícios no banco. Pode rodar quantas vezes quiser, sem duplicar."""
 
 import json
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
-from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from ..banco import motor
-from ..modelos import Atividade, Dia, Mes
+from ..gravacao import gravar
+from ..modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
 
 ORIGEM = "ficticio"
+DESVIO = -180
+SAO_PAULO = timezone(timedelta(minutes=DESVIO))
+
+IMPORTADAS = (Atividade, Noite, Hrv, ResumoDiario, Mes)
 
 
 def seg(minutos: float) -> int:
     return round(minutos * 60)
 
 
+def instante(dia: date, hora: str) -> datetime:
+    return datetime.combine(dia, time.fromisoformat(hora.zfill(5)), SAO_PAULO)
+
+
 def carregar(s: Session) -> None:
-    outros = select(func.count()).select_from(Dia).where(Dia.origem != ORIGEM)
-    if s.scalar(outros):
+    if any(s.scalar(select(exists().where(t.origem != ORIGEM))) for t in IMPORTADAS):
         print("O banco já tem dados reais. Nada foi alterado.")
         return
     d = json.loads(Path(__file__).with_name("dados.json").read_text(encoding="utf-8"))
     hoje = date.fromisoformat(d["hoje"])
-    noite = d["ultimaNoite"]
-    completar = {
-        "sono_inicio": datetime.combine(
-            hoje - timedelta(days=1), time.fromisoformat(noite["inicio"].zfill(5))
-        ),
-        "sono_fim": datetime.combine(hoje, time.fromisoformat(noite["fim"].zfill(5))),
-        "fases": [{"fase": f["fase"], "segundos": seg(f["minutos"])} for f in noite["fases"]],
-        "body_battery_ao_acordar": d["bodyBatteryAoAcordar"],
+    ultima = d["ultimaNoite"]
+    detalhes = {
+        "inicio": instante(hoje - timedelta(days=1), ultima["inicio"]),
+        "fim": instante(hoje, ultima["fim"]),
+        "desvio_utc_min": DESVIO,
+        "fases": [{"fase": f["fase"], "segundos": seg(f["minutos"])} for f in ultima["fases"]],
     }
-    vazio = dict.fromkeys(completar)
-    dias = []
+    noites, hrv, resumos = [], [], []
     for x in d["dias"]:
         data = date.fromisoformat(x["data"])
-        dias.append(
-            {
-                "data": data,
-                "origem": ORIGEM,
-                "sono_s": seg(x["sonoMin"]),
-                "pontuacao_sono": x["pontuacaoSono"],
-                "hrv_ms": x["hrv"],
-                "hrv_faixa_min": d["faixaHrv"][0],
-                "hrv_faixa_max": d["faixaHrv"][1],
-                "fc_repouso": x["fcRepouso"],
-                **(completar if data == hoje else vazio),
-            }
+        comum = {"data": data, "origem": ORIGEM}
+        noites.append(
+            comum
+            | {"duracao_s": seg(x["sonoMin"]), "pontuacao": x["pontuacaoSono"]}
+            | (detalhes if data == hoje else dict.fromkeys(detalhes))
         )
+        minimo, maximo = d["faixaHrv"]
+        hrv.append(comum | {"media_ms": x["hrv"], "faixa_min": minimo, "faixa_max": maximo})
+        bateria = d["bodyBatteryAoAcordar"] if data == hoje else None
+        resumos.append(comum | {"fc_repouso": x["fcRepouso"], "body_battery_ao_acordar": bateria})
     meses = [
         {
             "mes": date.fromisoformat(m["mes"] + "-01"),
             "origem": ORIGEM,
+            "calculados": ["ritmo_leve_s_km", "potencia_20min"],
             "vo2_corrida": m["vo2Corrida"],
             "vo2_pedal": m["vo2Pedal"],
             "ritmo_leve_s_km": m["ritmoLeve"],
@@ -66,6 +68,9 @@ def carregar(s: Session) -> None:
         {
             "origem": ORIGEM,
             "id_origem": a["id"],
+            "calculados": ["zonas_s", "trecho_m", "trechos"],
+            "inicio": instante(date.fromisoformat(a["data"]), "6:30"),
+            "desvio_utc_min": DESVIO,
             "data_local": date.fromisoformat(a["data"]),
             "modalidade": a["modalidade"],
             "nome": a["nome"],
@@ -80,16 +85,13 @@ def carregar(s: Session) -> None:
         }
         for a in d["atividades"]
     ]
-    for tabela, linhas, chave in (
-        (Dia, dias, ["data"]),
-        (Mes, meses, ["mes"]),
-        (Atividade, atividades, ["origem", "id_origem"]),
-    ):
-        comando = insert(tabela).values(linhas)
-        novos = {c: comando.excluded[c] for c in linhas[0] if c not in chave}
-        s.execute(comando.on_conflict_do_update(index_elements=chave, set_=novos))
+    gravar(s, Noite, noites)
+    gravar(s, Hrv, hrv)
+    gravar(s, ResumoDiario, resumos)
+    gravar(s, Mes, meses)
+    gravar(s, Atividade, atividades)
     s.commit()
-    print(f"Dados fictícios prontos: {len(dias)} dias e {len(atividades)} atividades.")
+    print(f"Dados fictícios prontos: {len(noites)} dias e {len(atividades)} atividades.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,29 @@
+"""Gravação de dados importados. Gravar de novo atualiza a linha, sem duplicar."""
+
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from .modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario, Volta
+
+# O que identifica cada linha. O banco garante que ela seja única.
+CHAVES = {
+    Atividade: ("origem", "id_origem"),
+    Noite: ("data",),
+    Hrv: ("data",),
+    ResumoDiario: ("data",),
+    Mes: ("mes",),
+    Volta: ("atividade_id", "numero"),
+    Marca: ("atividade_id", "medida", "referencia"),
+}
+
+
+def gravar(s: Session, tabela: type, linhas: list[dict]) -> None:
+    """Todas as linhas precisam ter as mesmas colunas. Uma coluna que não vier mantém o valor já gravado."""
+    if not linhas:
+        return
+    if any(linha.keys() != linhas[0].keys() for linha in linhas):
+        raise ValueError("As linhas gravadas juntas precisam ter as mesmas colunas")
+    chave = CHAVES[tabela]
+    comando = insert(tabela)
+    novos = {c: comando.excluded[c] for c in linhas[0] if c not in chave}
+    s.execute(comando.on_conflict_do_update(index_elements=chave, set_=novos), linhas)

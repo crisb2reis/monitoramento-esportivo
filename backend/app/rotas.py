@@ -1,5 +1,6 @@
 from calendar import monthrange
-from datetime import date, timedelta
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -8,17 +9,50 @@ from sqlalchemy.orm import Session
 
 from . import calculos, esquemas
 from .banco import Sessao
-from .modelos import Atividade, Dia, Mes
+from .datas import relogio_local
+from .modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
 
 rotas = APIRouter(prefix="/api")
+
+# Um registro por dia em cada uma.
+DIARIAS = (Noite, Hrv, ResumoDiario)
+
+
+def ultima_data(s: Session) -> date | None:
+    return max(filter(None, (s.scalar(select(func.max(t.data))) for t in DIARIAS)), default=None)
 
 
 def ultimo_dia(s: Session) -> date:
     """O painel conta os períodos a partir do último dia com dados."""
-    dia = s.scalar(select(func.max(Dia.data)))
+    dia = ultima_data(s)
     if dia is None:
         raise HTTPException(404, "Ainda não há dados")
     return dia
+
+
+@dataclass(frozen=True)
+class Dia:
+    """Noite, HRV e resumo de uma data. O que não foi registrado fica vazio e vira lacuna no gráfico."""
+
+    data: date
+    noite: Noite
+    hrv: Hrv
+    resumo: ResumoDiario
+
+
+def dias_entre(s: Session, inicio: date, fim: date) -> list[Dia]:
+    por_tabela = [
+        {x.data: x for x in s.scalars(select(t).where(t.data.between(inicio, fim)))} for t in DIARIAS
+    ]
+    datas = [inicio + timedelta(days=i) for i in range((fim - inicio).days + 1)]
+    return [
+        Dia(d, *(salvos.get(d) or t(data=d) for t, salvos in zip(DIARIAS, por_tabela, strict=True)))
+        for d in datas
+    ]
+
+
+def horario(n: Noite, instante: datetime | None) -> str | None:
+    return None if instante is None else f"{relogio_local(instante, n.desvio_utc_min):%H:%M}"
 
 
 def desde(s: Session, inicio: date, fim: date) -> list[Atividade]:
@@ -58,39 +92,42 @@ def detalhe(a: Atividade) -> dict:
 
 @rotas.get("/situacao", response_model=esquemas.Situacao)
 def situacao(s: Sessao):
-    dia = s.scalar(select(Dia).order_by(Dia.data.desc()).limit(1))
-    return {"origem": dia and dia.origem, "ultimo_dia": dia and dia.data}
+    dia = ultima_data(s)
+    origens = (s.scalar(select(t.origem).where(t.data == dia)) for t in DIARIAS)
+    return {"origem": next(filter(None, origens), None), "ultimo_dia": dia}
 
 
 @rotas.get("/hoje", response_model=esquemas.Hoje)
 def hoje(s: Sessao):
     data = ultimo_dia(s)
-    datas = [data - timedelta(days=i) for i in range(13, -1, -1)]
-    salvos = {d.data: d for d in s.scalars(select(Dia).where(Dia.data >= datas[0]))}
-    # Um dia sem registro entra vazio, para o gráfico mostrar a lacuna.
-    dias = [salvos.get(d) or Dia(data=d) for d in datas]
-    n = dias[-1]
+    dias = dias_entre(s, data - timedelta(days=13), data)
+    n, hrv, resumo_do_dia = dias[-1].noite, dias[-1].hrv, dias[-1].resumo
     treino = s.scalar(select(Atividade).order_by(Atividade.data_local.desc(), Atividade.id.desc()).limit(1))
-    tem_faixa = n.hrv_faixa_min is not None and n.hrv_faixa_max is not None
+    tem_faixa = hrv.faixa_min is not None and hrv.faixa_max is not None
     return {
         "data": data,
         "noite": {
-            "sono_min": minutos(n.sono_s),
-            "pontuacao": n.pontuacao_sono,
-            "hrv": n.hrv_ms,
-            "fc_repouso": n.fc_repouso,
-            "body_battery": n.body_battery_ao_acordar,
-            "inicio": n.sono_inicio and n.sono_inicio.strftime("%H:%M"),
-            "fim": n.sono_fim and n.sono_fim.strftime("%H:%M"),
+            "sono_min": minutos(n.duracao_s),
+            "pontuacao": n.pontuacao,
+            "hrv": hrv.media_ms,
+            "fc_repouso": resumo_do_dia.fc_repouso,
+            "body_battery": resumo_do_dia.body_battery_ao_acordar,
+            "inicio": horario(n, n.inicio),
+            "fim": horario(n, n.fim),
             "fases": [{"fase": f["fase"], "minutos": f["segundos"] / 60} for f in n.fases or []],
         },
-        "faixa_hrv": {"minimo": n.hrv_faixa_min, "maximo": n.hrv_faixa_max} if tem_faixa else None,
-        "posicao_hrv": calculos.posicao_do_hrv(n.hrv_ms, n.hrv_faixa_min, n.hrv_faixa_max),
-        "media_sono_14": calculos.media(minutos(d.sono_s) for d in dias),
-        "media_pontuacao_14": calculos.media(d.pontuacao_sono for d in dias),
-        "media_fc_repouso_7": calculos.media(d.fc_repouso for d in dias[-7:]),
+        "faixa_hrv": {"minimo": hrv.faixa_min, "maximo": hrv.faixa_max} if tem_faixa else None,
+        "posicao_hrv": calculos.posicao_do_hrv(hrv.media_ms, hrv.faixa_min, hrv.faixa_max),
+        "media_sono_14": calculos.media(minutos(d.noite.duracao_s) for d in dias),
+        "media_pontuacao_14": calculos.media(d.noite.pontuacao for d in dias),
+        "media_fc_repouso_7": calculos.media(d.resumo.fc_repouso for d in dias[-7:]),
         "dias": [
-            {"data": d.data, "sono_min": minutos(d.sono_s), "hrv": d.hrv_ms, "fc_repouso": d.fc_repouso}
+            {
+                "data": d.data,
+                "sono_min": minutos(d.noite.duracao_s),
+                "hrv": d.hrv.media_ms,
+                "fc_repouso": d.resumo.fc_repouso,
+            }
             for d in dias
         ],
         "ultimo_treino": resumo(treino) if treino else None,
@@ -159,8 +196,8 @@ def atividade(s: Sessao, id: int):
 @rotas.get("/calendario", response_model=esquemas.Calendario)
 def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")] = None):
     hoje = ultimo_dia(s)
-    com_dados = {f"{d:%Y-%m}" for d in s.scalars(select(Dia.data))}
-    com_dados |= {f"{d:%Y-%m}" for d in s.scalars(select(Atividade.data_local))}
+    datas = (Atividade.data_local, *(t.data for t in DIARIAS))
+    com_dados = {f"{d:%Y-%m}" for coluna in datas for d in s.scalars(select(coluna))}
     mes = mes or f"{hoje:%Y-%m}"
     if mes not in com_dados:
         raise HTTPException(404, "Não há dados neste mês")
@@ -170,22 +207,19 @@ def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^\d{4}-(0[1
     treinos: dict[date, list[Atividade]] = {}
     for a in desde(s, primeiro, ultimo):
         treinos.setdefault(a.data_local, []).append(a)
-    saude = {d.data: d for d in s.scalars(select(Dia).where(Dia.data.between(primeiro, ultimo)))}
 
     dias = []
-    for i in range(ultimo.day):
-        data = primeiro + timedelta(days=i)
-        do_dia = treinos.get(data, [])
+    for d in dias_entre(s, primeiro, ultimo):
+        do_dia = treinos.get(d.data, [])
         carga = sum(a.carga or 0 for a in do_dia)
-        d = saude.get(data)
         dias.append(
             {
-                "data": data,
-                "futuro": data > hoje,
+                "data": d.data,
+                "futuro": d.data > hoje,
                 "carga": carga,
                 "nivel": calculos.nivel_de_carga(carga),
-                "sono_min": minutos(d.sono_s) if d else None,
-                "hrv": d.hrv_ms if d else None,
+                "sono_min": minutos(d.noite.duracao_s),
+                "hrv": d.hrv.media_ms,
                 "treinos": [resumo(a) for a in do_dia],
             }
         )
