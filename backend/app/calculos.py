@@ -5,7 +5,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, timedelta
 from statistics import median
 
-from .modelos import Atividade
+from .modelos import Atividade, Volta
 
 # Limites de carga do dia que separam os níveis 1, 2 e 3 do calendário.
 LIMITES_DE_CARGA = (60, 100)
@@ -146,11 +146,11 @@ def posicao_do_hrv(hrv: int | None, minimo: int | None, maximo: int | None) -> s
     return "abaixo" if hrv < minimo else "acima" if hrv > maximo else "dentro"
 
 
-def ritmo_s_km(a: Atividade) -> int | None:
+def ritmo_s_km(a: Atividade | Volta) -> int | None:
     return round(a.duracao_s / (a.distancia_m / 1000)) if a.distancia_m else None
 
 
-def velocidade_kmh(a: Atividade) -> float | None:
+def velocidade_kmh(a: Atividade | Volta) -> float | None:
     if not a.distancia_m or not a.duracao_s:
         return None
     return (a.distancia_m / 1000) / (a.duracao_s / 3600)

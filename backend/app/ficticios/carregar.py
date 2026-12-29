@@ -14,7 +14,8 @@ from ..banco import motor
 from ..garmin.fit import Ponto, metros_entre, reduzir
 from ..garmin.marcas import melhores_tempos
 from ..gravacao import gravar
-from ..modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario
+from ..modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario, Volta
+from . import medidas
 
 ORIGEM = "ficticio"
 DESVIO = -180
@@ -113,7 +114,7 @@ def carregar(s: Session) -> None:
         {
             "origem": ORIGEM,
             "id_origem": a["id"],
-            "calculados": ["zonas_s", "trecho_m", "trechos"],
+            "calculados": ["zonas_s", "trecho_m", "trechos", "serie", "deriva_pct"],
             "inicio": instante(date.fromisoformat(a["data"]), "6:30"),
             "desvio_utc_min": DESVIO,
             "data_local": date.fromisoformat(a["data"]),
@@ -128,6 +129,7 @@ def carregar(s: Session) -> None:
             "trecho_m": a["trechos"]["km"] * 1000,
             "trechos": a["trechos"]["valores"],
             "percurso": percurso(a["id"], a["km"] * 1000),
+            **medidas.colunas(a),
         }
         for a in d["atividades"]
     ]
@@ -136,6 +138,8 @@ def carregar(s: Session) -> None:
     gravar(s, ResumoDiario, resumos)
     gravar(s, Mes, meses)
     gravar(s, Atividade, atividades)
+    ids = dict(s.execute(select(Atividade.id_origem, Atividade.id).where(Atividade.origem == ORIGEM)).all())
+    gravar(s, Volta, [v | {"atividade_id": ids[a["id"]]} for a in d["atividades"] for v in medidas.voltas(a)])
     marcar(s)
     s.commit()
     print(f"Dados fictícios prontos: {len(noites)} dias e {len(atividades)} atividades.")

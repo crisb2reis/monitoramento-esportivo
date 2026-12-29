@@ -9,7 +9,7 @@ import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { parametro, type Busca } from '../../../lib/endereco.ts';
 import { escala } from '../../../lib/escala.ts';
-import { bpm, comSinal, diaMes, duracao, inteiro, km, ou, ritmo, ritmoPorKm, segundosPorKm } from '../../../lib/formato.ts';
+import { bpm, comSinal, diaMes, duracao, inteiro, km, metros, ou, porcento, ritmo, ritmoPorKm, segundosPorKm } from '../../../lib/formato.ts';
 import type { Detalhe } from '../../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Comparar' };
@@ -33,6 +33,9 @@ const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v
   { nome: 'FC média', valor: (t) => t.fc_media, formatar: bpm },
   { nome: 'Carga', valor: (t) => (t.carga === null ? null : Math.round(t.carga)), formatar: inteiro },
   { nome: 'Batimentos por km', valor: (t) => t.batimentos_por_km, formatar: inteiro },
+  { nome: 'Deriva cardíaca', valor: (t) => (t.deriva_pct === null ? null : Math.round(t.deriva_pct)), formatar: porcento },
+  { nome: 'Passos por min', valor: (t) => t.metricas.cadencia_media, formatar: inteiro },
+  { nome: 'Subida', valor: (t) => t.metricas.subida_m, formatar: metros },
 ];
 
 export default comDados(async function Comparar({ searchParams }: { searchParams: Busca }) {
@@ -75,7 +78,7 @@ export default comDados(async function Comparar({ searchParams }: { searchParams
         </>
       }
     >
-      <Secao titulo="Resumo" nota="Batimentos por km junta ritmo e frequência cardíaca: quanto menor, menos esforço para a mesma distância">
+      <Secao titulo="Resumo" nota="Batimentos por km junta ritmo e frequência cardíaca: quanto menor, menos esforço para a mesma distância. Deriva cardíaca é quanto a velocidade por batimento caiu na segunda metade">
         <Rolagem nome="Resumo">
           <table className="folga" style={{ minWidth: 480 }}>
             <thead>

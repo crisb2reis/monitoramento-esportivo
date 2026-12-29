@@ -23,7 +23,7 @@ interface AreaProps {
 }
 
 /** Os mesmos valores do gráfico, para quem usa teclado, toque ou leitor de tela. */
-function EmTabela({ descricao, coluna, dicas }: { descricao: string; coluna: string; dicas: string[] }) {
+export function EmTabela({ descricao, coluna, dicas }: { descricao: string; coluna: string; dicas: string[] }) {
   const linhas = dicas.map((d) => d.split('\n').map((l, i) => (i === 0 || !l.includes(': ') ? ['Valor', l] : [l.slice(0, l.indexOf(': ')), l.slice(l.indexOf(': ') + 2)])));
   if (!linhas.length) return null;
   return (
