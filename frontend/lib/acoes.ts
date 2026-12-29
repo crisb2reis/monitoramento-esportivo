@@ -6,6 +6,8 @@ import { enviar } from './api.ts';
 import type { components } from './contrato';
 import { lerNumero, lerTempo } from './entrada.ts';
 import { apagarToken, guardarToken } from './sessao.ts';
+import { guardarTema } from './temaSalvo.ts';
+import { lerOpcao } from './tema.ts';
 
 type Acesso = components['schemas']['Acesso'];
 export interface Estado {
@@ -54,6 +56,10 @@ export async function sair() {
   if (!r.ok && r.status !== 401) throw new Error(`O backend respondeu ${r.status} ao sair`);
   await apagarToken();
   redirect('/entrar');
+}
+
+export async function mudarTema(tema: string) {
+  await guardarTema(lerOpcao(tema));
 }
 
 export interface Retorno {

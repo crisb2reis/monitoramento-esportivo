@@ -90,15 +90,15 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
         >
           {() => (
             <>
-              <Legenda traco itens={[['#6a4ce2', `7 dias: ${ou(agora.curta, inteiro)}`], ['#6b7683', `42 dias: ${ou(agora.longa, inteiro)}`, 'tracejado']]} />
+              <Legenda traco itens={[['var(--carga)', `7 dias: ${ou(agora.curta, inteiro)}`], ['var(--referencia)', `42 dias: ${ou(agora.longa, inteiro)}`, 'tracejado']]} />
               <Linhas
                 descricao="Carga média diária de 7 e de 42 dias"
                 eixo={escala([0, ...t.carga.flatMap((c) => [c.curta, c.longa])], 25)}
                 altura={210}
                 rotulos={[diaMes(t.carga[0].data), diaMes(agora.data)]}
                 series={[
-                  { valores: t.carga.map((c) => c.longa), cor: '#6b7683', tracejada: true },
-                  { valores: t.carga.map((c) => c.curta), cor: '#6a4ce2' },
+                  { valores: t.carga.map((c) => c.longa), cor: 'var(--referencia)', tracejada: true },
+                  { valores: t.carga.map((c) => c.curta), cor: 'var(--carga)' },
                 ]}
                 dicas={t.carga.map((c) => `${diaMes(c.data)}\n7 dias: ${ou(c.curta, inteiro)}\n42 dias: ${ou(c.longa, inteiro)}`)}
               />
