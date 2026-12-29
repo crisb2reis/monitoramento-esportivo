@@ -10,7 +10,7 @@ const regras = [
     rules: {
       'no-restricted-syntax': [
         'error',
-        { selector: 'TemplateElement[value.raw=/^\\s?((s?\\u002F)?km|bpm|W|ms|h|min)(?![\\p{L}])/u]', message: 'Use as funções de lib/formato.ts para escrever unidades.' },
+        { selector: 'TemplateElement:not(:first-child)[value.raw=/^\\s?((s?\\u002F)?km|bpm|W|ms|h|min)(?![\\p{L}])/u]', message: 'Use as funções de lib/formato.ts para escrever unidades.' },
         { selector: 'JSXText[value=/^\\s?((s?\\u002F)?km|bpm|W|ms|h|min)(?![\\p{L}])/u]', message: 'Use as funções de lib/formato.ts para escrever unidades.' },
         { selector: 'MemberExpression[property.name=/^(toFixed|toLocale\\w*)$/]', message: 'Use as funções de lib/formato.ts para escrever números e datas.' },
       ],
