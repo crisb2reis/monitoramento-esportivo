@@ -15,11 +15,30 @@ Todas as fórmulas ficam em `backend/app/calculos.py` e são usadas por todas as
 | Ritmo | Tempo dividido pela distância, em minutos por km |
 | Velocidade | Distância dividida pelo tempo, em km/h |
 | Ritmo por km e potência por trecho | Vêm do arquivo do relógio. Veja [garmin.md](garmin.md#corrida-e-pedal) |
+| Ritmo leve do mês | Tempo total dividido pela distância total das rodagens leves do mês |
+| Potência em 20 min do mês | A maior média de 20 minutos entre os pedais do mês |
 | Batimentos por km | Frequência cardíaca média × tempo em minutos ÷ distância em km |
 
 ## Histórico insuficiente
 
 As cargas de 7 e de 42 dias e a média anterior ficam vazias quando a janela começa antes do primeiro dia com dados, ou antes do dia até onde as atividades do Garmin já foram buscadas. Sem isso, quem acabou de conectar o Garmin veria uma média menor que a real.
+
+## Recordes
+
+O painel procura o melhor trecho contínuo dentro do arquivo de cada atividade, em qualquer ponto dela.
+
+- **Corrida:** o menor tempo em 1, 5, 10 e 15 km no ano. A marca anterior é a melhor do ano antes do dia do recorde. Empatar não conta como recorde novo.
+- **Pedal:** a maior potência média de 5 segundos a 60 minutos, nos últimos 90 dias e nos 90 anteriores.
+- **Pausas:** contam no tempo. Um trecho com parada no meio não é contínuo.
+- **Falhas de GPS:** um trecho não pode passar por um avanço acima de 12 m/s, nem ser mais rápido que os recordes mundiais.
+- **Falhas de potência:** leitura vazia, acima de 2.500 W ou depois de mais de 10 segundos sem registro conta como zero.
+- **Atividade excluída:** as marcas dela saem junto, e o recorde volta para a próxima melhor.
+
+Os números podem ser diferentes dos recordes do Garmin Connect, que usa outras regras.
+
+## Comparação de longões
+
+A tela Comparar oferece só corridas do tipo longão. A sugestão inicial é o longão mais recente e outro de distância parecida, de preferência pelo menos 28 dias antes.
 
 ## Tipo de treino
 

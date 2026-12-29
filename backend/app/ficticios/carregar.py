@@ -2,18 +2,25 @@
 
 import json
 from datetime import date, datetime, time, timedelta, timezone
+from itertools import accumulate
 from pathlib import Path
 
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from ..banco import motor
+from ..calculos import TEMPO_MINIMO_S
+from ..garmin.fit import Ponto
+from ..garmin.marcas import melhor_tempo
 from ..gravacao import gravar
-from ..modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
+from ..modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario
 
 ORIGEM = "ficticio"
 DESVIO = -180
 SAO_PAULO = timezone(timedelta(minutes=DESVIO))
+
+# Quantas vezes a potência média do pedal cabe em cada duração, em segundos.
+CURVA = {5: 3.9, 15: 3.2, 30: 2.6, 60: 2.1, 120: 1.75, 300: 1.42, 600: 1.3, 1200: 1.22, 3600: 1.12}
 
 IMPORTADAS = (Atividade, Noite, Hrv, ResumoDiario, Mes)
 
@@ -24,6 +31,26 @@ def seg(minutos: float) -> int:
 
 def instante(dia: date, hora: str) -> datetime:
     return datetime.combine(dia, time.fromisoformat(hora.zfill(5)), SAO_PAULO)
+
+
+def marcar(s: Session) -> None:
+    """As melhores marcas dos treinos de exemplo, que não têm um arquivo do relógio."""
+    linhas = []
+    for a in s.scalars(select(Atividade).where(Atividade.origem == ORIGEM)):
+        if a.modalidade == "corrida":
+            tempos = [0, *accumulate(a.trechos)]
+            pontos = [Ponto(t, km * 1000, None, t) for km, t in enumerate(tempos)]
+            valores = {m: melhor_tempo(pontos, m) for m in TEMPO_MINIMO_S}
+        else:
+            media = a.potencia_media or 0
+            valores = {t: round(media * f) for t, f in CURVA.items() if media and t <= a.duracao_s}
+        medida = "tempo" if a.modalidade == "corrida" else "potencia"
+        linhas += [
+            {"atividade_id": a.id, "medida": medida, "referencia": r, "valor": v}
+            for r, v in valores.items()
+            if v
+        ]
+    gravar(s, Marca, linhas)
 
 
 def carregar(s: Session) -> None:
@@ -90,6 +117,7 @@ def carregar(s: Session) -> None:
     gravar(s, ResumoDiario, resumos)
     gravar(s, Mes, meses)
     gravar(s, Atividade, atividades)
+    marcar(s)
     s.commit()
     print(f"Dados fictícios prontos: {len(noites)} dias e {len(atividades)} atividades.")
 

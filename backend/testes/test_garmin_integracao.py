@@ -319,7 +319,7 @@ def test_atividade_com_arquivo_e_gravada_com_voltas(falso, sessao):
     falso.respostas = {ATIVIDADES: [corrida(7)], ARQUIVO: pacote(arquivo_fit())}
     with Garmin(CHAVE) as g:
         [lida] = leitura.atividades(g, DIA, DIA)
-        colunas, voltas = leitura.detalhes(g, lida)
+        colunas, voltas, marcas = leitura.detalhes(g, lida)
     gravar(sessao, Atividade, [lida | colunas])
     a = sessao.scalars(select(Atividade)).one()
     gravar(sessao, Volta, [v | {"atividade_id": a.id} for v in voltas])
@@ -328,6 +328,7 @@ def test_atividade_com_arquivo_e_gravada_com_voltas(falso, sessao):
     # 1400 s a 3 m/s são 4,2 km: quatro quilômetros completos.
     assert (a.trecho_m, a.trechos) == (1000, [333] * 4)
     assert a.calculados == ["trecho_m", "trechos"]
+    assert marcas == [{"medida": "tempo", "referencia": 1000, "valor": 333}]
     assert [v.numero for v in sessao.scalars(select(Volta).order_by(Volta.numero))] == [1, 2]
 
 

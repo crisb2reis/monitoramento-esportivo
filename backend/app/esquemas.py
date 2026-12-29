@@ -138,6 +138,37 @@ class Evolucao(BaseModel):
     meses: list[MesDeEvolucao]
 
 
+class Marca(BaseModel):
+    atividade_id: int
+    data: date
+    # Em segundos
+    valor: int
+
+
+class RecordeDeCorrida(BaseModel):
+    metros: int
+    # Vazio quando nenhuma corrida do ano cobre a distância
+    atual: Marca | None
+    # A melhor do ano antes do dia do recorde
+    anterior: Marca | None
+    # Superou uma marca anterior nos últimos 30 dias
+    recente: bool
+
+
+class PotenciaPorDuracao(BaseModel):
+    segundos: int
+    # Últimos 90 dias
+    atual: int | None
+    # Os 90 dias antes desses
+    anterior: int | None
+
+
+class Recordes(BaseModel):
+    ano: int
+    corrida: list[RecordeDeCorrida]
+    potencia: list[PotenciaPorDuracao]
+
+
 class ListaDeAtividades(BaseModel):
     total: int
     ultimas_4_semanas: int

@@ -10,7 +10,7 @@ export const TELAS: { rota: string; nome: string; titulo: RegExp; consulta?: str
   { rota: '/calendario', nome: 'Calendário', consulta: '/api/calendario', titulo: /^Dezembro: 19 treinos/ },
   { rota: '/metas', nome: 'Metas', titulo: /^Esta tela ainda não está pronta$/ },
   { rota: '/comparar', nome: 'Comparar', consulta: '/api/comparar', titulo: /^3 s\/km mais lento/ },
-  { rota: '/recordes', nome: 'Recordes', titulo: /^Esta tela ainda não está pronta$/ },
+  { rota: '/recordes', nome: 'Recordes', consulta: '/api/recordes', titulo: /^Recorde/ },
 ];
 
 export async function entrar(page: Page, usuario = USUARIO, senha = SENHA) {

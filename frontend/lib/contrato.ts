@@ -212,6 +212,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recordes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recordes */
+        get: operations["recordes_api_recordes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/garmin": {
         parameters: {
             query?: never;
@@ -488,6 +505,18 @@ export interface components {
             /** Itens */
             itens: components["schemas"]["Resumo"][];
         };
+        /** Marca */
+        Marca: {
+            /** Atividade Id */
+            atividade_id: number;
+            /**
+             * Data
+             * Format: date
+             */
+            data: string;
+            /** Valor */
+            valor: number;
+        };
         /** MesDeEvolucao */
         MesDeEvolucao: {
             /**
@@ -547,6 +576,33 @@ export interface components {
              * Format: password
              */
             senha: string;
+        };
+        /** PotenciaPorDuracao */
+        PotenciaPorDuracao: {
+            /** Segundos */
+            segundos: number;
+            /** Atual */
+            atual: number | null;
+            /** Anterior */
+            anterior: number | null;
+        };
+        /** RecordeDeCorrida */
+        RecordeDeCorrida: {
+            /** Metros */
+            metros: number;
+            atual: components["schemas"]["Marca"] | null;
+            anterior: components["schemas"]["Marca"] | null;
+            /** Recente */
+            recente: boolean;
+        };
+        /** Recordes */
+        Recordes: {
+            /** Ano */
+            ano: number;
+            /** Corrida */
+            corrida: components["schemas"]["RecordeDeCorrida"][];
+            /** Potencia */
+            potencia: components["schemas"]["PotenciaPorDuracao"][];
         };
         /** Resumo */
         Resumo: {
@@ -1030,6 +1086,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recordes_api_recordes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recordes"];
                 };
             };
         };
