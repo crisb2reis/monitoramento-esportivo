@@ -1,8 +1,12 @@
+import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
 // Portas e banco próprios: os testes não tocam no painel que você usa.
 const BACKEND = 8100;
 const FRONTEND = 3100;
+const GARMIN = 8101;
+// Chave de cifragem descartável, no formato do Fernet.
+const CIFRAGEM = randomBytes(32).toString('base64').replaceAll('+', '-').replaceAll('/', '_');
 // Este banco é apagado e recriado a cada execução.
 const BANCO = process.env.DATABASE_URL_TELAS ?? 'postgresql+psycopg://painel:painel-local@localhost:5434/painel_telas';
 if (!BANCO.endsWith('_telas')) throw new Error('Use um banco terminado em _telas');
@@ -21,10 +25,11 @@ export default defineConfig({
     { name: 'celular', testMatch: 'telas.spec.ts', dependencies: ['primeiro acesso'], use: { timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
   ],
   webServer: [
+    { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },
     {
       command: `uv run alembic downgrade base && uv run alembic upgrade head && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
       cwd: '../backend',
-      env: { DATABASE_URL: BANCO, GARMIN_PERSONAL_API_KEY: '' },
+      env: { DATABASE_URL: BANCO, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` },
       url: `http://localhost:${BACKEND}/saude`,
     },
     {

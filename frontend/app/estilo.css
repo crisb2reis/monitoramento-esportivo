@@ -148,3 +148,16 @@ tr.escolhida { background: var(--painel); }
 .acesso .nota { margin: -8px 0 0; }
 .erro { color: #b3261e; font-weight: 600; }
 .erro:empty { display: none; }
+
+/* Garmin */
+.aviso-garmin { background: #fff1cc; color: #4a3500; padding: 10px 0; }
+.aviso-garmin a { color: inherit; font-weight: 600; }
+.aviso-garmin.urgente { background: #b3261e; color: #fff; font-weight: 600; }
+.passos { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.acesso fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.acesso legend { font-weight: 600; margin-bottom: 8px; }
+.acesso .opcao { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; }
+.acesso .opcao input { flex: none; width: 20px; min-height: 24px; margin: 0; }
+.botao.perigo { background: #b3261e; border-color: #b3261e; color: #fff; }
+.certo { color: #1b6b3a; font-weight: 600; }
+.certo:empty { display: none; }

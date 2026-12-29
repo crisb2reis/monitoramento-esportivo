@@ -1,0 +1,152 @@
+"""Chave do Garmin: cadastro, aviso de vencimento e desconexão. Nenhuma resposta traz a chave."""
+
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import AfterValidator, BaseModel, SecretStr
+from sqlalchemy import delete, exists, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from . import cofre
+from .banco import Sessao
+from .datas import dia_local, hoje
+from .modelos import ConexaoGarmin, Importado, Sincronizacao
+
+AVISAR_COM = 30
+DESTACAR_COM = 7
+# O Garmin oferece no máximo 1 ano.
+VALIDADE_MAXIMA = 366
+CHAVE_MAXIMA = 4096
+
+Estado = Literal["desconectado", "ativa", "vence_em_breve", "ultimos_dias", "vencida", "recusada", "ilegivel"]
+
+
+def limpar_chave(chave: SecretStr) -> SecretStr:
+    texto = chave.get_secret_value().strip()
+    # Fora disso, ela não caberia no cabeçalho do pedido e o erro mostraria o texto dela.
+    if not (0 < len(texto) <= CHAVE_MAXIMA and texto.isascii() and texto.isprintable() and " " not in texto):
+        raise ValueError("A chave tem caracteres que o Garmin não usa")
+    return SecretStr(texto)
+
+
+def conferir_vencimento(dia: date) -> date:
+    if not hoje() <= dia <= hoje() + timedelta(days=VALIDADE_MAXIMA):
+        raise ValueError("O vencimento precisa estar entre hoje e daqui a 1 ano")
+    return dia
+
+
+class NovaChave(BaseModel):
+    chave: Annotated[SecretStr, AfterValidator(limpar_chave)]
+    vence_em: Annotated[date, AfterValidator(conferir_vencimento)]
+
+
+class SituacaoDoGarmin(BaseModel):
+    estado: Estado
+    cadastrada_em: date | None
+    vence_em: date | None
+    dias_restantes: int | None
+    tem_dados: bool
+
+
+def estado(vence_em: date, recusada: bool, dia: date) -> Estado:
+    """A chave ainda vale no dia do vencimento."""
+    dias = (vence_em - dia).days
+    if dias < 0:
+        return "vencida"
+    if recusada:
+        return "recusada"
+    if dias <= DESTACAR_COM:
+        return "ultimos_dias"
+    return "vence_em_breve" if dias <= AVISAR_COM else "ativa"
+
+
+def situacao(s: Session) -> SituacaoDoGarmin:
+    # Importado conhece todas as tabelas com dados do Garmin ou fictícios.
+    tem_dados = any(
+        s.scalar(select(exists().where(t.origem != "ficticio"))) for t in Importado.__subclasses__()
+    )
+    c = s.get(ConexaoGarmin, 1)
+    if c is None:
+        return SituacaoDoGarmin(
+            estado="desconectado", cadastrada_em=None, vence_em=None, dias_restantes=None, tem_dados=tem_dados
+        )
+    atual = estado(c.vence_em, c.recusada_em is not None, hoje())
+    try:
+        cofre.decifrar(c.chave_cifrada)
+    except cofre.CofreFechado:
+        atual = "ilegivel"
+    return SituacaoDoGarmin(
+        estado=atual,
+        cadastrada_em=dia_local(c.cadastrada_em),
+        vence_em=c.vence_em,
+        dias_restantes=(c.vence_em - hoje()).days,
+        tem_dados=tem_dados,
+    )
+
+
+def chave_salva(s: Session) -> str | None:
+    """A chave pronta para uso, ou None com o Garmin desconectado."""
+    c = s.get(ConexaoGarmin, 1)
+    return cofre.decifrar(c.chave_cifrada) if c else None
+
+
+def registrar_resposta(s: Session, chave: str, recusada: bool) -> None:
+    """Guarda se o Garmin aceitou a chave usada. Não altera uma chave cadastrada nesse meio-tempo."""
+    c = s.get(ConexaoGarmin, 1, with_for_update=True, populate_existing=True)
+    if c and cofre.decifrar(c.chave_cifrada) == chave:
+        c.recusada_em = datetime.now(UTC) if recusada else None
+    s.commit()
+
+
+rotas = APIRouter(prefix="/api/garmin", tags=["garmin"])
+
+
+@rotas.get("")
+def ver_conexao(s: Sessao) -> SituacaoDoGarmin:
+    return situacao(s)
+
+
+@rotas.post("")
+def cadastrar_chave(s: Sessao, dados: NovaChave) -> SituacaoDoGarmin:
+    """Testa a chave e só então a guarda, cifrada. Uma nova substitui a anterior e mantém os dados."""
+    # Só esta ação usa o Garmin. As telas não o carregam nem dependem dele.
+    from .garmin.conexao import ChaveRecusada, ErroDoGarmin, testar
+
+    chave = dados.chave.get_secret_value()
+    try:
+        cifrada = cofre.cifrar(chave)
+    except cofre.CofreFechado as erro:
+        raise HTTPException(503, f"{erro}. Veja como criar uma em docs/seguranca.md") from None
+    try:
+        testar(chave)
+    except ChaveRecusada:
+        raise HTTPException(
+            400, "O Garmin recusou a chave. Confira se copiou ela inteira e se ainda está na validade"
+        ) from None
+    except ErroDoGarmin as erro:
+        raise HTTPException(502, f"Não deu para testar a chave: {erro}. Nada foi alterado") from None
+    novos = {
+        "chave_cifrada": cifrada,
+        "vence_em": dados.vence_em,
+        "cadastrada_em": datetime.now(UTC),
+        "recusada_em": None,
+    }
+    s.execute(
+        insert(ConexaoGarmin).values(id=1, **novos).on_conflict_do_update(index_elements=["id"], set_=novos)
+    )
+    s.commit()
+    return situacao(s)
+
+
+@rotas.delete("")
+def desconectar(s: Sessao, dados: Literal["manter", "apagar"]) -> SituacaoDoGarmin:
+    """Remove a chave. Com dados=apagar, remove também tudo o que foi importado do Garmin."""
+    s.execute(delete(ConexaoGarmin))
+    if dados == "apagar":
+        for tabela in Importado.__subclasses__():
+            s.execute(delete(tabela).where(tabela.origem != "ficticio"))
+        s.execute(delete(Sincronizacao))
+    s.commit()
+    return situacao(s)

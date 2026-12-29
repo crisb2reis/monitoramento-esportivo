@@ -4,7 +4,7 @@ import { diaDaSemana, diasEntre, somarDias } from '../lib/datas.ts';
 import { endereco, parametro } from '../lib/endereco.ts';
 import { escala } from '../lib/escala.ts';
 import { cabecalhos, recusar } from '../lib/protecao.ts';
-import { bpm, comSinal, decimal, diaMes, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
+import { bpm, comSinal, decimal, diaMes, diaMesAno, duracao, inteiro, km, kmh, milissegundos, ou, plural, ritmo, ritmoPorKm, semanaDiaMes, trecho, watts } from '../lib/formato.ts';
 
 test('datas: viradas de mês e de ano', () => {
   assert.equal(somarDias('2026-12-31', 1), '2027-01-01');
@@ -15,6 +15,7 @@ test('datas: viradas de mês e de ano', () => {
   assert.equal(somarDias('2028-02-28', 1), '2028-02-29');
   assert.equal(somarDias('2027-02-28', 1), '2027-03-01');
   assert.equal(diaMes('2027-01-01'), '1 jan');
+  assert.equal(diaMesAno('2027-01-01'), '1 jan 2027');
   assert.equal(semanaDiaMes('2026-12-31'), 'qui, 31 dez');
 });
 

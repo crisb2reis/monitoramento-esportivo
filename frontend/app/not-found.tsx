@@ -9,6 +9,7 @@ export default async function NaoEncontrado() {
       <h2>Não há dados aqui</h2>
       <p>O endereço não existe ou ainda não há dados para ele.</p>
       <Link className="botao cheio" href="/">Ir para Hoje</Link>
+      <Link href="/garmin">Ver a conexão com o Garmin</Link>
     </main>
   );
 }
