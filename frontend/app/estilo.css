@@ -9,14 +9,14 @@
   --pedal: #f47230;
   --corrida-escuro: #cce3fd;
   --pedal-escuro: #f4905c;
-  --titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --titulo: var(--fonte-titulo), 'Arial Narrow', sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: var(--texto); font: 400 16px/1.5 Barlow, system-ui, sans-serif; }
+body { margin: 0; background: #fff; color: var(--texto); font: 400 16px/1.5 var(--fonte), system-ui, sans-serif; }
 h1, h2, h3, p { margin: 0; }
 a { color: var(--marinho); }
-button, select { font: 600 16px Barlow, system-ui, sans-serif; }
+button, select { font: 600 16px var(--fonte), system-ui, sans-serif; }
 button { cursor: pointer; }
 .carregando { position: fixed; z-index: 10; inset: auto 0 0; padding: 10px; background: #fff1cc; color: #4a3500; text-align: center; font-weight: 600; animation: surgir 0s .3s backwards; }
 @keyframes surgir { from { visibility: hidden; } }
@@ -151,7 +151,7 @@ tr.escolhida { background: var(--painel); }
 .pagina-acesso h1 { margin: 0; font-size: 36px; }
 .acesso { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .acesso label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
-.acesso input, .acesso select { min-height: 46px; padding: 0 12px; border: 1px solid #7b8794; border-radius: 8px; font: 400 16px Barlow, system-ui, sans-serif; color: var(--texto); }
+.acesso input, .acesso select { min-height: 46px; padding: 0 12px; border: 1px solid #7b8794; border-radius: 8px; font: 400 16px var(--fonte), system-ui, sans-serif; color: var(--texto); }
 .acesso .botao { justify-content: center; }
 .acesso .nota { margin: -8px 0 0; }
 .erro { color: #b3261e; font-weight: 600; }

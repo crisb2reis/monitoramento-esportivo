@@ -17,6 +17,15 @@ for (const { rota, nome, titulo: texto } of TELAS) {
   });
 }
 
+test('sem a fonte do painel, as telas continuam sem rolagem lateral', async ({ page }) => {
+  await page.route('**/*.woff2', (rota) => rota.abort());
+  for (const { rota, titulo: texto } of TELAS) {
+    await page.goto(rota);
+    await expect(page.getByRole('heading', titulo)).toHaveText(texto);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), rota).toBe(true);
+  }
+});
+
 test('o menu leva a todas as telas', async ({ page }) => {
   await page.goto('/');
   for (const { nome, titulo: texto } of [...TELAS.slice(1), TELAS[0]]) {

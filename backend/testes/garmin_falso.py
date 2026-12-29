@@ -144,10 +144,7 @@ class GarminFalso:
         return 200, valor if isinstance(valor, bytes) else json.dumps(valor).encode()
 
 
-@pytest.fixture
-def falso(monkeypatch):
-    garmin = GarminFalso()
-
+def atendente(garmin: GarminFalso) -> type[BaseHTTPRequestHandler]:
     class Atender(BaseHTTPRequestHandler):
         def atender(self):
             codigo, corpo = garmin.responder(self.command, self.path, self.headers["Authorization"])
@@ -161,7 +158,13 @@ def falso(monkeypatch):
         def log_message(self, *_):
             pass
 
-    http = HTTPServer(("127.0.0.1", 0), Atender)
+    return Atender
+
+
+@pytest.fixture
+def falso(monkeypatch):
+    garmin = GarminFalso()
+    http = HTTPServer(("127.0.0.1", 0), atendente(garmin))
     threading.Thread(target=http.serve_forever, daemon=True).start()
     monkeypatch.setenv("GARMIN_PERSONAL_API_BASE_URL", f"http://127.0.0.1:{http.server_port}")
     monkeypatch.setattr(cliente, "INTERVALO_S", 0)

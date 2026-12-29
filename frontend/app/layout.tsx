@@ -1,11 +1,26 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import '@fontsource/barlow/latin-400.css';
-import '@fontsource/barlow/latin-500.css';
-import '@fontsource/barlow/latin-600.css';
-import '@fontsource/barlow-condensed/latin-600.css';
-import '@fontsource/barlow-condensed/latin-700.css';
+import localFont from 'next/font/local';
 import './estilo.css';
+
+// optional: se a fonte demorar, a visita segue com a do aparelho, e o texto não pula no meio da leitura.
+const barlow = localFont({
+  variable: '--fonte',
+  display: 'optional',
+  src: [
+    { path: '../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2', weight: '400' },
+    { path: '../node_modules/@fontsource/barlow/files/barlow-latin-500-normal.woff2', weight: '500' },
+    { path: '../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2', weight: '600' },
+  ],
+});
+const condensada = localFont({
+  variable: '--fonte-titulo',
+  display: 'optional',
+  src: [
+    { path: '../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2', weight: '600' },
+    { path: '../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2', weight: '700' },
+  ],
+});
 
 export const metadata: Metadata = {
   title: { default: 'Hoje | Monitoramento esportivo', template: '%s | Monitoramento esportivo' },
@@ -16,7 +31,7 @@ export const viewport: Viewport = { themeColor: '#0f4a96' };
 
 export default function Raiz({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={`${barlow.variable} ${condensada.variable}`}>
       <body>{children}</body>
     </html>
   );
