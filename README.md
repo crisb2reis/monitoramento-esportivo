@@ -16,7 +16,7 @@ Com o [Docker](https://docs.docker.com/get-started/get-docker/) instalado:
 docker compose up --build
 ```
 
-Abra http://localhost:3000. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8000/docs.
+Abra http://localhost:3003. O comando cria o banco, carrega os dados fictícios e sobe o backend e o frontend. A documentação da API fica em http://localhost:8003/docs.
 
 O painel ainda não tem login, por isso só responde no seu próprio computador. Não publique esta versão na internet.
 
