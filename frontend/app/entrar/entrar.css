@@ -1,0 +1,84 @@
+/* A página de entrada. As cores vêm de app/estilo.css. */
+.vitrine { --inclinada: var(--fonte-inclinada), var(--titulo); position: relative; overflow-x: clip; }
+.vitrine h1, .vitrine .chamada h2, .marca { font-family: var(--inclinada); font-weight: 800; font-style: italic; text-transform: uppercase; }
+.vitrine .chamada h2 { font-size: clamp(48px, 8vw, 104px); line-height: .92; letter-spacing: -.01em; }
+.vitrine .chamada { display: grid; gap: 14px 56px; }
+.vitrine .chamada p { max-width: 54ch; font-size: 18px; }
+@media (min-width: 900px) {
+  .vitrine .chamada { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+}
+
+/* Primeira dobra */
+.vitrine > .barra { position: absolute; z-index: 2; inset: 0 0 auto; padding-top: 16px; color: #fff; }
+.vitrine > .barra { flex-wrap: nowrap; gap: 12px; }
+.marca { font-size: clamp(19px, 2.4vw, 26px); line-height: 1; white-space: nowrap; }
+.abertura { position: relative; isolation: isolate; color: #fff; background: var(--noite); padding: 104px 0 clamp(200px, 44vw, 250px); }
+.abertura::before { content: ''; position: absolute; z-index: -2; inset: auto 0 0; height: min(560px, 60%); background: linear-gradient(var(--noite), var(--aurora) 45%, var(--pedal-escuro) 82%); }
+.paisagem { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: clamp(280px, 60vw, 520px); }
+.primeira-dobra { display: grid; gap: 36px 56px; }
+.promessa { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.vitrine h1 { margin: 0; max-width: none; font-size: min(14.6vw, 88px); line-height: .9; letter-spacing: -.015em; }
+.vitrine h1 span { display: block; white-space: nowrap; }
+.promessa p { max-width: 46ch; font-size: clamp(17px, 1.5vw, 20px); color: var(--claro); }
+.abertura .painel { align-self: start; width: 100%; max-width: 420px; background: var(--fundo); color: var(--texto); scroll-margin-top: 24px; }
+.abertura .painel:focus { outline: none; }
+.botao.destaque { background: var(--pedal-escuro); border-color: var(--pedal-escuro); color: var(--noite); }
+.botao.contorno { border-color: currentColor; color: #fff; }
+.botao.destaque:hover { background: var(--sol); }
+.vitrine > .barra :focus-visible, .promessa :focus-visible, .instalar :focus-visible { outline-color: #fff; }
+@media (min-width: 1100px) {
+  .vitrine h1 { font-size: min(8vw, 118px); }
+  .abertura { min-height: min(100svh, 940px); padding: 128px 0 260px; }
+  .primeira-dobra { grid-template-columns: minmax(0, 1fr) 380px; }
+}
+
+.sol { fill: var(--sol); }
+.serra { fill: var(--serra); }
+.morro { fill: var(--morro); }
+.chao { fill: var(--noite); }
+.estrada { fill: none; stroke: var(--pedal-escuro); stroke-width: 4; }
+.figura { fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.figura .tronco { stroke-width: 15; }
+.figura .cheia { fill: #fff; stroke: none; }
+.bicicleta { stroke: var(--sol); stroke-width: 4; }
+
+/* A estrada se desenha uma vez, e o sol sobe junto. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.vitrine) { scroll-behavior: smooth; }
+  .estrada { animation: percorrer 1.8s cubic-bezier(.3, 0, .2, 1) backwards; }
+  .sol { animation: nascer 1.8s cubic-bezier(.2, .7, .2, 1) backwards; }
+}
+@keyframes percorrer { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes nascer { from { transform: translateY(110px); } }
+
+/* Os momentos */
+.exemplo { margin: 0; min-width: 0; }
+.exemplo > figcaption { margin-top: 14px; font-size: 14px; color: var(--suave); }
+.exemplo .legenda { margin: 12px 0; }
+.ao-acordar { background: var(--noite); color: #fff; --suave: var(--claro); --linha: var(--linha-topo); padding: 24px 0 88px; }
+.ao-acordar .chamada { margin-bottom: 40px; }
+.ao-acordar .chamada p { color: var(--claro); }
+.momento { padding-block: clamp(64px, 9vw, 112px); display: flex; flex-direction: column; gap: clamp(28px, 4vw, 48px); }
+.semana { background: var(--painel); }
+.treino { display: grid; gap: 32px 56px; }
+.lado-do-mapa { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.volta { width: 100%; max-height: 300px; fill: none; stroke: var(--corrida); stroke-width: 6; stroke-linejoin: round; }
+.volta .contorno { stroke: var(--trilha); stroke-width: 18; }
+.ritmos { --alt: 24px; }
+.ritmos .barras { gap: 10px; }
+@media (min-width: 900px) { .treino { grid-template-columns: 1fr 1fr; align-items: center; } }
+.marcas { list-style: none; margin: 0; padding: 0; }
+.marcas li { display: grid; grid-template-columns: 5.5em 1fr auto; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.marcas strong { font: 700 clamp(32px, 4vw, 44px)/1.1 var(--titulo); font-variant-numeric: tabular-nums; }
+.marcas .antes { white-space: nowrap; color: var(--suave); font-size: 15px; }
+
+/* Instalar */
+.instalar { background: var(--topo); color: #fff; padding-block: clamp(64px, 9vw, 112px); }
+.instalar .faixa { display: flex; flex-direction: column; gap: 44px; }
+.instalar .chamada p, .etapas p { color: var(--claro); }
+.etapas { margin: 0; padding: 0; list-style: none; counter-reset: etapa; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 28px 40px; }
+.etapas li { counter-increment: etapa; border-top: 3px solid var(--pedal-escuro); padding-top: 14px; }
+.etapas h3 { font: 700 28px/1.1 var(--titulo); margin-bottom: 6px; }
+.etapas h3::before { content: counter(etapa) '. '; }
+.convites { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.rodape { background: var(--noite); color: var(--claro); padding: 28px 0; font-size: 15px; }

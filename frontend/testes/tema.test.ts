@@ -34,6 +34,8 @@ test('os textos têm contraste de 4,5:1 nos dois temas', () => {
       painel: ['texto', 'suave', 'marinho', 'erro', 'certo'],
       marinho: ['sobre-marinho'],
       topo: ['claro'],
+      noite: ['claro', 'pedal-escuro'],
+      'pedal-escuro': ['noite'],
       alerta: ['sobre-alerta'],
       dica: ['sobre-dica'],
       'nivel-0': ['texto'], 'nivel-1': ['texto'], 'nivel-2': ['texto'], 'nivel-3': ['texto'],

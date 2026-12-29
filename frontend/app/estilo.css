@@ -16,6 +16,12 @@
   --topo: light-dark(#0f4a96, #10294a);
   --claro: #dcebfd;
   --linha-topo: light-dark(#3c6fb3, #3a5478);
+  /* A paisagem da entrada é um amanhecer nos dois modos. */
+  --noite: #0b1a30;
+  --aurora: #3a4a7c;
+  --sol: #ffb37a;
+  --serra: #6b4a63;
+  --morro: #2f3557;
   /* Gráficos */
   --corrida: light-dark(#257de0, #4f9bf0);
   --pedal: light-dark(#df5a14, #f0793a);
