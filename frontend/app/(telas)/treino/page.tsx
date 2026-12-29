@@ -52,7 +52,7 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
               }))}
             />}
           </Bloco>
-          <p className="aviso" style={{ marginTop: 10 }}>O filtro muda só o gráfico acima.</p>
+          <p className="aviso" style={{ marginTop: 10 }}>A semana em andamento não entra. O filtro muda só este gráfico.</p>
           <div className="numeros">
             <Numero rotulo="Corrida" valor={decimal(ultima.corrida.km)} unidade="km" obs={duracao(ultima.corrida.minutos)} />
             <Numero rotulo="Pedal" valor={decimal(ultima.pedal.km)} unidade="km" obs={duracao(ultima.pedal.minutos)} />
@@ -67,7 +67,8 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
           titulo="Tempo em zonas cardíacas"
           nota={
             t.percentual_leve === null
-              ? 'Nenhum treino com frequência cardíaca nas últimas 4 semanas'
+              ? 'Nenhum treino com frequência cardíaca nas últimas 4 semanas' +
+                (t.atividades_sem_fc ? `. Treinos sem esse dado: ${t.atividades_sem_fc}` : '')
               : `Últimas 4 semanas, ${duracao(totalZonas)} no total. ${t.percentual_leve}% ficou em Z1 e Z2` +
                 (t.atividades_sem_fc ? `. Treinos sem frequência cardíaca, fora da conta: ${t.atividades_sem_fc}` : '')
           }

@@ -301,6 +301,8 @@ export interface components {
             total_min: number;
             /** Dias Sem Treino */
             dias_sem_treino: number;
+            /** Limites De Carga */
+            limites_de_carga: number[];
             /** Dias */
             dias: components["schemas"]["DiaDoCalendario"][];
         };
@@ -389,8 +391,10 @@ export interface components {
             data: string;
             /** Futuro */
             futuro: boolean;
+            /** Antes Dos Dados */
+            antes_dos_dados: boolean;
             /** Carga */
-            carga: number;
+            carga: number | null;
             /** Nivel */
             nivel: number;
             /** Sono Min */
@@ -452,6 +456,15 @@ export interface components {
              * Format: date
              */
             data: string;
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            /** Noite Chegou */
+            noite_chegou: boolean;
+            /** Ultima Noite */
+            ultima_noite: string | null;
             noite: components["schemas"]["Noite"];
             faixa_hrv: components["schemas"]["FaixaHrv"] | null;
             /** Posicao Hrv */

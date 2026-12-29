@@ -77,7 +77,13 @@ class FaixaHrv(BaseModel):
 
 
 class Hoje(BaseModel):
+    # O último dia com dados, que pode ser anterior a hoje
     data: date
+    hoje: date
+    # Falso quando o sono desta manhã ainda não chegou do Garmin
+    noite_chegou: bool
+    # A última data com sono registrado
+    ultima_noite: date | None
     noite: Noite
     faixa_hrv: FaixaHrv | None
     posicao_hrv: Literal["abaixo", "dentro", "acima"] | None
@@ -141,7 +147,10 @@ class ListaDeAtividades(BaseModel):
 class DiaDoCalendario(BaseModel):
     data: date
     futuro: bool
-    carga: float
+    # Verdadeiro quando não se sabe se houve treino
+    antes_dos_dados: bool
+    # Vazia quando houve treino, mas sem carga registrada
+    carga: float | None
     nivel: int
     sono_min: float | None
     hrv: int | None
@@ -154,6 +163,8 @@ class Calendario(BaseModel):
     total_treinos: int
     total_min: float
     dias_sem_treino: int
+    # Carga do dia a partir da qual o nível passa a ser 2 e 3
+    limites_de_carga: list[int]
     dias: list[DiaDoCalendario]
 
 

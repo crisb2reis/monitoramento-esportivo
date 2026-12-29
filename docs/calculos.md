@@ -7,6 +7,8 @@ Todas as fórmulas ficam em `backend/app/calculos.py` e são usadas por todas as
 | Carga do dia | Soma da carga das atividades do dia. Dia sem treino conta zero |
 | Carga de 7 e de 42 dias | Soma da carga na janela, dividida por 7 ou 42 |
 | Diferença de carga | Carga de 7 dias dividida pela de 42, menos 1, em % |
+| Nível de carga do dia | Leve abaixo de 60, média de 60 a 99, alta a partir de 100 |
+| Dias sem treino no mês | Dias já encerrados sem atividade, a partir do primeiro dia com dados |
 | Volume da semana | Distância e tempo por modalidade, de segunda a domingo. A semana em andamento não entra |
 | Média anterior | Tempo das 4 semanas antes da última completa, dividido por 4 |
 | Tempo em zonas | Soma do tempo em cada zona, de Z1 a Z5. Atividade sem frequência cardíaca fica de fora |

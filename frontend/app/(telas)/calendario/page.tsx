@@ -5,7 +5,7 @@ import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { diaDaSemana } from '../../../lib/datas.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
-import { bpm, decimal, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos } from '../../../lib/formato.ts';
+import { bpm, decimal, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos, SEM_DADO } from '../../../lib/formato.ts';
 import { Ir } from '../../../ui/Ir.tsx';
 
 export const metadata: Metadata = { title: 'Calendário' };
@@ -17,6 +17,9 @@ const NIVEIS = [
   { cor: '#5fa5ef', nome: 'carga alta' },
 ];
 
+/** De um a três pontos: o nível de carga sem depender da cor. */
+const Pontos = ({ nivel }: { nivel: number }) => <span className="pontos" aria-hidden="true">{'•'.repeat(nivel)}</span>;
+
 export default comDados(async function Calendario({ searchParams }: { searchParams: Busca }) {
   const c = await api.calendario(await parametro(searchParams, 'mes'));
   const pedido = await parametro(searchParams, 'dia');
@@ -25,9 +28,12 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
   const variosAnos = new Set(c.meses.map((m) => m.slice(0, 4))).size > 1;
   const nomeDoMes = (m: string) => maiuscula(mesLongo(m)) + (variosAnos ? ` de ${m.slice(0, 4)}` : '');
 
+  const [media, alta] = c.limites_de_carga;
+  const limites = [`abaixo de ${inteiro(media)}`, `de ${inteiro(media)} a ${inteiro(alta - 1)}`, `${inteiro(alta)} ou mais`];
+
   return (
     <Moldura
-      titulo={`${nomeDoMes(c.mes)}: ${plural(c.total_treinos, 'treino')} e ${duracao(c.total_min)}`}
+      titulo={`${nomeDoMes(c.mes)}: ${plural(c.total_treinos, 'treino')}, ${duracao(c.total_min)} e ${plural(c.dias_sem_treino, 'dia')} sem treino`}
       sub="Escolha um dia para ver o treino, o sono e o HRV daquela data."
       faixa={
         <div className="linha" style={{ marginTop: 26 }}>
@@ -38,7 +44,6 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
               </Ir>
             ))}
           </nav>
-          <div className="aviso">{plural(c.dias_sem_treino, 'dia')} sem treino no mês</div>
         </div>
       }
     >
@@ -55,7 +60,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
                 return <div key={d.data} className="dia futuro" style={coluna}>{numero}</div>;
               }
               const nivel = NIVEIS[d.nivel];
-              const treinos = d.treinos.length ? `${d.treinos.map((a) => a.nome).join(', ')}, ${nivel.nome}` : 'sem treino';
+              const treinos = d.treinos.length ? `${d.treinos.map((a) => a.nome).join(', ')}, ${d.carga === null ? 'carga sem dado' : nivel.nome}` : d.antes_dos_dados ? 'sem dados' : 'sem treino';
               return (
                 <Ir
                   key={d.data}
@@ -67,7 +72,10 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
                   aria-label={`${nomeDoDia(d.data)}, ${diaMes(d.data)}, ${treinos}`}
                   style={{ ...coluna, background: nivel.cor }}
                 >
-                  {numero}
+                  <span className="numero-do-dia">
+                    {numero}
+                    <Pontos nivel={d.nivel} />
+                  </span>
                   <span>
                     {d.treinos.map((a) => (
                       <span className="treino" key={a.id}>
@@ -80,13 +88,22 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
               );
             })}
           </div>
-          <Legenda itens={[[COR.corrida, 'Corrida, em km'], [COR.pedal, 'Pedal, em km'], ...NIVEIS.slice(1).map((n): [string, string] => [n.cor, maiuscula(n.nome)])]} />
+          <Legenda itens={[[COR.corrida, 'Corrida, em km'], [COR.pedal, 'Pedal, em km']]} />
+          <div className="legenda">
+            {NIVEIS.slice(1).map((n, i) => (
+              <span key={n.nome}>
+                <i className="cor" style={{ background: n.cor }} />
+                <Pontos nivel={i + 1} />
+                {maiuscula(n.nome)}: {limites[i]}
+              </span>
+            ))}
+          </div>
         </div>
         <section className="painel" aria-label="Dia escolhido">
           <h2 style={{ fontSize: 30 }}>
             {maiuscula(nomeDoDia(sel.data))}, {diaMes(sel.data)}
           </h2>
-          {sel.treinos.length === 0 && <p>Dia sem treino.</p>}
+          {sel.treinos.length === 0 && <p>{sel.antes_dos_dados ? 'As atividades deste dia não foram importadas.' : 'Dia sem treino.'}</p>}
           {sel.treinos.map((a) => (
             <div className="item" key={a.id}>
               <i className="cor" style={{ background: COR[a.modalidade] }} />
@@ -103,7 +120,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
             itens={[
               ['Sono', ou(sel.sono_min, duracao)],
               ['HRV', ou(sel.hrv, milissegundos)],
-              ['Carga', inteiro(sel.carga)],
+              ['Carga', sel.nivel ? `${ou(sel.carga, inteiro)}, ${NIVEIS[sel.nivel].nome.replace('carga ', '')}` : sel.antes_dos_dados ? SEM_DADO : ou(sel.carga, inteiro)],
             ]}
           />
         </section>
