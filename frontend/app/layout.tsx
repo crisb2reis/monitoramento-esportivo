@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import localFont from 'next/font/local';
+import { Anuncio } from '../ui/Anuncio.tsx';
 import './estilo.css';
 
 // optional: se a fonte demorar, a visita segue com a do aparelho, e o texto não pula no meio da leitura.
@@ -32,7 +33,10 @@ export const viewport: Viewport = { themeColor: '#0f4a96' };
 export default function Raiz({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" className={`${barlow.variable} ${condensada.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Suspense><Anuncio /></Suspense>
+      </body>
     </html>
   );
 }

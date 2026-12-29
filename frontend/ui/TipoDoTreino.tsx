@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useFocoNaVolta } from './foco.ts';
 import type { Detalhe, Modalidade, TipoDeTreino } from '../lib/tipos.ts';
 
 const TIPOS: Record<Modalidade, [TipoDeTreino, string][]> = {
@@ -14,13 +15,14 @@ export function TipoDoTreino({ a, acao }: { a: Detalhe; acao: (dados: FormData) 
     async (_: unknown, dados: FormData) => ({ erro: await acao(dados), escolha: String(dados.get('tipo')) }),
     null,
   );
+  const formulario = useFocoNaVolta(envio);
   const tipos = TIPOS[a.modalidade];
   const salvo = a.tipo_corrigido ? (a.tipo ?? '') : '';
   // Depois de um erro, a escolha continua no campo.
   const valor = envio?.erro ? envio.escolha : salvo;
   const nome = tipos.find(([t]) => t === a.tipo)?.[1] ?? 'sem classificação';
   return (
-    <form action={enviar} className="tipo">
+    <form ref={formulario} action={enviar} className="tipo">
       <label>
         Tipo de treino
         {/* A chave refaz o campo quando o valor muda. */}

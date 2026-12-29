@@ -88,6 +88,9 @@ npm run tipos && npm run estilo && npm test
 
 # as telas no navegador; precisa do Google Chrome instalado
 npm run test:telas
+# o mesmo no Firefox e no motor do Safari; instale antes com: npx playwright install firefox webkit
+NAVEGADOR=firefox npm run test:telas
+NAVEGADOR=webkit npm run test:telas
 ```
 
 Os testes usam só dados fictícios, sem chave do Garmin e sem acesso à API real. Eles rodam em bancos próprios, `painel_teste` e `painel_telas`, que são recriados a cada execução. O seu painel não é alterado.
@@ -118,6 +121,8 @@ O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` 
 Com a `CHAVE_DE_CIFRAGEM` no `.env`, o painel guarda uma cópia cifrada do banco por dia na pasta `copias`. Provas e metas só existem ali, porque o Garmin não os tem. Veja como guardar fora do computador e como restaurar em [docs/backup.md](docs/backup.md).
 
 O tempo de resposta da API e das telas com 5 anos de dados, e como medir de novo, está em [docs/desempenho.md](docs/desempenho.md).
+
+O que foi conferido em acessibilidade, celular e navegadores está em [docs/acessibilidade.md](docs/acessibilidade.md).
 
 ## Sequência das tarefas
 

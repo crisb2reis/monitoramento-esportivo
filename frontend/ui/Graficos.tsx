@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Eixo } from '../lib/escala.ts';
 import { inteiro } from '../lib/formato.ts';
+import { Rolagem } from './Rolagem.tsx';
 
 const ladoDaDica = (i: number, n: number) => (i < n / 4 ? ' comeco' : i >= (n * 3) / 4 ? ' fim' : '');
 
@@ -12,34 +13,72 @@ interface AreaProps {
   /** Textos sob o gráfico. `alinhado` centraliza um texto por coluna. */
   rotulos: string[];
   alinhado?: boolean;
+  /** Um texto por ponto: a primeira linha diz qual é, e as outras trazem os valores. */
+  dicas: string[];
+  /** O que a primeira linha de cada dica é, para o título da tabela. */
+  coluna?: string;
+  /** Quando a tela já mostra uma tabela com os mesmos valores. */
+  semTabela?: boolean;
   children: ReactNode;
 }
 
-function Area({ eixo, formatar = inteiro, altura, descricao, rotulos, alinhado, children }: AreaProps) {
+/** Os mesmos valores do gráfico, para quem usa teclado, toque ou leitor de tela. */
+function EmTabela({ descricao, coluna, dicas }: { descricao: string; coluna: string; dicas: string[] }) {
+  const linhas = dicas.map((d) => d.split('\n').map((l, i) => (i === 0 || !l.includes(': ') ? ['Valor', l] : [l.slice(0, l.indexOf(': ')), l.slice(l.indexOf(': ') + 2)])));
+  if (!linhas.length) return null;
+  return (
+    <details className="dobra em-tabela">
+      <summary>Ver em tabela<span className="so-leitor">: {descricao}</span></summary>
+      <Rolagem nome={descricao}>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{coluna}</th>
+              {linhas[0].slice(1).map(([nome]) => <th key={nome} scope="col">{nome}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map(([[, primeira], ...valores]) => (
+              <tr key={primeira}>
+                <th scope="row">{primeira}</th>
+                {valores.map(([nome, valor]) => <td key={nome}>{valor}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Rolagem>
+    </details>
+  );
+}
+
+function Area({ eixo, formatar = inteiro, altura, descricao, rotulos, alinhado, dicas, coluna = 'Data', semTabela, children }: AreaProps) {
   const y = (v: number) => 100 - ((v - eixo.min) / (eixo.max - eixo.min)) * 100;
   return (
-    <figure className="grafico" style={{ margin: 0 }}>
+    <figure style={{ margin: 0 }}>
       <figcaption className="so-leitor">{descricao}</figcaption>
-      <div className="area" style={{ height: altura }}>
-        {eixo.marcas.map((m) => (
-          <div className="guia" key={m} style={{ top: `${y(m)}%` }}>
-            <span>{formatar(m)}</span>
-          </div>
-        ))}
-        {children}
+      <div className="grafico" aria-hidden="true">
+        <div className="area" style={{ height: altura }}>
+          {eixo.marcas.map((m) => (
+            <div className="guia" key={m} style={{ top: `${y(m)}%` }}>
+              <span>{formatar(m)}</span>
+            </div>
+          ))}
+          {children}
+        </div>
+        <div className={alinhado ? 'eixo igual' : 'eixo'}>
+          {rotulos.map((r, i) => (
+            <span key={i}>{r}</span>
+          ))}
+        </div>
       </div>
-      <div className={alinhado ? 'eixo igual' : 'eixo'}>
-        {rotulos.map((r, i) => (
-          <span key={i}>{r}</span>
-        ))}
-      </div>
+      {!semTabela && <EmTabela descricao={descricao} coluna={coluna} dicas={dicas} />}
     </figure>
   );
 }
 
 interface LinhasProps extends Omit<AreaProps, 'children'> {
-  series: { valores: (number | null)[]; cor: string }[];
-  dicas: string[];
+  /** Com duas linhas, uma é tracejada, para não depender da cor. */
+  series: { valores: (number | null)[]; cor: string; tracejada?: boolean }[];
   faixa?: [number, number];
   pontas?: boolean;
 }
@@ -55,8 +94,9 @@ function caminho(pontos: ([number, number] | null)[]): string {
     .join('');
 }
 
-export function Linhas({ series, dicas, faixa, pontas = true, ...area }: LinhasProps) {
+export function Linhas({ series, faixa, pontas = true, ...area }: LinhasProps) {
   const { min, max } = area.eixo;
+  const { dicas } = area;
   const n = dicas.length;
   const x = (i: number) => ((i + 0.5) / n) * 100;
   const y = (v: number) => 100 - ((v - min) / (max - min)) * 100;
@@ -73,6 +113,7 @@ export function Linhas({ series, dicas, faixa, pontas = true, ...area }: LinhasP
             fill="none"
             stroke={s.cor}
             strokeWidth={2.75}
+            strokeDasharray={s.tracejada ? '7 6' : undefined}
             strokeLinejoin="round"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
@@ -95,7 +136,7 @@ export function Linhas({ series, dicas, faixa, pontas = true, ...area }: LinhasP
   );
 }
 
-interface ColunasProps extends Omit<AreaProps, 'children'> {
+interface ColunasProps extends Omit<AreaProps, 'children' | 'dicas'> {
   /** Partes de baixo para cima */
   colunas: { dica: string; partes: { valor: number; cor: string }[] }[];
   largura: string;
@@ -104,7 +145,7 @@ interface ColunasProps extends Omit<AreaProps, 'children'> {
 export function Colunas({ colunas, largura, ...area }: ColunasProps) {
   const n = colunas.length;
   return (
-    <Area {...area}>
+    <Area {...area} dicas={colunas.map((c) => c.dica)}>
       <div className="colunas">
         {colunas.map((c, i) => {
           const partes = c.partes.filter((p) => p.valor > 0).reverse();

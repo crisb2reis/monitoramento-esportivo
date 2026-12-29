@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { COR, Legenda, Minis, NOME } from '../../../ui/Basicos.tsx';
+import { COR, Legenda, Minis, NOME, Sinal } from '../../../ui/Basicos.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
@@ -55,12 +55,11 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
             ))}
             {c.dias.map((d, i) => {
               const coluna = i === 0 ? { gridColumnStart: diaDaSemana(d.data) + 1 } : {};
-              const numero = <span>{Number(d.data.slice(8))}</span>;
               if (d.futuro) {
-                return <div key={d.data} className="dia futuro" style={coluna}>{numero}</div>;
+                return <div key={d.data} className="dia futuro" style={coluna}>{Number(d.data.slice(8))}</div>;
               }
               const nivel = NIVEIS[d.nivel];
-              const treinos = d.treinos.length ? `${d.treinos.map((a) => a.nome).join(', ')}, ${d.carga === null ? 'carga sem dado' : nivel.nome}` : d.antes_dos_dados ? 'sem dados' : 'sem treino';
+              const situacao = d.treinos.length ? (d.carga === null ? 'carga sem dado' : nivel.nome) : d.antes_dos_dados ? 'sem dados' : 'sem treino';
               return (
                 <Ir
                   key={d.data}
@@ -69,18 +68,22 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
                   prefetch={false}
                   href={endereco('/calendario', { mes: c.mes, dia: d.data })}
                   aria-current={d.data === sel.data ? 'date' : undefined}
-                  aria-label={`${nomeDoDia(d.data)}, ${diaMes(d.data)}, ${treinos}`}
                   style={{ ...coluna, background: nivel.cor }}
                 >
                   <span className="numero-do-dia">
-                    {numero}
+                    <span>
+                      <span className="so-leitor">{nomeDoDia(d.data)}, </span>
+                      {Number(d.data.slice(8))}
+                      <span className="so-leitor"> {diaMes(d.data).split(' ')[1]}, {situacao}</span>
+                    </span>
                     <Pontos nivel={d.nivel} />
                   </span>
                   <span>
                     {d.treinos.map((a) => (
                       <span className="treino" key={a.id}>
-                        <i className="cor" style={{ background: COR[a.modalidade] }} />
+                        <Sinal de={a.modalidade} />
                         {a.km === null ? '–' : decimal(a.km)}
+                        <span className="so-leitor">{a.km !== null && ' km'}, {a.nome}</span>
                       </span>
                     ))}
                   </span>
@@ -88,7 +91,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
               );
             })}
           </div>
-          <Legenda itens={[[COR.corrida, 'Corrida, em km'], [COR.pedal, 'Pedal, em km']]} />
+          <Legenda itens={[[COR.corrida, 'Corrida, em km'], [COR.pedal, 'Pedal, em km', 'pedal']]} />
           <div className="legenda">
             {NIVEIS.slice(1).map((n, i) => (
               <span key={n.nome}>
@@ -99,14 +102,14 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
             ))}
           </div>
         </div>
-        <section className="painel" aria-label="Dia escolhido">
+        <section className="painel" aria-label="Dia escolhido" data-detalhe>
           <h2 style={{ fontSize: 30 }}>
             {maiuscula(nomeDoDia(sel.data))}, {diaMes(sel.data)}
           </h2>
           {sel.treinos.length === 0 && <p>{sel.antes_dos_dados ? 'As atividades deste dia não foram importadas.' : 'Dia sem treino.'}</p>}
           {sel.treinos.map((a) => (
             <div className="item" key={a.id}>
-              <i className="cor" style={{ background: COR[a.modalidade] }} />
+              <Sinal de={a.modalidade} />
               <div>
                 <Ir style={{ fontWeight: 600, fontSize: 17 }} href={`/atividades?id=${a.id}`}>{a.nome}</Ir>
                 <div className="nota">

@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { RetornoDoCadastro } from '../lib/acoes.ts';
+import { useFocoAoSair, useFocoNaVolta } from './foco.ts';
 
 type Salvar = (dados: FormData) => Promise<RetornoDoCadastro>;
 type Envio = { retorno: RetornoDoCadastro | null; vez: number };
@@ -49,10 +50,12 @@ function Formulario({ salvar, iniciais, botao, children }: {
     async (antes, dados) => ({ retorno: await salvar(dados), vez: antes.vez + 1 }),
     { retorno: null, vez: 0 },
   );
+  const aoEnviar = useFocoAoSair();
+  const formulario = useFocoNaVolta(retorno);
   const erros = retorno?.erros ?? {};
   const quantos = Object.keys(erros).length;
   return (
-    <form action={enviar} className="acesso" noValidate>
+    <form ref={formulario} action={enviar} onSubmit={aoEnviar} className="acesso" noValidate>
       {/* A chave refaz os campos com o que foi digitado, porque o React limpa o formulário a cada envio. */}
       <div key={vez} className="acesso">{children(quantos ? { ...iniciais, ...retorno!.valores } : iniciais, erros)}</div>
       <p role="alert" className="erro">{erros.geral ?? (quantos ? 'Confira os campos marcados.' : '')}</p>
@@ -102,15 +105,18 @@ export function FormularioDaMeta({ salvar, iniciais, anos, botao }: { salvar: Sa
 
 /** Pede uma confirmação antes, porque não dá para desfazer. */
 export function Excluir({ nome, excluir }: { nome: string; excluir: () => Promise<string> }) {
-  const [certeza, setCerteza] = useState(false);
-  const [erro, enviar, enviando] = useActionState(excluir, '');
-  if (!certeza) return <button type="button" className="botao" onClick={() => setCerteza(true)}>Excluir</button>;
+  const pergunta = useId();
+  const [certeza, setCerteza] = useState<boolean | null>(null);
+  const [retorno, enviar, enviando] = useActionState(async () => ({ erro: await excluir() }), { erro: '' });
+  const aoEnviar = useFocoAoSair();
+  const formulario = useFocoNaVolta(retorno);
+  if (!certeza) return <button type="button" className="botao" autoFocus={certeza === false} onClick={() => setCerteza(true)}>Excluir</button>;
   return (
-    <form action={enviar} className="acesso">
-      <p>Excluir “{nome}”? Isso não pode ser desfeito.</p>
-      <p role="alert" className="erro">{erro}</p>
+    <form ref={formulario} action={enviar} onSubmit={aoEnviar} className="acesso">
+      <p id={pergunta}>Excluir “{nome}”? Isso não pode ser desfeito.</p>
+      <p role="alert" className="erro">{retorno.erro}</p>
       <button type="submit" className="botao perigo" disabled={enviando}>Sim, excluir</button>
-      <button type="button" className="botao" onClick={() => setCerteza(false)}>Cancelar</button>
+      <button type="button" className="botao" autoFocus aria-describedby={pergunta} onClick={() => setCerteza(false)}>Cancelar</button>
     </form>
   );
 }

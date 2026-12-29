@@ -6,7 +6,7 @@
   --painel: #eef4fc;
   --linha: #e2e6eb;
   --corrida: #257de0;
-  --pedal: #f47230;
+  --pedal: #df5a14;
   --corrida-escuro: #cce3fd;
   --pedal-escuro: #f4905c;
   --titulo: var(--fonte-titulo), 'Arial Narrow', sans-serif;
@@ -24,7 +24,10 @@ button { cursor: pointer; }
 .topo p a { color: inherit; }
 .aviso-pagina h1 { margin: 0; }
 main.aviso-pagina { padding-block: 64px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-:focus-visible { outline: 3px solid var(--pedal); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--marinho); outline-offset: 2px; }
+.topo :focus-visible, .urgente :focus-visible { outline-color: #fff; }
+.pular { position: absolute; z-index: 20; left: 16px; top: -80px; padding: 12px 18px; border-radius: 8px; background: #fff; font-weight: 600; }
+.pular:focus { top: 8px; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .faixa { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
@@ -76,6 +79,10 @@ h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
 .coluna:hover .dica, .zona:hover .dica { display: block; }
 .coluna.fim .dica { left: auto; right: 0; transform: none; }
 .coluna.comeco .dica { left: 0; transform: none; }
+.em-tabela { margin-top: 10px; }
+.em-tabela .rolagem { max-height: 320px; overflow-y: auto; }
+.topo .em-tabela, .topo .em-tabela summary { border-color: var(--linha); color: inherit; }
+.em-tabela th, .em-tabela td { padding-block: 6px; }
 .eixo { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--suave); margin-top: 8px; }
 .eixo span:first-child, .eixo span:last-child { white-space: nowrap; }
 .eixo.igual { gap: 0; }
@@ -83,7 +90,10 @@ h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
 .legenda { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; }
 .legenda span { display: flex; align-items: center; gap: 8px; }
 .cor { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.cor.pedal { border-radius: 50%; }
 .cor.traco { width: 18px; height: 3px; }
+/* !important porque a cor de fundo vem no próprio elemento. */
+.cor.tracejado { background: repeating-linear-gradient(90deg, currentColor 0 7px, transparent 7px 11px) !important; }
 .zonas-barra { display: flex; gap: 2px; height: 28px; }
 .zona { position: relative; border-radius: 4px; min-width: 0; }
 .barras { display: flex; flex-direction: column; gap: 5px; }
@@ -112,6 +122,7 @@ h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
 .campo { flex: 1 1 240px; }
 .campo label { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 6px; }
 .campo select, .tipo select { width: 100%; min-height: 46px; padding: 0 12px; border-radius: 8px; border: 1px solid #9dc8f7; background: #fff; color: var(--texto); font-weight: 500; }
+.tipo select { border-color: #7b8794; }
 
 /* Tabelas */
 .rolagem { overflow-x: auto; }
@@ -142,6 +153,11 @@ tr.escolhida { background: var(--painel); }
   /* A cor vira um traço sobre a distância, para o número caber na coluna. */
   .dia .treino { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; line-height: 1.2; }
   .dia .cor { width: 24px; height: 5px; }
+  .dia .cor.pedal { width: 9px; height: 9px; }
+  /* As tabelas de números cabem na tela, sem rolar para o lado. */
+  .folga { min-width: 0 !important; }
+  .folga th { white-space: normal; }
+  .folga td, .folga tbody th { padding-right: 8px; font-size: 15px; }
 }
 
 /* Entrada */
@@ -170,7 +186,7 @@ tr.escolhida { background: var(--painel); }
 .certo { color: #1b6b3a; font-weight: 600; }
 .certo:empty { display: none; }
 .sincronizacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 8px; font-size: 14px; color: var(--claro); }
-.sincronizacao .botao:disabled { opacity: .6; }
+.sincronizacao .botao[aria-disabled=true] { opacity: .6; }
 .tipo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .tipo label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 .tipo p:empty { display: none; }
@@ -186,5 +202,5 @@ tr.escolhida { background: var(--painel); }
 .dobra > :not(summary) { margin: 10px 0 16px; }
 .meta { gap: 10px; }
 .meta .percentual { font: 700 40px/1 var(--titulo); }
-.progresso { height: 14px; border-radius: 7px; background: #d5dbe1; overflow: hidden; }
+.progresso { height: 14px; border-radius: 7px; background: #e6eaee; overflow: hidden; }
 .progresso i { display: block; height: 100%; }

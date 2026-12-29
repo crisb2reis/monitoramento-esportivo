@@ -3,6 +3,7 @@ import { Bloco, Secao } from '../../../ui/Basicos.tsx';
 import { EscolhaDeTreinos } from '../../../ui/EscolhaDeTreinos.tsx';
 import { Linhas } from '../../../ui/Graficos.tsx';
 import { Ir } from '../../../ui/Ir.tsx';
+import { Rolagem } from '../../../ui/Rolagem.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
@@ -59,13 +60,14 @@ export default comDados(async function Comparar({ searchParams }: { searchParams
           {n > 0 && (
             <Bloco>
               {() => <Linhas
+                coluna="Quilômetro"
                 descricao="Ritmo por quilômetro dos dois treinos"
                 eixo={escala([...linha(a), ...linha(b)], 10)}
                 formatar={(v) => ritmo(-v)}
                 altura={270}
                 pontas={false}
                 rotulos={['km 1', 'Ritmo por quilômetro. Mais alto é mais rápido', `km ${n}`]}
-                series={[{ valores: linha(b), cor: CORES.b }, { valores: linha(a), cor: CORES.a }]}
+                series={[{ valores: linha(b), cor: CORES.b, tracejada: true }, { valores: linha(a), cor: CORES.a }]}
                 dicas={Array.from({ length: n }, (_, i) => `km ${i + 1}\nA: ${noKm(a, i)}\nB: ${noKm(b, i)}`)}
               />}
             </Bloco>
@@ -74,7 +76,7 @@ export default comDados(async function Comparar({ searchParams }: { searchParams
       }
     >
       <Secao titulo="Resumo" nota="Batimentos por km junta ritmo e frequência cardíaca: quanto menor, menos esforço para a mesma distância">
-        <div className="rolagem">
+        <Rolagem nome="Resumo">
           <table className="folga" style={{ minWidth: 480 }}>
             <thead>
               <tr>
@@ -98,7 +100,7 @@ export default comDados(async function Comparar({ searchParams }: { searchParams
               })}
             </tbody>
           </table>
-        </div>
+        </Rolagem>
       </Secao>
     </Moldura>
   );

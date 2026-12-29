@@ -77,17 +77,18 @@ export default comDados(async function Evolucao() {
               <Numero rotulo="Pedal" valor={ou(pedal && pedal.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(pedal)} />
             </div>
             <div style={{ margin: '22px 0 18px' }}>
-              <Legenda traco itens={[['var(--corrida-escuro)', 'Corrida'], ['var(--pedal-escuro)', 'Pedal']]} />
+              <Legenda traco itens={[['var(--corrida-escuro)', 'Corrida'], ['var(--pedal-escuro)', 'Pedal', 'tracejado']]} />
             </div>
             <Bloco>
               {() => <Linhas
+                coluna="Mês"
                 descricao="VO2 máximo por mês, na corrida e no pedal"
                 eixo={escala(todos.flatMap((v) => [v - 1, v + 1]), 2)}
                 altura={270}
                 pontas={false}
                 alinhado
                 rotulos={meses.map((m) => mesCurto(m.mes))}
-                series={[{ valores: vp, cor: 'var(--pedal-escuro)' }, { valores: vc, cor: 'var(--corrida-escuro)' }]}
+                series={[{ valores: vp, cor: 'var(--pedal-escuro)', tracejada: true }, { valores: vc, cor: 'var(--corrida-escuro)' }]}
                 dicas={meses.map((m) => `${quando(m.mes)}\nCorrida: ${ou(m.vo2_corrida, vo2)}\nPedal: ${ou(m.vo2_pedal, vo2)}`)}
               />}
             </Bloco>
@@ -99,6 +100,7 @@ export default comDados(async function Evolucao() {
         <Secao titulo={leve ? `Corrida: ritmo leve de ${ritmoPorKm(-leve.fim.valor)}` : 'Corrida: ritmo leve'} nota="Média das rodagens leves: corridas de duração comum, com menos de 25% do tempo em Z4 e Z5. Mais alto no gráfico é mais rápido">
           {() => leve ? (
             <Linhas
+              coluna="Mês"
               descricao="Ritmo médio leve por mês"
               eixo={escala(ritmos, 15)}
               formatar={(v) => ritmo(-v)}
@@ -114,6 +116,7 @@ export default comDados(async function Evolucao() {
         <Secao titulo={potencia ? `Pedal: ${watts(potencia.fim.valor)} em 20 min` : 'Pedal: potência em 20 min'} nota="Melhor média de 20 minutos no mês. Exige medidor de potência">
           {() => potencia ? (
             <Linhas
+              coluna="Mês"
               descricao="Melhor potência média de 20 minutos por mês"
               eixo={escala(potencias, 10)}
               altura={190}

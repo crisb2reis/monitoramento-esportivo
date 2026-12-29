@@ -88,14 +88,15 @@ function Estimativas({ p, meses }: { p: Prova; meses: Metas['meses'] }) {
   const passo = Math.max(1, Math.ceil((Math.max(...existentes) - Math.min(...existentes)) / 4 / 60)) * 60;
   return (
     <>
-      <Legenda traco itens={[['var(--corrida)', 'Estimativa'], ['#7b8794', `Meta: ${tempo(p.tempo_desejado_s)}`]]} />
+      <Legenda traco itens={[['var(--corrida)', 'Estimativa'], ['#6b7683', `Meta: ${tempo(p.tempo_desejado_s)}`, 'tracejado']]} />
       <Linhas
+        coluna="Mês"
         descricao="Tempo estimado para a prova em cada mês, com a linha da meta"
         eixo={escala(existentes, passo)}
         formatar={(v) => tempo(-v)}
         altura={220}
         rotulos={[mesCurto(meses[0].mes), mesCurto(meses.at(-1)!.mes)]}
-        series={[{ valores: meses.map(() => -p.tempo_desejado_s), cor: '#7b8794' }, { valores, cor: 'var(--corrida)' }]}
+        series={[{ valores: meses.map(() => -p.tempo_desejado_s), cor: '#6b7683', tracejada: true }, { valores, cor: 'var(--corrida)' }]}
         dicas={meses.map((m) => `${mesCurto(m.mes)}\n${m.estimativa_s === null ? SEM_DADO : tempo(m.estimativa_s)}`)}
       />
     </>

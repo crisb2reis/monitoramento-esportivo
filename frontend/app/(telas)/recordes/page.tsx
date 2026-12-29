@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Bloco, Legenda, Secao } from '../../../ui/Basicos.tsx';
 import { Linhas } from '../../../ui/Graficos.tsx';
 import { Ir } from '../../../ui/Ir.tsx';
+import { Rolagem } from '../../../ui/Rolagem.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
@@ -29,7 +30,7 @@ function Corrida({ ano, corrida }: Recordes) {
     return <p>Nenhuma corrida de {ano} tem o ritmo registrado pelo relógio em pelo menos {trecho(1)} contínuo. Treinos com falha de GPS ficam de fora.</p>;
   }
   return (
-    <div className="rolagem">
+    <Rolagem nome="Melhores tempos na corrida">
       <table className="folga" style={{ minWidth: 480 }}>
         <thead>
           <tr>
@@ -49,7 +50,7 @@ function Corrida({ ano, corrida }: Recordes) {
           ))}
         </tbody>
       </table>
-    </div>
+    </Rolagem>
   );
 }
 
@@ -61,10 +62,11 @@ function Potencia({ potencia }: Recordes) {
   return (
     <>
       {semAntes && <p>Ainda não há pedais com potência nos 90 dias anteriores para comparar.</p>}
-      <Legenda traco itens={[['var(--pedal)', 'Últimos 90 dias'], ['#7b8794', '90 dias anteriores']]} />
+      <Legenda traco itens={[['var(--pedal)', 'Últimos 90 dias'], ['#6b7683', '90 dias anteriores', 'tracejado']]} />
       <Bloco>
         {() => (
           <Linhas
+            semTabela
             descricao="Maior potência média por duração do esforço"
             eixo={escala([0, ...potencia.flatMap((p) => [p.atual, p.anterior])], 200)}
             altura={240}
@@ -72,14 +74,14 @@ function Potencia({ potencia }: Recordes) {
             alinhado
             rotulos={potencia.map((p) => esforco(p.segundos))}
             series={[
-              { valores: potencia.map((p) => p.anterior), cor: '#7b8794' },
+              { valores: potencia.map((p) => p.anterior), cor: '#6b7683', tracejada: true },
               { valores: potencia.map((p) => p.atual), cor: 'var(--pedal)' },
             ]}
             dicas={potencia.map((p) => `${esforco(p.segundos)}\nÚltimos 90 dias: ${ou(p.atual, watts)}\nAnteriores: ${ou(p.anterior, watts)}`)}
           />
         )}
       </Bloco>
-      <div className="rolagem">
+      <Rolagem nome="Potência por duração">
         <table className="folga" style={{ minWidth: 480 }}>
           <thead>
             <tr>
@@ -99,7 +101,7 @@ function Potencia({ potencia }: Recordes) {
             ))}
           </tbody>
         </table>
-      </div>
+      </Rolagem>
     </>
   );
 }

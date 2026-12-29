@@ -17,6 +17,29 @@ for (const { rota, nome, titulo: texto } of TELAS) {
   });
 }
 
+test('as telas cabem do celular ao computador, com controles fáceis de tocar', async ({ page }) => {
+  for (const { rota, titulo: texto } of [...TELAS, { rota: '/garmin', titulo: /^Conexão com o Garmin$/ }]) {
+    await page.goto(rota);
+    await expect(page.getByRole('heading', titulo)).toHaveText(texto);
+    for (const width of [360, 390, 768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${rota} em ${width}`).toBe(true);
+      const pequenos = await page.locator('nav a, button, .botao, select, summary, input:not([type=radio]), .abrir, .dia').evaluateAll((todos) =>
+        todos.map((e) => ({ texto: e.textContent!.slice(0, 30), r: e.getBoundingClientRect() }))
+          .filter(({ r }) => r.width && (r.height < 44 || r.width < 40)).map(({ texto, r }) => `${texto}: ${r.width} x ${r.height}`));
+      expect(pequenos, `${rota} em ${width}`).toEqual([]);
+    }
+  }
+});
+
+test('em 360 px, a comparação e os recordes aparecem inteiros', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const rota of ['/comparar', '/recordes']) {
+    await page.goto(rota);
+    for (const t of await page.locator('.rolagem:visible').all()) expect(await t.evaluate((e) => e.scrollWidth <= e.clientWidth), rota).toBe(true);
+  }
+});
+
 test('sem a fonte do painel, as telas continuam sem rolagem lateral', async ({ page }) => {
   await page.route('**/*.woff2', (rota) => rota.abort());
   for (const { rota, titulo: texto } of TELAS) {

@@ -1,0 +1,31 @@
+# Acessibilidade, celular e navegadores
+
+Metas: WCAG 2.2 no nível AA, larguras de 360 a 1440 px e as duas versões mais recentes de Chrome, Edge, Firefox e Safari.
+
+## O que os testes conferem sozinhos
+
+| O que | Onde |
+| --- | --- |
+| Regras automáticas do axe em todas as telas, com as tabelas abertas, e nos formulários com erro | `acessibilidade.spec.ts`, `metas.spec.ts`, `primeiro-acesso.ts` |
+| Tab percorre todos os controles, e o foco está sempre visível | `acessibilidade.spec.ts` |
+| Zoom de 200% sem rolagem lateral | `acessibilidade.spec.ts` |
+| 360, 390, 768, 1280 e 1440 px sem rolagem lateral, com controles de 44 px de altura | `telas.spec.ts` |
+| Os mesmos fluxos no Chrome, no Firefox e no WebKit, o motor do Safari | `.github/workflows/testes.yml` |
+
+O Edge usa o mesmo motor do Chrome, então não tem uma execução própria. No calendário, em 360 px, cada dia tem 76 px de altura e pouco mais de 40 px de largura, porque os sete dias dividem a tela.
+
+## Como as telas funcionam sem mouse e sem cor
+
+- **Gráficos:** cada um tem uma descrição e "Ver em tabela", que mostra os mesmos valores por teclado, toque ou leitor de tela.
+- **Cores:** nunca são a única pista. A corrida é um quadrado e o pedal, um círculo. Entre duas linhas, uma é tracejada. A carga do calendário tem de um a três pontos, e as zonas têm nome.
+- **Avisos:** mudar um filtro, salvar e errar um campo são anunciados ao leitor de tela.
+- **Menu:** o primeiro Tab oferece "Pular o menu".
+- **Movimento:** o painel não tem animações.
+
+## Falta conferir com uma pessoa
+
+Os testes não substituem ouvir a tela. Com o NVDA no Windows, o VoiceOver no Mac ou no iPhone, ou o TalkBack no Android:
+
+1. Entre no painel e abra Hoje. O título deve ser lido, e "Ver em tabela" deve abrir os valores do sono.
+2. Em Atividades, escolha "Pedal". Deve ser lido "Tela atualizada" com o título.
+3. Em Metas, envie o formulário de prova vazio. O erro de cada campo deve ser lido ao entrar nele.

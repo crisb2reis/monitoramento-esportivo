@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import type { Retorno } from '../lib/acoes.ts';
+import { useFocoNaVolta } from './foco.ts';
 
 type Acao = (retorno: Retorno, dados: FormData) => Promise<Retorno>;
 const INICIO: Retorno = { erro: '', certo: '' };
@@ -17,8 +18,9 @@ function Resultado({ erro, certo }: Retorno) {
 
 export function FormularioDaChave({ acao, conectado }: { acao: Acao; conectado: boolean }) {
   const [retorno, enviar, enviando] = useActionState(acao, INICIO);
+  const formulario = useFocoNaVolta(retorno);
   return (
-    <form action={enviar} className="acesso">
+    <form ref={formulario} action={enviar} className="acesso">
       <label>
         Chave do Garmin
         <input name="chave" type="password" required autoComplete="off" spellCheck={false} />
@@ -37,6 +39,7 @@ export function FormularioDaChave({ acao, conectado }: { acao: Acao; conectado: 
 
 export function DesconectarGarmin({ acao, conectado }: { acao: Acao; conectado: boolean }) {
   const [retorno, enviar, enviando] = useActionState(acao, INICIO);
+  const formulario = useFocoNaVolta(retorno);
   const [apagar, setApagar] = useState(!conectado);
   // O React limpa o formulário depois de cada resposta. A escolha volta ao início junto com ele.
   const [visto, setVisto] = useState(retorno);
@@ -45,7 +48,7 @@ export function DesconectarGarmin({ acao, conectado }: { acao: Acao; conectado: 
     setApagar(!conectado);
   }
   return (
-    <form action={enviar} className="acesso">
+    <form ref={formulario} action={enviar} className="acesso">
       {conectado ? (
         <fieldset>
           <legend>O que fazer com os dados já importados?</legend>

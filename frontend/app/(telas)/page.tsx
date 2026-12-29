@@ -104,7 +104,7 @@ export default comDados(async function Hoje() {
             rotulos={rotulos}
             colunas={dias.map((d) => ({
               dica: `${semanaDiaMes(d.data)}\n${ou(d.sono_min, duracao)}`,
-              partes: [{ valor: d.sono_min ?? 0, cor: d.data === data ? 'var(--marinho)' : '#84b9f3' }],
+              partes: [{ valor: d.sono_min ?? 0, cor: d.data === data ? 'var(--marinho)' : '#4a90e2' }],
             }))}
           />}
         </Secao>

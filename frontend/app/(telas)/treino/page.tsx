@@ -33,10 +33,11 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
         <>
           <div className="linha" style={{ margin: '26px 0 22px' }}>
             <FiltroModalidade valor={filtro} rota="/treino" />
-            <Legenda itens={[['var(--pedal-escuro)', 'Pedal'], ['var(--corrida-escuro)', 'Corrida']]} />
+            <Legenda itens={[['var(--pedal-escuro)', 'Pedal, em cima'], ['var(--corrida-escuro)', 'Corrida, embaixo']]} />
           </div>
           <Bloco>
             {() => <Colunas
+              coluna="Semana"
               descricao="Horas de treino por semana nas últimas 12 semanas"
               eixo={escala([0, ...t.semanas.map((s) => s.corrida.minutos + s.pedal.minutos)], 180)}
               formatar={horas}
@@ -89,14 +90,14 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
         >
           {() => (
             <>
-              <Legenda traco itens={[['#6a4ce2', `7 dias: ${ou(agora.curta, inteiro)}`], ['#7b8794', `42 dias: ${ou(agora.longa, inteiro)}`]]} />
+              <Legenda traco itens={[['#6a4ce2', `7 dias: ${ou(agora.curta, inteiro)}`], ['#6b7683', `42 dias: ${ou(agora.longa, inteiro)}`, 'tracejado']]} />
               <Linhas
                 descricao="Carga média diária de 7 e de 42 dias"
                 eixo={escala([0, ...t.carga.flatMap((c) => [c.curta, c.longa])], 25)}
                 altura={210}
                 rotulos={[diaMes(t.carga[0].data), diaMes(agora.data)]}
                 series={[
-                  { valores: t.carga.map((c) => c.longa), cor: '#7b8794' },
+                  { valores: t.carga.map((c) => c.longa), cor: '#6b7683', tracejada: true },
                   { valores: t.carga.map((c) => c.curta), cor: '#6a4ce2' },
                 ]}
                 dicas={t.carga.map((c) => `${diaMes(c.data)}\n7 dias: ${ou(c.curta, inteiro)}\n42 dias: ${ou(c.longa, inteiro)}`)}

@@ -29,13 +29,13 @@ export function Sincronizacao({ situacao: s, acao }: { situacao: SituacaoDaSincr
     return () => clearInterval(relogio);
   }, [ocupada, router]);
   return (
-    <form action={enviar} className="sincronizacao">
+    <form action={enviar} onSubmit={(e) => { if (ocupada || enviando) e.preventDefault(); }} className="sincronizacao">
       <div role="status">
         <p>{texto(s)}</p>
         {s.mensagem && <p>{s.estado === 'parcial' ? 'Parte dos dados não veio' : 'A última tentativa falhou'}. {maiuscula(s.mensagem)}.</p>}
         {erro && <p>{erro}</p>}
       </div>
-      <button type="submit" className="botao" disabled={ocupada || enviando}>Sincronizar agora</button>
+      <button type="submit" className="botao" aria-disabled={ocupada || enviando}>Sincronizar agora</button>
     </form>
   );
 }
