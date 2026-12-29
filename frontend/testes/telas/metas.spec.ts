@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { somarDias } from '../../lib/datas.ts';
+import { semFalhasDeAcesso } from './comum.ts';
 
 const HOJE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format();
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -18,6 +19,7 @@ test('cadastra, corrige e exclui uma prova', async ({ page }) => {
   await cadastrar.click();
   await expect(distancia).toHaveAttribute('aria-invalid', 'true');
   await expect(tempo).toHaveAttribute('aria-invalid', 'true');
+  await semFalhasDeAcesso(page);
   // O que foi digitado continua nos campos.
   await expect(nome).toHaveValue('Meia da cidade');
   await expect(distancia).toHaveValue('vinte');
@@ -42,6 +44,7 @@ test('cadastra, corrige e exclui uma prova', async ({ page }) => {
   await page.getByRole('button', { name: 'Excluir' }).click();
   await page.getByRole('button', { name: 'Sim, excluir' }).click();
   await expect(h1(page)).toHaveText('Cadastre a sua primeira prova ou meta');
+  await expect(h1(page)).toBeFocused();
 });
 
 test('excluir uma prova não deixa a confirmação aberta na seguinte', async ({ page }) => {
@@ -91,6 +94,7 @@ test('cadastra metas do ano e recusa a repetida', async ({ page }) => {
   const sono = page.getByRole('region', { name: `Noites bem dormidas em ${ano}` });
   await expect(sono).toContainText('Com pelo menos 7 h 30 min de sono');
   await expect(sono).toContainText('de 200 noites');
+  await semFalhasDeAcesso(page);
 
   for (const nome of ['Noites bem dormidas', 'Corrida']) {
     const meta = page.getByRole('region', { name: `${nome} em ${ano}` });

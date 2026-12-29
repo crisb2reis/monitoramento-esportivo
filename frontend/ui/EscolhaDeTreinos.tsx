@@ -20,7 +20,7 @@ export function EscolhaDeTreinos({ a, b, cores, opcoes }: Props) {
   const campo = (lado: 'a' | 'b', valor: number) => (
     <div className="campo">
       <label htmlFor={`treino-${lado}`}>
-        <i className="cor traco" style={{ background: cores[lado] }} />
+        <i className={`cor traco ${lado === 'b' ? 'tracejado' : ''}`} style={{ background: cores[lado], color: cores[lado] }} />
         Treino {lado.toUpperCase()}
       </label>
       <select id={`treino-${lado}`} value={valor} onChange={(e) => mudar({ [lado]: e.target.value })}>

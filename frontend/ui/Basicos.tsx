@@ -8,6 +8,14 @@ import { Ir } from './Ir.tsx';
 export const COR: Record<Modalidade, string> = { corrida: 'var(--corrida)', pedal: 'var(--pedal)' };
 export const NOME: Record<Modalidade, string> = { corrida: 'Corrida', pedal: 'Pedal' };
 
+/** Quadrado na corrida e círculo no pedal, para não depender da cor. */
+export const Sinal = ({ de }: { de: Modalidade }) => (
+  <>
+    <i className={`cor ${de}`} style={{ background: COR[de] }} />
+    <span className="so-leitor">{NOME[de]}: </span>
+  </>
+);
+
 export function Numero({ rotulo, valor, unidade, obs }: { rotulo: string; valor: ReactNode; unidade?: string; obs: string }) {
   return (
     <div className="numero">
@@ -91,12 +99,12 @@ export const numerosDoTreino = (a: Resumo): [string, string][] => [
   ...(a.modalidade === 'pedal' ? ([['Potência', ou(a.potencia, watts)]] as [string, string][]) : []),
 ];
 
-export function Legenda({ itens, traco }: { itens: [string, string][]; traco?: boolean }) {
+export function Legenda({ itens, traco }: { itens: [cor: string, nome: string, forma?: 'tracejado' | 'pedal'][]; traco?: boolean }) {
   return (
     <div className="legenda">
-      {itens.map(([cor, nome]) => (
+      {itens.map(([cor, nome, forma]) => (
         <span key={nome}>
-          <i className={traco ? 'cor traco' : 'cor'} style={{ background: cor }} />
+          <i className={`cor${traco ? ' traco' : ''} ${forma ?? ''}`} style={{ background: cor, color: cor }} />
           {nome}
         </span>
       ))}

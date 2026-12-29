@@ -79,7 +79,12 @@ jobs:
         run: npm test
 
   telas:
-    name: Telas no navegador
+    name: Telas no navegador${{ matrix.navegador != 'chrome' && format(' ({0})', matrix.navegador) || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # O webkit é o motor do Safari. O Edge usa o mesmo motor do Chrome.
+        navegador: [chrome, firefox, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -109,6 +114,11 @@ jobs:
         working-directory: backend
       - name: Contrato da API em dia no frontend
         run: npm run tipos:gerar && git diff --exit-code
-      # Usa o Chrome que já vem na máquina do GitHub.
+      # O Chrome já vem na máquina do GitHub.
+      - name: Instalar o navegador
+        if: matrix.navegador != 'chrome'
+        run: npx playwright install --with-deps ${{ matrix.navegador }}
       - name: Testes
+        env:
+          NAVEGADOR: ${{ matrix.navegador }}
         run: npm run test:telas

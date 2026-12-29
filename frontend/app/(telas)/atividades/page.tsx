@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { COR, FalhaNoBloco, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino } from '../../../ui/Basicos.tsx';
+import { COR, FalhaNoBloco, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino, Sinal } from '../../../ui/Basicos.tsx';
 import { BarrasH } from '../../../ui/Graficos.tsx';
+import { Rolagem } from '../../../ui/Rolagem.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { TipoDoTreino } from '../../../ui/TipoDoTreino.tsx';
 import { ZONAS } from '../../../ui/zonas.ts';
@@ -112,7 +113,7 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
         <div className="secao">
           <FiltroModalidade valor={filtro} rota="/atividades" />
           {lista.itens.length === 0 && <p>Nenhum treino encontrado.</p>}
-          <div className="rolagem">
+          <Rolagem nome="Lista de atividades">
             <table style={{ minWidth: 560 }}>
               <thead>
                 <tr>
@@ -126,7 +127,7 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
                   <tr key={a.id} className={a.id === escolhido ? 'escolhida' : undefined}>
                     <th scope="row">
                       <Ir className="abrir" scroll={false} prefetch={false} aria-current={a.id === escolhido ? 'true' : undefined} href={ir({ id: a.id })}>
-                        <i className="cor" style={{ background: COR[a.modalidade] }} />
+                        <Sinal de={a.modalidade} />
                         {a.nome}
                       </Ir>
                     </th>
@@ -138,7 +139,7 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
                 ))}
               </tbody>
             </table>
-          </div>
+          </Rolagem>
           {lista.itens.length > 0 && <p className="nota">Mostrando {lista.itens.length} de {plural(lista.total, 'treino')}.</p>}
           {lista.total > limite && limite < MAXIMO && (
             <div>

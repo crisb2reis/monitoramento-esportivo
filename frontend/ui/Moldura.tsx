@@ -21,6 +21,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
   const aviso = garmin && avisoDoGarmin(garmin);
   return (
     <>
+      <a className="pular" href="#titulo">Pular o menu</a>
       {aviso && (
         <aside className={aviso.urgente ? 'aviso-garmin urgente' : 'aviso-garmin'} aria-label="Aviso sobre a chave do Garmin">
           <p className="faixa">
@@ -50,7 +51,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
               </span>
             </p>
           )}
-          <h1>{titulo}</h1>
+          <h1 id="titulo" tabIndex={-1}>{titulo}</h1>
           <p className="sub">{sub}</p>
           {faixa}
         </div>

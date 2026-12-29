@@ -13,22 +13,26 @@ const BANCO = process.env.DATABASE_URL_TELAS ?? 'postgresql+psycopg://painel:pai
 if (!BANCO.endsWith('_telas')) throw new Error('Use um banco terminado em _telas');
 const AMBIENTE = { DATABASE_URL: BANCO, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` };
 
+// NAVEGADOR=firefox ou NAVEGADOR=webkit, o motor do Safari. O Edge usa o mesmo motor do Chrome.
+const NAVEGADORES = { chrome: { ...devices['Desktop Chrome'], channel: 'chrome' }, firefox: devices['Desktop Firefox'], webkit: devices['Desktop Safari'] };
+const navegador = NAVEGADORES[(process.env.NAVEGADOR ?? 'chrome') as keyof typeof NAVEGADORES];
+
 const sessao = 'test-results/sessao.json';
 
 export default defineConfig({
   testDir: 'testes/telas',
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: `http://localhost:${FRONTEND}`, channel: 'chrome', locale: 'pt-BR', trace: 'retain-on-failure' },
+  use: { baseURL: `http://localhost:${FRONTEND}`, locale: 'pt-BR', trace: 'retain-on-failure' },
   projects: [
-    { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts' },
-    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts'], dependencies: ['primeiro acesso'], use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: sessao } },
+    { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts', use: navegador },
+    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
     // Fusos distantes no celular e no servidor: as datas das telas não podem mudar.
-    { name: 'celular', testMatch: 'telas.spec.ts', dependencies: ['primeiro acesso'], use: { timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
+    { name: 'celular', testMatch: ['telas.spec.ts', 'acessibilidade.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
     // Depois das telas, que esperam Metas ainda sem cadastro.
-    { name: 'metas', testMatch: 'metas.spec.ts', dependencies: ['computador', 'celular'], use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: sessao } },
+    { name: 'metas', testMatch: 'metas.spec.ts', dependencies: ['computador', 'celular'], use: { ...navegador, storageState: sessao } },
     // Por último: este sincroniza e muda o banco que os outros leem.
-    { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['metas'], use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: sessao } },
+    { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['metas'], use: { ...navegador, storageState: sessao } },
   ],
   webServer: [
     { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },
