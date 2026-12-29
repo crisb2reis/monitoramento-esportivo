@@ -51,6 +51,8 @@ def test_gravar_so_uma_parte_mantem_o_resto(sessao):
     [r] = sessao.scalars(select(ResumoDiario))
     assert (r.fc_repouso, r.body_battery_ao_acordar) == (50, 80)
     gravar(sessao, ResumoDiario, [])
+    with pytest.raises(ValueError, match="mesmas colunas"):
+        gravar(sessao, ResumoDiario, [comum | {"fc_repouso": 51}, comum | {"body_battery_ao_acordar": 81}])
 
 
 def test_sem_dado_e_diferente_de_zero(api, sessao):
@@ -87,9 +89,10 @@ def test_treino_perto_da_meia_noite_fica_no_dia_local(api, sessao, inicio, desvi
 def test_excluir_a_atividade_leva_voltas_e_marcas(sessao):
     gravar(sessao, Atividade, [CORRIDA])
     a = sessao.scalars(select(Atividade)).one()
-    sessao.add(Volta(atividade_id=a.id, numero=1, distancia_m=1000, duracao_s=300))
-    sessao.add(Marca(atividade_id=a.id, medida="tempo", referencia=5000, valor=1500))
-    sessao.flush()
+    for _ in range(2):
+        gravar(sessao, Volta, [{"atividade_id": a.id, "numero": 1, "distancia_m": 1000, "duracao_s": 300}])
+        gravar(sessao, Marca, [{"atividade_id": a.id, "medida": "tempo", "referencia": 5000, "valor": 1500}])
+    assert [sessao.scalar(select(func.count()).select_from(t)) for t in (Volta, Marca)] == [1, 1]
     sessao.delete(a)
     sessao.flush()
     assert [sessao.scalar(select(func.count()).select_from(t)) for t in (Volta, Marca)] == [0, 0]
@@ -128,23 +131,28 @@ def test_dados_ficticios_dizem_o_que_foi_calculado(com_dados):
 
 def test_migracao_leva_os_dias_para_as_tabelas_novas_e_volta(migrado):
     alembic = Config("alembic.ini")
-    antes = "2026-12-28|2026-12-27 23:02:00|2026-12-28 06:38:00|60|50"
-    ler = "SELECT concat_ws('|', data, sono_inicio, sono_fim, hrv_ms, fc_repouso) FROM dias"
+    colunas = (
+        "data, origem, sono_s, pontuacao_sono, sono_inicio, sono_fim, fases::text, "
+        "hrv_ms, hrv_faixa_min, hrv_faixa_max, fc_repouso, body_battery_ao_acordar"
+    )
+    ler = text(f"SELECT {colunas} FROM dias")
     command.downgrade(alembic, "0003")
     try:
         with motor.begin() as c:
             c.execute(
                 text(
-                    "INSERT INTO dias (data, origem, sono_inicio, sono_fim, hrv_ms, fc_repouso) VALUES "
-                    "('2026-12-28', 'ficticio', '2026-12-27 23:02', '2026-12-28 06:38', 60, 50)"
+                    "INSERT INTO dias VALUES ('2026-12-28', 'ficticio', 26640, 84, '2026-12-27 23:02', "
+                    "'2026-12-28 06:38', '[{\"fase\": \"leve\"}]', 60, 52, 66, 50, 81)"
                 )
             )
+            antes = c.execute(ler).one()
         command.upgrade(alembic, "head")
         with motor.connect() as c:
             assert c.scalar(select(Noite.fim)) == datetime(2026, 12, 28, 9, 38, tzinfo=UTC)
+            assert c.execute(select(Hrv.media_ms, Hrv.faixa_min, Hrv.faixa_max)).one() == (60, 52, 66)
         command.downgrade(alembic, "0003")
         with motor.connect() as c:
-            assert c.scalar(text(ler)) == antes
+            assert c.execute(ler).one() == antes
     finally:
         with motor.begin() as c:
             c.execute(text("DELETE FROM dias"))

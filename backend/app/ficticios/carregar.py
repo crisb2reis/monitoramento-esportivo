@@ -8,12 +8,14 @@ from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from ..banco import motor
-from ..gravacao import CHAVES, gravar
+from ..gravacao import gravar
 from ..modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
 
 ORIGEM = "ficticio"
 DESVIO = -180
 SAO_PAULO = timezone(timedelta(minutes=DESVIO))
+
+IMPORTADAS = (Atividade, Noite, Hrv, ResumoDiario, Mes)
 
 
 def seg(minutos: float) -> int:
@@ -25,7 +27,7 @@ def instante(dia: date, hora: str) -> datetime:
 
 
 def carregar(s: Session) -> None:
-    if any(s.scalar(select(exists().where(t.origem != ORIGEM))) for t in CHAVES):
+    if any(s.scalar(select(exists().where(t.origem != ORIGEM))) for t in IMPORTADAS):
         print("O banco já tem dados reais. Nada foi alterado.")
         return
     d = json.loads(Path(__file__).with_name("dados.json").read_text(encoding="utf-8"))

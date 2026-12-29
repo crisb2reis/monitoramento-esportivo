@@ -42,7 +42,7 @@ flowchart LR
 
 - **Gravar de novo atualiza.** Dados importados passam por `backend/app/gravacao.py`, que nunca cria duplicata.
 - **Nulo é sem dado; zero é zero.**
-- **Origem de cada valor:** a coluna `origem` diz de onde a linha veio, e `calculados` lista as colunas que o painel calculou. As demais foram recebidas do Garmin. Todo o conteúdo de `melhores_marcas` é calculado.
+- **Origem de cada valor:** a coluna `origem` diz de onde a linha veio, e `calculados` lista as colunas que o painel calculou. As demais foram recebidas do Garmin. As voltas têm a mesma origem da atividade, e todo o conteúdo de `melhores_marcas` é calculado.
 
 ## Datas, horários e números
 
