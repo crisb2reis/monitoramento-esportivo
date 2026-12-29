@@ -78,7 +78,7 @@ test('Treino guarda o filtro no endereço', async ({ page }) => {
 
 test('Atividades filtra, mostra mais e abre o detalhe', async ({ page }) => {
   await page.goto('/atividades');
-  const linhas = page.locator('tbody tr');
+  const linhas = page.getByRole('region', { name: 'Lista de atividades' }).locator('tbody tr');
   const detalhe = page.getByRole('region', { name: 'Detalhe da atividade' });
   await expect(linhas).toHaveCount(12);
   await page.getByRole('link', { name: 'Mostrar mais' }).click();

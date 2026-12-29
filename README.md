@@ -194,7 +194,8 @@ Entregue uma tela por vez. Hoje e Atividades vêm primeiro porque permitem confe
 | 20 | [#14 RF13: Tela Metas: prova e objetivos do ano](https://github.com/crisb2reis/monitoramento-esportivo/issues/14) | [#7](https://github.com/crisb2reis/monitoramento-esportivo/issues/7), [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
 | 21 | [#47 RF16: Tela Atividades: mapa do percurso](https://github.com/crisb2reis/monitoramento-esportivo/issues/47) | [#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4), [#12](https://github.com/crisb2reis/monitoramento-esportivo/issues/12) |
 | 22 | [#50 RF17: Tela de entrada: landing page esportiva](https://github.com/crisb2reis/monitoramento-esportivo/issues/50) | [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2) |
-| 23 | [#53 RF20: Tela Atividades: enviar arquivo .FIT](https://github.com/crisb2reis/monitoramento-esportivo/issues/53) | [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5), [#12](https://github.com/crisb2reis/monitoramento-esportivo/issues/12) |
+| 23 | [#52 RF18: Mais métricas do arquivo FIT](https://github.com/crisb2reis/monitoramento-esportivo/issues/52) | [#4](https://github.com/crisb2reis/monitoramento-esportivo/issues/4), [#12](https://github.com/crisb2reis/monitoramento-esportivo/issues/12) |
+| 24 | [#53 RF20: Tela Atividades: enviar arquivo .FIT](https://github.com/crisb2reis/monitoramento-esportivo/issues/53) | [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5), [#12](https://github.com/crisb2reis/monitoramento-esportivo/issues/12) |
 
 ### Fase 5. Verificação final
 
@@ -202,10 +203,10 @@ Medições e testes com as oito telas prontas. Siga esses requisitos desde a pri
 
 | Ordem | Tarefa | Depende de |
 | --- | --- | --- |
-| 24 | [#19 RNF04: Desempenho das telas e da API](https://github.com/crisb2reis/monitoramento-esportivo/issues/19) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
-| 25 | [#20 RNF05: Acessibilidade das telas e dos gráficos](https://github.com/crisb2reis/monitoramento-esportivo/issues/20) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
-| 26 | [#21 RNF06: Uso no celular e em diferentes navegadores](https://github.com/crisb2reis/monitoramento-esportivo/issues/21) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
-| 27 | [#18 RNF03: Privacidade e regras de uso dos dados do Garmin](https://github.com/crisb2reis/monitoramento-esportivo/issues/18) | [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3), [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5) |
+| 25 | [#19 RNF04: Desempenho das telas e da API](https://github.com/crisb2reis/monitoramento-esportivo/issues/19) | [#1](https://github.com/crisb2reis/monitoramento-esportivo/issues/1) |
+| 26 | [#20 RNF05: Acessibilidade das telas e dos gráficos](https://github.com/crisb2reis/monitoramento-esportivo/issues/20) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 27 | [#21 RNF06: Uso no celular e em diferentes navegadores](https://github.com/crisb2reis/monitoramento-esportivo/issues/21) | [#8](https://github.com/crisb2reis/monitoramento-esportivo/issues/8) |
+| 28 | [#18 RNF03: Privacidade e regras de uso dos dados do Garmin](https://github.com/crisb2reis/monitoramento-esportivo/issues/18) | [#3](https://github.com/crisb2reis/monitoramento-esportivo/issues/3), [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5) |
 
 ## Como trabalhar em cada tarefa
 

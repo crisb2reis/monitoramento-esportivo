@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable
 from datetime import date, timedelta
 
-from . import conversao, fit, marcas
+from . import conversao, fit, marcas, metricas
 from .cliente import Garmin
 from .erros import FormatoInesperado
 
@@ -81,11 +81,15 @@ def atividades(g: Garmin, de: date, ate: date) -> list[dict]:
 
 def colunas_do_arquivo(modalidade: str, arquivo: fit.Arquivo) -> dict:
     """As mesmas para o arquivo que veio do Garmin e para o que a pessoa enviou."""
-    return fit.trechos(modalidade, arquivo.pontos) | {
-        "percurso": arquivo.percurso or None,
-        "zonas_s": arquivo.zonas_s,
-        "calculados": ["trecho_m", "trechos"],
-    }
+    return (
+        fit.trechos(modalidade, arquivo.pontos)
+        | metricas.colunas(modalidade, arquivo)
+        | {
+            "percurso": arquivo.percurso or None,
+            "zonas_s": arquivo.zonas_s,
+            "calculados": ["trecho_m", "trechos", "serie", "deriva_pct"],
+        }
+    )
 
 
 def detalhes(g: Garmin, atividade: dict) -> tuple[dict, list[dict], list[dict]]:
@@ -93,7 +97,8 @@ def detalhes(g: Garmin, atividade: dict) -> tuple[dict, list[dict], list[dict]]:
     arquivo = fit.ler(fit.abrir_zip(g.arquivo(atividade["id_origem"])))
     colunas = colunas_do_arquivo(atividade["modalidade"], arquivo)
     colunas["zonas_s"] = atividade["zonas_s"] or arquivo.zonas_s
-    return colunas, arquivo.voltas, marcas.melhores(atividade["modalidade"], arquivo)
+    voltas = metricas.voltas(atividade["modalidade"], arquivo)
+    return colunas, voltas, marcas.melhores(atividade["modalidade"], arquivo)
 
 
 def vo2(g: Garmin, de: date, ate: date) -> list[tuple[str, date, float]]:

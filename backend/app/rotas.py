@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from . import calculos, datas, esquemas
 from .banco import Sessao
 from .datas import relogio_local
-from .modelos import Atividade, Hrv, Marca, Mes, Noite, Progresso, ResumoDiario
+from .modelos import Atividade, Hrv, Marca, Mes, Noite, Progresso, ResumoDiario, Volta
 
 rotas = APIRouter(prefix="/api")
 
@@ -117,6 +117,31 @@ def detalhe(a: Atividade, tipo: str | None) -> dict:
         "zonas_min": [z / 60 for z in a.zonas_s] if a.zonas_s else None,
         "trecho_km": a.trecho_m / 1000 if a.trecho_m else None,
         "trechos": a.trechos or [],
+        "metricas": {nome: (a.metricas or {}).get(nome) for nome in esquemas.Metricas.model_fields},
+        # Num intervalado, o esforço muda de propósito, e comparar as metades não diz nada.
+        "deriva_pct": None if tipo == "intervalado" else a.deriva_pct,
+    }
+
+
+def curvas(a: Atividade) -> dict | None:
+    if not a.serie:
+        return None
+    return {nome: a.serie.get(nome, []) for nome in esquemas.Serie.model_fields}
+
+
+def volta(a: Atividade, v: Volta) -> dict:
+    corrida = a.modalidade == "corrida"
+    return {
+        "numero": v.numero,
+        "km": v.distancia_m / 1000,
+        "segundos": v.duracao_s,
+        "ritmo_s_km": calculos.ritmo_s_km(v) if corrida else None,
+        "velocidade_kmh": None if corrida else calculos.velocidade_kmh(v),
+        "fc_media": v.fc_media,
+        "fc_maxima": v.fc_maxima,
+        "cadencia_media": v.cadencia_media,
+        "potencia_media": v.potencia_media,
+        "subida_m": v.subida_m,
     }
 
 
@@ -250,12 +275,18 @@ def atividades(
     }
 
 
-@rotas.get("/atividades/{id}", response_model=esquemas.DetalheComPercurso)
+@rotas.get("/atividades/{id}", response_model=esquemas.DetalheCompleto)
 def atividade(s: Sessao, id: Id):
     a = s.get(Atividade, id)
     if a is None:
         raise HTTPException(404, "Atividade não encontrada")
-    return detalhe(a, tipos(s)[a.id]) | {"origem": a.origem, "percurso": a.percurso or []}
+    voltas = s.scalars(select(Volta).where(Volta.atividade_id == id).order_by(Volta.numero))
+    return detalhe(a, tipos(s)[a.id]) | {
+        "origem": a.origem,
+        "percurso": a.percurso or [],
+        "serie": curvas(a),
+        "voltas": [volta(a, v) for v in voltas],
+    }
 
 
 @rotas.put("/atividades/{id}/tipo", response_model=esquemas.Detalhe)

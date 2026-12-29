@@ -46,6 +46,8 @@ def test_corrida_enviada_aparece_na_lista_e_no_detalhe(api, sessao):
     assert (quantas(sessao, Volta), quantas(sessao, Marca)) == (2, 1)
     a = sessao.get(Atividade, d["id"])
     assert (a.inicio, a.desvio_utc_min) == (datetime(2026, 12, 28, 9, tzinfo=UTC), -180)
+    # As mesmas medidas da sincronização, com a cadência nas duas pernas.
+    assert (d["metricas"]["cadencia_media"], d["voltas"][0]["cadencia_media"]) == (170, 173)
     # As telas abrem só com o treino, sem sono nem HRV.
     for tela in ("hoje", "treino", "evolucao", "calendario", "metas", "comparar", "recordes"):
         assert api.get(f"/api/{tela}").status_code == 200, tela
@@ -85,11 +87,11 @@ def um_bit_trocado() -> bytes:
 
 
 def mentiroso(compressao: int) -> bytes:
-    """Um pacote que diz ter 1.000 bytes, mas se expande para 60 MB."""
+    """Um pacote que diz ter 1.000 bytes, mas se expande para 150 MB."""
     saida = BytesIO()
     with ZipFile(saida, "w", compressao) as z:
-        z.writestr("a.fit", bytes(60_000_000))
-    return saida.getvalue().replace((60_000_000).to_bytes(4, "little"), (1000).to_bytes(4, "little"))
+        z.writestr("a.fit", bytes(150_000_000))
+    return saida.getvalue().replace((150_000_000).to_bytes(4, "little"), (1000).to_bytes(4, "little"))
 
 
 @pytest.mark.parametrize(
@@ -242,7 +244,7 @@ def test_pacote_mentiroso_nao_enche_a_memoria(api):
         api.post(ROTA, content=conteudo)
     pico = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
-    assert pico < 30_000_000
+    assert pico < 60_000_000
 
 
 @pytest.mark.parametrize("valor", [float("inf"), float("nan"), 1e300, 2**63, [1, 2], "texto"])

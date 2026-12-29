@@ -45,6 +45,7 @@ test('envia, recusa e exclui treinos a partir do painel vazio', async ({ page })
   await expect(page.getByRole('status').filter({ hasText: 'Treino enviado: Trilha inventada' })).toBeVisible();
   await expect(h1(page)).toBeFocused();
   const detalhe = page.locator('[data-detalhe]');
+  const linhas = page.getByRole('region', { name: 'Lista de atividades' }).locator('tbody tr');
   await expect(detalhe).toContainText('4,2 km');
   await expect(detalhe).toContainText('Fonte: arquivo enviado por você');
   await expect(detalhe.getByRole('img', { name: /^Percurso de Trilha inventada/ })).toBeVisible();
@@ -66,11 +67,11 @@ test('envia, recusa e exclui treinos a partir do painel vazio', async ({ page })
   await enviar.click();
   await expect(detalhe).toContainText('11,2 km');
   await expect(h1(page)).toBeFocused();
-  await expect(page.locator('tbody tr')).toHaveCount(2);
+  await expect(linhas).toHaveCount(2);
 
   await page.getByRole('button', { name: 'Excluir' }).click();
   await page.getByRole('button', { name: 'Sim, excluir' }).click();
-  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await expect(linhas).toHaveCount(1);
   await expect(detalhe).toContainText('4,2 km');
   expect(erros).toEqual([]);
 });

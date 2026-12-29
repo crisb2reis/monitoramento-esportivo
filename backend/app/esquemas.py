@@ -31,6 +31,61 @@ class Resumo(BaseModel):
     potencia: int | None
 
 
+class Metricas(BaseModel):
+    """O resumo gravado pelo relógio. Vazio no que ele não mediu."""
+
+    fc_maxima: int | None
+    # De 0 a 5
+    efeito_aerobico: float | None
+    efeito_anaerobico: float | None
+    calorias_kcal: int | None
+    # Respirações por minuto
+    respiracao_media: int | None
+    # Corrida: passos por minuto. Pedal: rotações por minuto
+    cadencia_media: int | None
+    cadencia_maxima: int | None
+    passada_mm: int | None
+    contato_solo_ms: int | None
+    oscilacao_vertical_mm: int | None
+    razao_vertical_pct: float | None
+    subida_m: int | None
+    descida_m: int | None
+    altitude_maxima_m: int | None
+    velocidade_maxima_kmh: float | None
+    temperatura_media_c: int | None
+    potencia_media: int | None
+    potencia_maxima: int | None
+    potencia_normalizada: int | None
+    limiar_potencia: int | None
+    # Potência normalizada dividida pelo limiar
+    intensidade: float | None
+    tss: int | None
+
+
+class Serie(BaseModel):
+    """Curvas do treino, com um valor a cada passo_s segundos, sem contar as pausas."""
+
+    passo_s: int
+    fc: list[int | None]
+    altitude_m: list[float | None]
+    cadencia: list[int | None]
+    potencia: list[int | None]
+    velocidade_kmh: list[float | None]
+
+
+class Volta(BaseModel):
+    numero: int
+    km: float
+    segundos: int
+    ritmo_s_km: int | None
+    velocidade_kmh: float | None
+    fc_media: int | None
+    fc_maxima: int | None
+    cadencia_media: int | None
+    potencia_media: int | None
+    subida_m: int | None
+
+
 class Detalhe(Resumo):
     # Vazio quando faltam dados para classificar
     tipo: TipoDeTreino | None
@@ -40,12 +95,18 @@ class Detalhe(Resumo):
     zonas_min: list[float] | None
     trecho_km: float | None
     trechos: list[int]
+    metricas: Metricas
+    # Vazia em treino intervalado, curto ou sem as leituras necessárias
+    deriva_pct: float | None
 
 
-class DetalheComPercurso(Detalhe):
+class DetalheCompleto(Detalhe):
     origem: Origem
     # Latitude e longitude em graus, do começo ao fim. Vazio sem GPS
     percurso: list[tuple[float, float]]
+    # Vazia sem o arquivo do relógio
+    serie: Serie | None
+    voltas: list[Volta]
 
 
 class EscolhaDeTipo(BaseModel):

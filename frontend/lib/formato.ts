@@ -18,6 +18,11 @@ export const km = (n: number) => `${decimal(n)} km`;
 export const kmh = (n: number) => `${decimal(n)} km/h`;
 export const bpm = (n: number) => `${inteiro(n)} bpm`;
 export const watts = (n: number) => `${inteiro(n)} W`;
+export const metros = (n: number) => `${inteiro(n)} m`;
+export const graus = (n: number) => `${inteiro(n)} °C`;
+export const porcento = (n: number) => `${inteiro(n)}%`;
+/** Uma medida do corpo, com uma casa: 87 → "8,7 cm" */
+export const centimetros = (mm: number) => `${decimal(mm / 10)} cm`;
 export const milissegundos = (n: number) => `${inteiro(n)} ms`;
 export const horas = (minutos: number) => `${inteiro(minutos / 60)} h`;
 /** Distância de um trecho, sem casa decimal quando é redonda: "5 km" ou "0,5 km" */

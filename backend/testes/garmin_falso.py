@@ -63,13 +63,15 @@ def arquivo_fit(
     potencia: int | None = None,
     segundos=1400,
     posicao: Callable[[int], dict] = lambda _: {},
-    tipo: str = "activity",
+    leitura: Callable[[int], dict] = lambda _: {},
     sessoes: tuple[dict, ...] = (),
+    tipo: str = "activity",
     desvio_min: int | None = None,
 ) -> bytes:
     """Atividade em ritmo constante, com uma pausa opcional no segundo 100.
-    `posicao` dá a latitude e a longitude de cada segundo, em semicírculos. `sessoes` são os resumos do
-    treino, e `desvio_min`, o fuso do lugar."""
+    `posicao` dá a latitude e a longitude de cada segundo, em semicírculos,
+    `leitura`, o que mais o relógio gravou nele, e `sessoes`, o resumo da atividade.
+    `desvio_min` é o fuso do lugar."""
     comeco, m = datetime(2026, 12, 28, 9, tzinfo=UTC), Profile["mesg_num"]
     e = Encoder()
     e.write_mesg({"mesg_num": m["FILE_ID"], "type": tipo, "time_created": comeco})
@@ -77,7 +79,7 @@ def arquivo_fit(
     for i in range(segundos + 1):
         agora = comeco + timedelta(seconds=i + (pausa_s if i > 100 else 0))
         registro = {"mesg_num": m["RECORD"], "timestamp": agora, "distance": i * metros_por_s}
-        registro |= posicao(i)
+        registro |= posicao(i) | leitura(i)
         e.write_mesg(registro | ({} if potencia is None else {"power": potencia}))
         if i == 100 and pausa_s:
             for tipo, quando in (("stop_all", agora), ("start", agora + timedelta(seconds=pausa_s))):
@@ -92,8 +94,14 @@ def arquivo_fit(
                 "total_distance": 1000.0,
                 "total_timer_time": 333.0,
                 "avg_heart_rate": 150,
+                "max_heart_rate": 171,
+                "avg_cadence": 86,
+                "avg_fractional_cadence": 0.5,
+                "total_ascent": 12,
             }
         )
+    for sessao in sessoes:
+        e.write_mesg({"mesg_num": m["SESSION"], "timestamp": comeco, "start_time": comeco} | sessao)
     e.write_mesg(
         {
             "mesg_num": m["TIME_IN_ZONE"],
@@ -103,8 +111,6 @@ def arquivo_fit(
             "time_in_hr_zone": [9.0, 10.0, 20.0, 30.0, 40.0, 50.0, 5.0],
         }
     )
-    for s in sessoes:
-        e.write_mesg({"mesg_num": m["SESSION"], "timestamp": comeco, "start_time": comeco} | s)
     if desvio_min is not None:
         local = comeco + timedelta(minutes=desvio_min)
         e.write_mesg({"mesg_num": m["ACTIVITY"], "timestamp": comeco, "local_timestamp": local})
@@ -117,6 +123,7 @@ CORRIDA = {
     "total_timer_time": 1400.0,
     "total_distance": 4200.0,
     "avg_heart_rate": 148,
+    "avg_cadence": 85,
     "training_load_peak": 92.5,
 }
 PEDAL = {"sport": "cycling", "total_timer_time": 1400.0, "total_distance": 11_200.0, "avg_power": 180}

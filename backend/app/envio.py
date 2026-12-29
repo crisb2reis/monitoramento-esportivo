@@ -192,11 +192,12 @@ BINARIO = {"schema": {"type": "string", "format": "binary"}}
 def enviar_arquivo(s: Sessao, conteudo: Annotated[bytes, Depends(corpo)]) -> Enviada:
     """Grava o treino de um arquivo .fit, ou do .zip exportado pelo Garmin Connect."""
     # As telas não carregam o leitor do Garmin. Só esta ação precisa dele.
-    from .garmin import marcas
+    from .garmin import marcas, metricas
 
     arquivo = ler_arquivo(conteudo)
     try:
         nova = linha(arquivo)
+        voltas = metricas.voltas(nova["modalidade"], arquivo)
         melhores = marcas.melhores(nova["modalidade"], arquivo)
     except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError):
         # Um campo com um tipo que o formato não prevê. O texto do erro poderia trazer dados.
@@ -213,7 +214,7 @@ def enviar_arquivo(s: Sessao, conteudo: Annotated[bytes, Depends(corpo)]) -> Env
         gravar(s, Atividade, [nova])
         chave = (Atividade.origem == ORIGEM) & (Atividade.id_origem == nova["id_origem"])
         id_ = s.scalars(select(Atividade.id).where(chave)).one()
-        for tabela, linhas in ((Volta, arquivo.voltas), (Marca, melhores)):
+        for tabela, linhas in ((Volta, voltas), (Marca, melhores)):
             gravar(s, tabela, [x | {"atividade_id": id_} for x in linhas])
     except DataError:
         s.rollback()

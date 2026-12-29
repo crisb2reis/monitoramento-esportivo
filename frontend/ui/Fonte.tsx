@@ -1,8 +1,8 @@
 import { api } from '../lib/api.ts';
 import { tentar } from '../lib/tentar.ts';
-import type { DetalheComPercurso } from '../lib/tipos.ts';
+import type { DetalheCompleto } from '../lib/tipos.ts';
 
-type Origem = DetalheComPercurso['origem'];
+type Origem = DetalheCompleto['origem'];
 
 /** O guia de marca da Garmin pede a fonte ao lado do título de cada tela e de cada detalhe. */
 export async function Fonte({ de }: { de?: Origem }) {

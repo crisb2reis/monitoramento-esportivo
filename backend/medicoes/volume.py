@@ -14,6 +14,7 @@ from app import datas
 from app.banco import motor
 from app.ficticios.carregar import CURVA, percurso
 from app.garmin.conversao import ORIGEM
+from app.garmin.metricas import CURVAS, NOMES, PONTOS_DA_SERIE
 from app.gravacao import gravar
 from app.modelos import Atividade, Hrv, Marca, Mes, Meta, Noite, Prova, ResumoDiario, Volta
 
@@ -66,6 +67,11 @@ def encher() -> None:
         ritmo = a["duracao_s"] / a["distancia_m"] * trecho
         a |= {"trecho_m": trecho, "arquivo_lido_em": datetime.now(UTC)}
         a["percurso"] = percurso(a["id_origem"], a["distancia_m"])
+        # No tamanho máximo, com números quaisquer
+        a["metricas"] = {nome: r.randrange(1, 200) for nome in NOMES}
+        a["serie"] = {c: [r.randrange(80, 180) for _ in range(PONTOS_DA_SERIE)] for c in CURVAS}
+        a["serie"]["passo_s"] = 60
+        a["deriva_pct"] = 3.0
         a["trechos"] = [round(ritmo * r.uniform(0.95, 1.05)) for _ in range(a["distancia_m"] // trecho)]
     with Session(motor) as s:
         gravar(

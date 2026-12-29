@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { COR, FalhaNoBloco, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino, Sinal } from '../../../ui/Basicos.tsx';
+import { Bloco, COR, FalhaNoBloco, FiltroModalidade, Legenda, lerFiltro, Minis, NOME, numerosDoTreino, Sinal } from '../../../ui/Basicos.tsx';
 import { BarrasH } from '../../../ui/Graficos.tsx';
 import { Rolagem } from '../../../ui/Rolagem.tsx';
 import { Fonte } from '../../../ui/Fonte.tsx';
 import { Mapa } from '../../../ui/Mapa.tsx';
+import { Curvas, Medidas, Voltas } from '../../../ui/MedidasDoTreino.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { EnviarTreino } from '../../../ui/EnviarTreino.tsx';
 import { Excluir } from '../../../ui/FormulariosDeMetas.tsx';
@@ -15,7 +16,7 @@ import { api } from '../../../lib/api.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
 import { tentar } from '../../../lib/tentar.ts';
 import { duracao, inteiro, km, ou, plural, ritmo, semanaDiaMes, trecho, watts } from '../../../lib/formato.ts';
-import type { Detalhe, DetalheComPercurso } from '../../../lib/tipos.ts';
+import type { Detalhe, DetalheCompleto } from '../../../lib/tipos.ts';
 import { Ir } from '../../../ui/Ir.tsx';
 
 export const metadata: Metadata = { title: 'Atividades' };
@@ -55,7 +56,7 @@ function Trechos({ a }: { a: Detalhe }) {
   );
 }
 
-function Painel({ a }: { a: DetalheComPercurso }) {
+function Painel({ a }: { a: DetalheCompleto }) {
   const zonas = ZONAS.map((z, i) => ({ ...z, min: a.zonas_min?.[i] ?? 0 })).filter((z) => z.min > 0);
   return (
     <section className="painel" aria-label="Detalhe da atividade" data-detalhe>
@@ -94,7 +95,10 @@ function Painel({ a }: { a: DetalheComPercurso }) {
           <p>Sem dado de frequência cardíaca.</p>
         )}
       </div>
+      <Bloco>{() => Curvas({ a })}</Bloco>
       <Trechos a={a} />
+      <Voltas a={a} />
+      <Medidas a={a} />
       {a.origem === 'arquivo' && <div><Excluir key={a.id} nome={a.nome} excluir={excluirTreino.bind(null, a.id)} /></div>}
     </section>
   );

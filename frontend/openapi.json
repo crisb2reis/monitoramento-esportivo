@@ -325,7 +325,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DetalheComPercurso"
+                  "$ref": "#/components/schemas/DetalheCompleto"
                 }
               }
             }
@@ -1621,6 +1621,20 @@
             },
             "type": "array",
             "title": "Trechos"
+          },
+          "metricas": {
+            "$ref": "#/components/schemas/Metricas"
+          },
+          "deriva_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deriva Pct"
           }
         },
         "type": "object",
@@ -1641,11 +1655,13 @@
           "batimentos_por_km",
           "zonas_min",
           "trecho_km",
-          "trechos"
+          "trechos",
+          "metricas",
+          "deriva_pct"
         ],
         "title": "Detalhe"
       },
-      "DetalheComPercurso": {
+      "DetalheCompleto": {
         "properties": {
           "id": {
             "type": "integer",
@@ -1803,6 +1819,20 @@
             "type": "array",
             "title": "Trechos"
           },
+          "metricas": {
+            "$ref": "#/components/schemas/Metricas"
+          },
+          "deriva_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deriva Pct"
+          },
           "origem": {
             "type": "string",
             "enum": [
@@ -1828,6 +1858,23 @@
             },
             "type": "array",
             "title": "Percurso"
+          },
+          "serie": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Serie"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voltas": {
+            "items": {
+              "$ref": "#/components/schemas/Volta"
+            },
+            "type": "array",
+            "title": "Voltas"
           }
         },
         "type": "object",
@@ -1849,10 +1896,14 @@
           "zonas_min",
           "trecho_km",
           "trechos",
+          "metricas",
+          "deriva_pct",
           "origem",
-          "percurso"
+          "percurso",
+          "serie",
+          "voltas"
         ],
-        "title": "DetalheComPercurso"
+        "title": "DetalheCompleto"
       },
       "DiaDeSaude": {
         "properties": {
@@ -2537,6 +2588,279 @@
         ],
         "title": "Metas"
       },
+      "Metricas": {
+        "properties": {
+          "fc_maxima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fc Maxima"
+          },
+          "efeito_aerobico": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efeito Aerobico"
+          },
+          "efeito_anaerobico": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efeito Anaerobico"
+          },
+          "calorias_kcal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calorias Kcal"
+          },
+          "respiracao_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respiracao Media"
+          },
+          "cadencia_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadencia Media"
+          },
+          "cadencia_maxima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadencia Maxima"
+          },
+          "passada_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passada Mm"
+          },
+          "contato_solo_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contato Solo Ms"
+          },
+          "oscilacao_vertical_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oscilacao Vertical Mm"
+          },
+          "razao_vertical_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Razao Vertical Pct"
+          },
+          "subida_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subida M"
+          },
+          "descida_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descida M"
+          },
+          "altitude_maxima_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Altitude Maxima M"
+          },
+          "velocidade_maxima_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Velocidade Maxima Kmh"
+          },
+          "temperatura_media_c": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperatura Media C"
+          },
+          "potencia_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia Media"
+          },
+          "potencia_maxima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia Maxima"
+          },
+          "potencia_normalizada": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia Normalizada"
+          },
+          "limiar_potencia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limiar Potencia"
+          },
+          "intensidade": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intensidade"
+          },
+          "tss": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tss"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fc_maxima",
+          "efeito_aerobico",
+          "efeito_anaerobico",
+          "calorias_kcal",
+          "respiracao_media",
+          "cadencia_media",
+          "cadencia_maxima",
+          "passada_mm",
+          "contato_solo_ms",
+          "oscilacao_vertical_mm",
+          "razao_vertical_pct",
+          "subida_m",
+          "descida_m",
+          "altitude_maxima_m",
+          "velocidade_maxima_kmh",
+          "temperatura_media_c",
+          "potencia_media",
+          "potencia_maxima",
+          "potencia_normalizada",
+          "limiar_potencia",
+          "intensidade",
+          "tss"
+        ],
+        "title": "Metricas",
+        "description": "O resumo gravado pelo relógio. Vazio no que ele não mediu."
+      },
       "Noite": {
         "properties": {
           "sono_min": {
@@ -3004,6 +3328,95 @@
         ],
         "title": "Semana"
       },
+      "Serie": {
+        "properties": {
+          "passo_s": {
+            "type": "integer",
+            "title": "Passo S"
+          },
+          "fc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Fc"
+          },
+          "altitude_m": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Altitude M"
+          },
+          "cadencia": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Cadencia"
+          },
+          "potencia": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Potencia"
+          },
+          "velocidade_kmh": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Velocidade Kmh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passo_s",
+          "fc",
+          "altitude_m",
+          "cadencia",
+          "potencia",
+          "velocidade_kmh"
+        ],
+        "title": "Serie",
+        "description": "Curvas do treino, com um valor a cada passo_s segundos, sem contar as pausas."
+      },
       "Situacao": {
         "properties": {
           "origem": {
@@ -3308,6 +3721,113 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Volta": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "km": {
+            "type": "number",
+            "title": "Km"
+          },
+          "segundos": {
+            "type": "integer",
+            "title": "Segundos"
+          },
+          "ritmo_s_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ritmo S Km"
+          },
+          "velocidade_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Velocidade Kmh"
+          },
+          "fc_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fc Media"
+          },
+          "fc_maxima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fc Maxima"
+          },
+          "cadencia_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadencia Media"
+          },
+          "potencia_media": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potencia Media"
+          },
+          "subida_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subida M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "km",
+          "segundos",
+          "ritmo_s_km",
+          "velocidade_kmh",
+          "fc_media",
+          "fc_maxima",
+          "cadencia_media",
+          "potencia_media",
+          "subida_m"
+        ],
+        "title": "Volta"
       },
       "Volume": {
         "properties": {

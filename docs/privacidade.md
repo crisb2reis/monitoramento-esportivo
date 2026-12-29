@@ -4,7 +4,7 @@ O painel é de uso pessoal e não comercial. Cada instalação tem uma conta, um
 
 ## O que é guardado
 
-Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas e percurso, provas e metas.
+Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas, percurso, medidas do relógio e curvas do treino, como a de frequência cardíaca, provas e metas.
 
 Os treinos chegam pelo Garmin ou por um arquivo .FIT que você envia em **Atividades**. O arquivo é lido na memória e descartado: ficam só esses dados. Ele tem localização e saúde, então não o publique nem o coloque no repositório.
 
