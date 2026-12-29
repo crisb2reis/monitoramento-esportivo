@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { somarDias } from '../../lib/datas.ts';
+import { semanaDiaMes } from '../../lib/formato.ts';
 import { entrar, TELAS } from './comum.ts';
 
 // Uma sessão por teste: as falhas pedidas aqui não atingem os outros.
@@ -148,9 +150,13 @@ test('uma fase que o Garmin não informou não aparece como zero, e os horários
 });
 
 test('cada ponto dos gráficos de Hoje mostra a data e o valor', async ({ page }) => {
-  for (const [nome, valor] of [['Duração do sono', '7 h 24 min'], ['HRV noturno', '58 ms'], ['Frequência cardíaca', '48 bpm']]) {
+  const datas = Array.from({ length: 14 }, (_, i) => semanaDiaMes(somarDias('2026-12-15', i)));
+  for (const [nome, valor, formato] of [['Duração do sono', '7 h 24 min', /^\d+ h \d\d min$/], ['HRV noturno', '58 ms', /^\d+ ms$/], ['Frequência cardíaca', '48 bpm', /^\d+ bpm$/]] as const) {
     const pontos = page.getByRole('figure', { name: nome }).locator('.coluna');
     await expect(pontos).toHaveCount(14);
+    const dicas = (await pontos.locator('.dica').allTextContents()).map((d) => d.split('\n'));
+    expect(dicas.map(([data]) => data)).toEqual(datas);
+    for (const [, lido] of dicas) expect(lido).toMatch(formato);
     await pontos.last().hover();
     await expect(pontos.last().locator('.dica')).toBeVisible();
     await expect(pontos.last().locator('.dica')).toHaveText(`seg, 28 dez\n${valor}`);

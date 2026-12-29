@@ -134,7 +134,9 @@ def hoje(s: Sessao):
     dias = dias_entre(s, data - timedelta(days=13), data)
     n, hrv, resumo_do_dia = dias[-1].noite, dias[-1].hrv, dias[-1].resumo
     treino = s.scalar(select(Atividade).order_by(*MAIS_RECENTE).limit(1))
-    tem_faixa = hrv.faixa_min is not None and hrv.faixa_max is not None
+    # A faixa muda devagar. Enquanto a da última noite não chega, vale a mais recente destes dias.
+    faixas = ((d.hrv.faixa_min, d.hrv.faixa_max) for d in reversed(dias))
+    minimo, maximo = next((f for f in faixas if None not in f), (None, None))
     # Os dados fictícios terminam em uma data fixa, então não estão atrasados.
     dia_atual = data if situacao(s)["origem"] == "ficticio" else max(data, datas.hoje())
     return {
@@ -153,8 +155,8 @@ def hoje(s: Sessao):
             "fases": [{"fase": f["fase"], "minutos": f["segundos"] / 60} for f in n.fases or []],
             "fases_em_ordem": not any(f.get("total") for f in n.fases or []),
         },
-        "faixa_hrv": {"minimo": hrv.faixa_min, "maximo": hrv.faixa_max} if tem_faixa else None,
-        "posicao_hrv": calculos.posicao_do_hrv(hrv.media_ms, hrv.faixa_min, hrv.faixa_max),
+        "faixa_hrv": {"minimo": minimo, "maximo": maximo} if minimo is not None else None,
+        "posicao_hrv": calculos.posicao_do_hrv(hrv.media_ms, minimo, maximo),
         "media_sono_14": calculos.media(minutos(d.noite.duracao_s) for d in dias),
         "media_pontuacao_14": calculos.media(d.noite.pontuacao for d in dias),
         "media_fc_repouso_7": calculos.media(d.resumo.fc_repouso for d in dias[-7:]),
