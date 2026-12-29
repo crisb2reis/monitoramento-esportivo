@@ -54,6 +54,21 @@ test('Atividades filtra, mostra mais e abre o detalhe', async ({ page }) => {
   await expect(detalhe).toContainText('Potência média a cada');
 });
 
+test('o mesmo treino tem os mesmos números em todas as telas', async ({ page }) => {
+  await page.goto('/');
+  const numeros = page.locator('main .painel .minis');
+  const naTelaHoje = await numeros.innerText();
+  expect(naTelaHoje).toMatch(/\d,\d km[\s\S]*\d h \d\d min[\s\S]*\d:[0-5]\d \/km[\s\S]*\d bpm/);
+  await page.getByRole('link', { name: 'Ver atividade' }).click();
+  await expect(page.getByRole('region', { name: 'Detalhe da atividade' })).toBeVisible();
+  expect(await numeros.innerText()).toBe(naTelaHoje);
+  const distancia = naTelaHoje.match(/[\d.]+,\d km/)![0];
+  await expect(page.locator('tr.escolhida')).toContainText(distancia);
+  await page.goto('/calendario?dia=2026-12-27');
+  await expect(page.getByRole('region', { name: 'Dia escolhido' })).toContainText(distancia);
+  await expect(page.getByRole('link', { name: /^domingo, 27 dez/ })).toContainText(distancia.replace(' km', ''));
+});
+
 test('Calendário troca de mês e mostra o dia escolhido', async ({ page }) => {
   await page.goto('/calendario');
   await page.getByRole('link', { name: 'Outubro' }).click();

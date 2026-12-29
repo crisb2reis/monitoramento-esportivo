@@ -24,6 +24,7 @@ class Atividade(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     origem: Mapped[str]
     id_origem: Mapped[str]
+    # Dia no lugar do treino. Não muda com o FUSO_HORARIO.
     data_local: Mapped[date]
     modalidade: Mapped[str]
     nome: Mapped[str]
@@ -43,6 +44,7 @@ class Dia(Base):
     """Sono e recuperação, na data em que a pessoa acordou."""
 
     __tablename__ = "dias"
+    __table_args__ = (CheckConstraint("CAST(sono_fim AS date) = data", name="ck_dias_data_em_que_acordou"),)
 
     data: Mapped[date] = mapped_column(primary_key=True)
     origem: Mapped[str]

@@ -131,7 +131,9 @@ tr.escolhida { background: var(--painel); }
 .item .cor { margin-top: 7px; }
 @media (max-width: 520px) {
   .dia { height: 76px; font-size: 14px; }
-  .dia .treino { gap: 3px; }
+  /* A cor vira um traço sobre a distância, para o número caber na coluna. */
+  .dia .treino { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; line-height: 1.2; }
+  .dia .cor { width: 24px; height: 5px; }
 }
 
 /* Entrada */

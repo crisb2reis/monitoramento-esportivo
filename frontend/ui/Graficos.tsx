@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Eixo } from '../lib/escala.ts';
+import { inteiro } from '../lib/formato.ts';
 
 const ladoDaDica = (i: number, n: number) => (i < n / 4 ? ' comeco' : i >= (n * 3) / 4 ? ' fim' : '');
 
@@ -14,7 +15,7 @@ interface AreaProps {
   children: ReactNode;
 }
 
-function Area({ eixo, formatar = String, altura, descricao, rotulos, alinhado, children }: AreaProps) {
+function Area({ eixo, formatar = inteiro, altura, descricao, rotulos, alinhado, children }: AreaProps) {
   const y = (v: number) => 100 - ((v - eixo.min) / (eixo.max - eixo.min)) * 100;
   return (
     <figure className="grafico" style={{ margin: 0 }}>
@@ -48,7 +49,7 @@ function caminho(pontos: ([number, number] | null)[]): string {
   return pontos
     .map((p, i) => {
       if (!p) return '';
-      const xy = `${p[0].toFixed(2)} ${p[1].toFixed(2)}`;
+      const xy = p.map((v) => Math.round(v * 100) / 100).join(' ');
       return pontos[i - 1] ? `L${xy}` : `M${xy}L${xy}`;
     })
     .join('');

@@ -5,7 +5,7 @@ import { Moldura } from '../ui/Moldura.tsx';
 import { api } from '../lib/api.ts';
 import { diasEntre, somarDias } from '../lib/datas.ts';
 import { escala } from '../lib/escala.ts';
-import { diaMes, diaMesLongo, duracao, nomeDoDia, ou, semanaDiaMes } from '../lib/formato.ts';
+import { bpm, diaMes, diaMesLongo, duracao, horas, inteiro, milissegundos, nomeDoDia, ou, semanaDiaMes } from '../lib/formato.ts';
 import type { Noite, NomeFase } from '../lib/tipos.ts';
 
 const FASES: { fase: NomeFase; nome: string; cor: string }[] = [
@@ -60,7 +60,6 @@ export default async function Hoje() {
   const { data, noite, dias, faixa_hrv: faixa, ultimo_treino: treino, ...r } = await api.hoje();
   const rotulos = [diaMes(dias[0].data), diaMes(data)];
   const dicas = (f: (d: (typeof dias)[number]) => string) => dias.map((d) => `${semanaDiaMes(d.data)}\n${f(d)}`);
-  const inteiro = (v: number) => String(Math.round(v));
 
   return (
     <Moldura
@@ -70,10 +69,10 @@ export default async function Hoje() {
         <>
           <Hipnograma noite={noite} />
           <div className="numeros">
-            <Numero rotulo="Pontuação do sono" valor={ou(noite.pontuacao, String)} unidade="de 100" obs={`média de 14 noites: ${ou(r.media_pontuacao_14, inteiro)}`} />
-            <Numero rotulo="HRV noturno" valor={ou(noite.hrv, String)} unidade="ms" obs={faixa ? `sua faixa: ${faixa.minimo} a ${faixa.maximo} ms` : 'faixa pessoal ainda sem dado'} />
-            <Numero rotulo="FC de repouso" valor={ou(noite.fc_repouso, String)} unidade="bpm" obs={`média de 7 dias: ${ou(r.media_fc_repouso_7, (v) => `${inteiro(v)} bpm`)}`} />
-            <Numero rotulo="Body Battery" valor={ou(noite.body_battery, String)} unidade="de 100" obs="ao acordar" />
+            <Numero rotulo="Pontuação do sono" valor={ou(noite.pontuacao, inteiro)} unidade="de 100" obs={`média de 14 noites: ${ou(r.media_pontuacao_14, inteiro)}`} />
+            <Numero rotulo="HRV noturno" valor={ou(noite.hrv, inteiro)} unidade="ms" obs={faixa ? `sua faixa: ${faixa.minimo} a ${milissegundos(faixa.maximo)}` : 'faixa pessoal ainda sem dado'} />
+            <Numero rotulo="FC de repouso" valor={ou(noite.fc_repouso, inteiro)} unidade="bpm" obs={`média de 7 dias: ${ou(r.media_fc_repouso_7, bpm)}`} />
+            <Numero rotulo="Body Battery" valor={ou(noite.body_battery, inteiro)} unidade="de 100" obs="ao acordar" />
           </div>
         </>
       }
@@ -83,7 +82,7 @@ export default async function Hoje() {
           <Colunas
             descricao="Duração do sono nas últimas 14 noites"
             eixo={escala([0, 540, ...dias.map((d) => d.sono_min)], 180)}
-            formatar={(v) => `${v / 60} h`}
+            formatar={horas}
             altura={180}
             largura="min(20px, 70%)"
             rotulos={rotulos}
@@ -101,7 +100,7 @@ export default async function Hoje() {
             faixa={faixa ? [faixa.minimo, faixa.maximo] : undefined}
             rotulos={rotulos}
             series={[{ valores: dias.map((d) => d.hrv), cor: 'var(--corrida)' }]}
-            dicas={dicas((d) => ou(d.hrv, (v) => `${v} ms`))}
+            dicas={dicas((d) => ou(d.hrv, milissegundos))}
           />
         </Secao>
         <Secao titulo="Frequência cardíaca de repouso" nota="Batimentos por minuto">
@@ -111,7 +110,7 @@ export default async function Hoje() {
             altura={180}
             rotulos={rotulos}
             series={[{ valores: dias.map((d) => d.fc_repouso), cor: 'var(--corrida)' }]}
-            dicas={dicas((d) => ou(d.fc_repouso, (v) => `${v} bpm`))}
+            dicas={dicas((d) => ou(d.fc_repouso, bpm))}
           />
         </Secao>
       </div>
@@ -120,7 +119,7 @@ export default async function Hoje() {
           <div className="linha">
             <div>
               <h2>
-                {{ 0: 'Hoje', 1: 'Ontem' }[diasEntre(treino.data, data)] ?? 'Último treino'}: {treino.nome.toLowerCase()}
+                {{ 0: 'Hoje', 1: 'Ontem' }[diasEntre(treino.data, data)] ?? 'Último treino'}: {treino.nome}
               </h2>
               <p className="nota">
                 {NOME[treino.modalidade]}, {nomeDoDia(treino.data)}, {diaMes(treino.data)}

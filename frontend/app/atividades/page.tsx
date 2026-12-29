@@ -6,7 +6,7 @@ import { Moldura } from '../../ui/Moldura.tsx';
 import { ZONAS } from '../../ui/zonas.ts';
 import { api } from '../../lib/api.ts';
 import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
-import { decimal, duracao, ou, ritmo, semanaDiaMes } from '../../lib/formato.ts';
+import { duracao, inteiro, km, ou, plural, ritmo, semanaDiaMes, trecho, watts } from '../../lib/formato.ts';
 import type { Detalhe } from '../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Atividades' };
@@ -22,11 +22,11 @@ function Trechos({ a }: { a: Detalhe }) {
   const corrida = a.modalidade === 'corrida';
   return (
     <div>
-      <h3>{corrida ? 'Ritmo por quilômetro' : `Potência média a cada ${passo} km`}</h3>
+      <h3>{corrida ? 'Ritmo por quilômetro' : `Potência média a cada ${trecho(passo)}`}</h3>
       <BarrasH
         itens={a.trechos.map((v, i) => ({
-          rotulo: corrida ? `km ${i + 1}` : `${(i + 1) * passo} km`,
-          valor: corrida ? ritmo(v) : `${v} W`,
+          rotulo: corrida ? `km ${i + 1}` : trecho((i + 1) * passo),
+          valor: corrida ? ritmo(v) : watts(v),
           // Corrida: barra maior é mais rápida. Pedal: proporcional aos watts.
           largura: corrida ? 45 + 50 * (max === min ? 1 : (max - v) / (max - min)) : (v / (max || 1)) * 95,
           cor: COR[a.modalidade],
@@ -85,7 +85,7 @@ export default async function Atividades({ searchParams }: { searchParams: Busca
     endereco('/atividades', { modalidade, limite: limite === POR_VEZ ? undefined : limite, ...p });
 
   return (
-    <Moldura titulo="Atividades" sub={`${lista.ultimas_4_semanas} treinos nas últimas 4 semanas. Escolha um para ver os detalhes.`}>
+    <Moldura titulo="Atividades" sub={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas. Escolha um para ver os detalhes.`}>
       <div className="lado">
         <div className="secao">
           <FiltroModalidade valor={filtro} rota="/atividades" />
@@ -109,9 +109,9 @@ export default async function Atividades({ searchParams }: { searchParams: Busca
                       </Link>
                     </th>
                     <td>{semanaDiaMes(a.data)}</td>
-                    <td>{decimal(a.km)} km</td>
+                    <td>{km(a.km)}</td>
                     <td>{duracao(a.minutos)}</td>
-                    <td>{ou(a.carga, (v) => String(Math.round(v)))}</td>
+                    <td>{ou(a.carga, inteiro)}</td>
                   </tr>
                 ))}
               </tbody>
