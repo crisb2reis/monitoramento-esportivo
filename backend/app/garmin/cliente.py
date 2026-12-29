@@ -5,6 +5,7 @@ O cliente oficial cuida dos endereços e do formato dos pedidos. Só este módul
 
 import time
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,7 +18,9 @@ from garmin_personal_api import (
     HttpError,
     PersonalApiAuthenticator,
 )
+from sqlalchemy.orm import Session
 
+from ..chave import registrar_resposta
 from .erros import ChaveRecusada, ConsultaRecusada, GarminIndisponivel, LimiteAtingido
 
 # O Garmin não publica o limite de uso. Um pedido por segundo é uma escolha conservadora.
@@ -167,3 +170,15 @@ class Garmin:
     def arquivo(self, id_atividade: str) -> bytes:
         """O pacote ZIP com o arquivo original do relógio."""
         return self._consultar(lambda c: c.download_activity(id_atividade))
+
+
+@contextmanager
+def abrir(s: Session, chave: str) -> Iterator[Garmin]:
+    """Conecta e anota se a chave foi aceita, para o painel avisar a pessoa."""
+    try:
+        with Garmin(chave) as g:
+            registrar_resposta(s, chave, recusada=False)
+            yield g
+    except ChaveRecusada:
+        registrar_resposta(s, chave, recusada=True)
+        raise

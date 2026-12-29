@@ -26,6 +26,8 @@ export const trecho = (n: number) => (Number.isInteger(n) ? `${inteiro(n)} km` :
 export const plural = (n: number, um: string, varios = `${um}s`) => `${inteiro(n)} ${n === 1 ? um : varios}`;
 export const diaMes = (d: string) => `${Number(d.slice(8))} ${MESES[indiceMes(d)]}`;
 export const diaMesLongo = (d: string) => `${Number(d.slice(8))} de ${MESES_LONGOS[indiceMes(d)]}`;
+/** "29 dez 2026", para datas que podem ser de outro ano */
+export const diaMesAno = (d: string) => `${diaMes(d)} ${d.slice(0, 4)}`;
 export const semanaDiaMes = (d: string) => `${DIAS[diaDaSemana(d)]}, ${diaMes(d)}`;
 export const nomeDoDia = (d: string) => DIAS_LONGOS[diaDaSemana(d)];
 export const mesCurto = (d: string) => MESES[indiceMes(d)];

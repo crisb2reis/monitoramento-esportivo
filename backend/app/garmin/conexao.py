@@ -1,44 +1,68 @@
-"""Acesso ao Garmin pelo cliente oficial. Só leitura, e desligado enquanto não houver chave."""
+"""Acesso ao Garmin pelo cliente oficial. Só leitura."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from garmin_personal_api import GarminPersonalApiClient, HttpError, PersonalApiAuthenticator
-
-from ..config import Config
-
-DESLIGADO = (
-    "Garmin desligado: nenhuma chave encontrada. "
-    "Copie .env.example para .env e cole a sua chave em GARMIN_PERSONAL_API_KEY."
+import requests
+from garmin_personal_api import (
+    GarminPersonalApiClient,
+    GarminPersonalApiError,
+    HttpError,
+    PersonalApiAuthenticator,
 )
 
+from .erros import ChaveRecusada, ErroDoGarmin, GarminIndisponivel, LimiteAtingido
 
-class GarminDesligado(Exception):
-    def __init__(self) -> None:
-        super().__init__(DESLIGADO)
+ESPERA_S = 15
 
 
 def explicar(erro: HttpError) -> str:
     """Mensagem sem a resposta original, que pode trazer dados pessoais."""
     if erro.status_code in (401, 403):
-        motivo = "o Garmin recusou a chave. Confira se ela está correta e dentro da validade"
+        motivo = ChaveRecusada.padrao
     elif erro.status_code == 429:
-        motivo = "o Garmin pediu para reduzir o ritmo. Espere alguns minutos e tente de novo"
+        motivo = LimiteAtingido.padrao
     else:
-        motivo = "o Garmin respondeu com erro"
+        motivo = ErroDoGarmin.padrao
     return f"{motivo} (código {erro.status_code})"
 
 
 @contextmanager
-def conectar(config: Config) -> Iterator[GarminPersonalApiClient]:
-    chave = config.garmin_personal_api_key.get_secret_value().strip()
-    if not chave:
-        raise GarminDesligado
+def conectar(chave: str) -> Iterator[GarminPersonalApiClient]:
     # O cliente oficial sempre grava o token em disco. Aqui ele vai para uma pasta apagada ao terminar.
     with TemporaryDirectory() as pasta:
-        with PersonalApiAuthenticator(bearer_token_cache_file=Path(pasta) / "token.json") as autenticador:
-            token = autenticador.obtain_token(chave)
-        with GarminPersonalApiClient(token.access_token) as cliente:
+        cofre_do_token = Path(pasta) / "token.json"
+        with PersonalApiAuthenticator(
+            bearer_token_cache_file=cofre_do_token, timeout=ESPERA_S
+        ) as autenticador:
+            try:
+                token = autenticador.obtain_token(chave)
+            except HttpError as erro:
+                if erro.status_code in (401, 403):
+                    raise ChaveRecusada(explicar(erro)) from None
+                raise
+        with GarminPersonalApiClient(token.access_token, timeout=ESPERA_S) as cliente:
             yield cliente
+
+
+def conferir(cliente: GarminPersonalApiClient) -> None:
+    """Consulta simples, que falha se a chave não valer."""
+    try:
+        cliente.get_user_profile_settings()
+    except HttpError as erro:
+        if erro.status_code in (401, 403):
+            raise ChaveRecusada(explicar(erro)) from None
+        raise
+
+
+def testar(chave: str) -> None:
+    """Troca a chave por um token e faz uma consulta simples."""
+    try:
+        with conectar(chave) as cliente:
+            conferir(cliente)
+    except HttpError as erro:
+        raise GarminIndisponivel(explicar(erro)) from None
+    except (GarminPersonalApiError, requests.RequestException):
+        raise GarminIndisponivel("o Garmin não respondeu") from None

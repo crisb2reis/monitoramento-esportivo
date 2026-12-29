@@ -5,6 +5,7 @@ import json
 import random
 import threading
 import time
+from contextlib import nullcontext
 from datetime import UTC, date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
@@ -15,7 +16,9 @@ import pytest
 from garmin_fit_sdk import Encoder, Profile
 from sqlalchemy import select
 
-from app.config import Config
+from app import cofre
+from app.chave import situacao
+from app.datas import hoje
 from app.garmin import campos, cliente, conversao, fit, leitura
 from app.garmin.cliente import Garmin, periodos
 from app.garmin.erros import (
@@ -26,7 +29,7 @@ from app.garmin.erros import (
     LimiteAtingido,
 )
 from app.gravacao import gravar
-from app.modelos import Atividade, Hrv, Noite, ResumoDiario, Volta
+from app.modelos import Atividade, ConexaoGarmin, Hrv, Noite, ResumoDiario, Volta
 
 CHAVE = "chave-de-teste"
 DIA = date(2026, 12, 28)
@@ -561,9 +564,21 @@ def test_zona_faltando_deixa_as_cinco_sem_dado_e_o_arquivo_completa(falso):
 # Comando que confere os campos
 
 
-def test_relatorio_nao_chama_de_ausente_o_que_nao_conseguiu_consultar(falso, monkeypatch, capsys):
-    monkeypatch.setattr(campos, "config", Config(garmin_personal_api_key=CHAVE))
+@pytest.fixture
+def cadastrar(sessao, cofre_aberto, monkeypatch):
+    """O comando abre a própria sessão. Aqui ela usa a do teste, que é desfeita no final."""
+    monkeypatch.setattr(campos, "Session", lambda _: nullcontext(sessao))
     monkeypatch.setattr(campos, "dia_de_hoje", lambda: DIA)
+
+    def guardar(chave: str) -> None:
+        sessao.merge(ConexaoGarmin(id=1, chave_cifrada=cofre.cifrar(chave), vence_em=hoje()))
+        sessao.commit()
+
+    return guardar
+
+
+def test_relatorio_nao_chama_de_ausente_o_que_nao_conseguiu_consultar(falso, cadastrar, capsys):
+    cadastrar(CHAVE)
     falso.respostas = {
         SONO: [noite("2026-12-28", sleepEndTimestampGMT="valor-pessoal")],
         HRV: {},
@@ -572,17 +587,16 @@ def test_relatorio_nao_chama_de_ausente_o_que_nao_conseguiu_consultar(falso, mon
     falso.falhas[HRV] = [503] * 3
     assert campos.principal() == 0
     saida, erros = capsys.readouterr()
-    assert "Sono: falhou: O Garmin respondeu em um formato que o painel não conhece." in saida
-    assert "HRV: falhou: O Garmin está fora do ar" in saida
+    assert "Sono: falhou: o Garmin respondeu em um formato que o painel não conhece" in saida
+    assert "HRV: falhou: o Garmin está fora do ar" in saida
     assert "Sono: duração" not in saida and "HRV: média" not in saida
     assert "FC de repouso: encontrado" in saida
     assert "Body Battery ao acordar: não conferido" in saida
     assert "valor-pessoal" not in saida + erros
 
 
-def test_relatorio_de_campos_nao_mostra_valores(falso, monkeypatch, capsys):
-    monkeypatch.setattr(campos, "config", Config(garmin_personal_api_key=CHAVE))
-    monkeypatch.setattr(campos, "dia_de_hoje", lambda: DIA)
+def test_relatorio_de_campos_nao_mostra_valores(falso, cadastrar, capsys):
+    cadastrar(CHAVE)
     falso.respostas = {
         SONO: [noite("2026-12-27", sleepScores=None), noite("2026-12-28")],
         HRV: {
@@ -611,7 +625,7 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, monkeypatch, capsys):
         "HRV: faixa pessoal: ausente",
         "FC de repouso: parcial",
         "Body Battery ao acordar: ausente",
-        "VO2 máx.: falhou: O Garmin não aceitou esta consulta (código 403).",
+        "VO2 máx.: falhou: o Garmin não aceitou esta consulta (código 403)",
         "Corrida: ritmo por km da última atividade: encontrado",
         "Pedal: sem atividade nos últimos 28 dias",
         "Histórico de atividades, um ano atrás: encontrado",
@@ -621,15 +635,17 @@ def test_relatorio_de_campos_nao_mostra_valores(falso, monkeypatch, capsys):
         assert valor not in saida
 
 
-def test_relatorio_sem_chave_com_chave_errada_e_no_limite(falso, monkeypatch, capsys):
-    monkeypatch.setattr(campos, "config", Config(garmin_personal_api_key=""))
+def test_relatorio_sem_chave_com_chave_errada_e_no_limite(falso, cadastrar, sessao, capsys):
     assert campos.principal() == 0
-    assert "Garmin desligado" in capsys.readouterr().out
-    monkeypatch.setattr(campos, "config", Config(garmin_personal_api_key="chave-errada"))
+    assert "Garmin desconectado" in capsys.readouterr().out
+    cadastrar("chave-errada")
     assert campos.principal() == 1
     assert "recusou a chave" in capsys.readouterr().err
-    monkeypatch.setattr(campos, "config", Config(garmin_personal_api_key=CHAVE))
+    assert situacao(sessao).estado == "recusada"
+    cadastrar(CHAVE)
     falso.respostas[SONO] = []
     falso.falhas[SONO] = [429]
     assert campos.principal() == 1
     assert "reduzir o ritmo" in capsys.readouterr().err
+    # O limite não é culpa da chave, e a troca que deu certo tira o aviso antigo.
+    assert situacao(sessao).estado == "ultimos_dias"

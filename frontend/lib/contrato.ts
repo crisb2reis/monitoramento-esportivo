@@ -195,6 +195,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/garmin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver Conexao */
+        get: operations["ver_conexao_api_garmin_get"];
+        put?: never;
+        /**
+         * Cadastrar Chave
+         * @description Testa a chave e só então a guarda, cifrada. Uma nova substitui a anterior e mantém os dados.
+         */
+        post: operations["cadastrar_chave_api_garmin_post"];
+        /**
+         * Desconectar
+         * @description Remove a chave. Com dados=apagar, remove também tudo o que foi importado do Garmin.
+         */
+        delete: operations["desconectar_api_garmin_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/saude": {
         parameters: {
             query?: never;
@@ -438,6 +463,19 @@ export interface components {
             /** Fases */
             fases: components["schemas"]["Fase"][];
         };
+        /** NovaChave */
+        NovaChave: {
+            /**
+             * Chave
+             * Format: password
+             */
+            chave: string;
+            /**
+             * Vence Em
+             * Format: date
+             */
+            vence_em: string;
+        };
         /** NovaConta */
         NovaConta: {
             /** Usuario */
@@ -507,6 +545,22 @@ export interface components {
         SituacaoDaConta: {
             /** Configurada */
             configurada: boolean;
+        };
+        /** SituacaoDoGarmin */
+        SituacaoDoGarmin: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "desconectado" | "ativa" | "vence_em_breve" | "ultimos_dias" | "vencida" | "recusada" | "ilegivel";
+            /** Cadastrada Em */
+            cadastrada_em: string | null;
+            /** Vence Em */
+            vence_em: string | null;
+            /** Dias Restantes */
+            dias_restantes: number | null;
+            /** Tem Dados */
+            tem_dados: boolean;
         };
         /** Treino */
         Treino: {
@@ -854,6 +908,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Comparacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_conexao_api_garmin_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDoGarmin"];
+                };
+            };
+        };
+    };
+    cadastrar_chave_api_garmin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaChave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDoGarmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desconectar_api_garmin_delete: {
+        parameters: {
+            query: {
+                dados: "manter" | "apagar";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDoGarmin"];
                 };
             };
             /** @description Validation Error */

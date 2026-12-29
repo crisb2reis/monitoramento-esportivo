@@ -1,19 +1,22 @@
 """Mostra quais dados o Garmin entrega para a sua conta, sem mostrar nem guardar nenhum valor.
 
-uv run python -m app.garmin.campos
+docker compose exec backend python -m app.garmin.campos
 """
 
 import sys
 from collections.abc import Callable, Iterator
 from datetime import date, timedelta
 
-from ..config import config
+from sqlalchemy.orm import Session
+
+from ..banco import motor
+from ..chave import chave_salva
+from ..cofre import CofreFechado
 from ..datas import hoje as dia_de_hoje
 from . import conversao, leitura
-from .cliente import Garmin
-from .conexao import GarminDesligado
+from .cliente import Garmin, abrir
 from .conversao import FASES
-from .erros import ChaveRecusada, ConsultaRecusada, ErroDoGarmin, FormatoInesperado, GarminIndisponivel
+from .erros import ConsultaRecusada, ErroDoGarmin, FormatoInesperado, GarminIndisponivel
 from .fit import ArquivoInvalido
 
 DIAS = 28
@@ -121,20 +124,19 @@ def conferir_atividades(g: Garmin, nome: str, lista: list[dict]) -> Iterator[tup
 
 
 def principal() -> int:
-    chave = config.garmin_personal_api_key.get_secret_value().strip()
-    if not chave:
-        print(GarminDesligado())
-        return 0
-    print("Consultando o Garmin. Leva cerca de um minuto.")
     try:
-        with Garmin(chave) as g:
-            for nome, estado in conferir(g, dia_de_hoje()):
-                print(f"{nome}: {estado}", flush=True)
-    except ChaveRecusada as erro:
-        print(erro, file=sys.stderr)
-        return 1
-    except ErroDoGarmin as erro:
-        print(f"Parou antes do fim. {erro}", file=sys.stderr)
+        with Session(motor) as s:
+            chave = chave_salva(s)
+            if chave is None:
+                print("Garmin desconectado. Cadastre a sua chave na tela Garmin do painel.")
+                return 0
+            s.commit()
+            print("Consultando o Garmin. Leva cerca de um minuto.")
+            with abrir(s, chave) as g:
+                for nome, estado in conferir(g, dia_de_hoje()):
+                    print(f"{nome}: {estado}", flush=True)
+    except (CofreFechado, ErroDoGarmin) as erro:
+        print(f"Parou antes do fim: {erro}.", file=sys.stderr)
         return 1
     print("\nNenhum valor foi mostrado ou guardado. Pode copiar esta lista e enviar.")
     return 0

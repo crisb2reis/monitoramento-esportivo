@@ -11,9 +11,8 @@ class Config(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), env_ignore_empty=True, extra="ignore")
 
     database_url: str = "postgresql+psycopg://painel:painel-local@localhost:5434/painel"
-    # SecretStr não aparece em logs nem em mensagens de erro.
-    garmin_personal_api_key: SecretStr = SecretStr("")
     # Cifra a chave do Garmin guardada no banco. Crie uma com python -m app.cofre
+    # SecretStr não aparece em logs nem em mensagens de erro.
     chave_de_cifragem: SecretStr = SecretStr("")
     # Define que dia é hoje. Treinos e sono já vêm com a data local de onde aconteceram.
     fuso_horario: ZoneInfo = ZoneInfo("America/Sao_Paulo")

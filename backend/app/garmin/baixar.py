@@ -1,4 +1,4 @@
-"""Testa a chave e guarda as respostas originais em dados-garmin/, que fica fora do git.
+"""Usa a chave cadastrada na tela Garmin e guarda as respostas originais em dados-garmin/, fora do git.
 
 uv run python -m app.garmin.baixar --testar   só confere a conexão
 uv run python -m app.garmin.baixar            baixa os últimos 28 dias
@@ -11,21 +11,25 @@ from pathlib import Path
 
 import requests
 from garmin_personal_api import GarminPersonalApiError, HttpError
+from sqlalchemy.orm import Session
 
-from ..config import config
+from ..banco import motor
+from ..chave import chave_salva, registrar_resposta
+from ..cofre import CofreFechado
 from ..datas import hoje as dia_de_hoje
-from .conexao import GarminDesligado, conectar, explicar
+from .conexao import conectar, conferir, explicar
+from .erros import ChaveRecusada
 
 DIAS = 28
 PASTA = Path(__file__).parents[2] / "dados-garmin"
 
 
-def baixar(so_testar: bool) -> int:
+def baixar(chave: str, so_testar: bool) -> int:
     hoje = dia_de_hoje()
     de = hoje - timedelta(days=DIAS - 1)
     falhas = 0
-    with conectar(config) as g:
-        g.get_user_profile_settings()
+    with conectar(chave) as g:
+        conferir(g)
         print("Conexão com o Garmin funcionando.")
         if so_testar:
             return 0
@@ -57,10 +61,21 @@ def baixar(so_testar: bool) -> int:
 
 def principal() -> int:
     try:
-        return baixar(so_testar="--testar" in sys.argv[1:])
-    except GarminDesligado as erro:
-        print(erro)
-        return 0
+        with Session(motor) as s:
+            chave = chave_salva(s)
+            if chave is None:
+                print("Garmin desconectado. Cadastre a sua chave na tela Garmin do painel.")
+                return 0
+            s.commit()
+            try:
+                resultado = baixar(chave, so_testar="--testar" in sys.argv[1:])
+            except ChaveRecusada:
+                registrar_resposta(s, chave, recusada=True)
+                raise
+            registrar_resposta(s, chave, recusada=False)
+            return resultado
+    except (CofreFechado, ChaveRecusada) as erro:
+        print(f"Não deu certo: {erro}.", file=sys.stderr)
     except HttpError as erro:
         print(f"Não deu certo: {explicar(erro)}.", file=sys.stderr)
     except (GarminPersonalApiError, requests.RequestException) as erro:

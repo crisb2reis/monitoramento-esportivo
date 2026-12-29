@@ -201,6 +201,8 @@ class ConexaoGarmin(Base):
     chave_cifrada: Mapped[bytes]
     vence_em: Mapped[date]
     cadastrada_em: Mapped[Instante] = mapped_column(server_default=func.now())
+    # Vazio enquanto o Garmin aceitar a chave
+    recusada_em: Mapped[Instante | None]
 
 
 class Sincronizacao(Base):
