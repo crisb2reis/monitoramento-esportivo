@@ -155,7 +155,7 @@ test('o mesmo treino tem os mesmos números em todas as telas', async ({ page })
   await expect(page.locator('tr.escolhida')).toContainText(distancia);
   await page.goto('/calendario?dia=2026-12-27');
   await expect(page.getByRole('region', { name: 'Dia escolhido' })).toContainText(distancia);
-  await expect(page.getByRole('link', { name: /^domingo, 27 dez/ })).toContainText(distancia.replace(' km', ''));
+  await expect(page.getByRole('link', { name: /^domingo, 27 dez/ }).getByText(distancia, { exact: true })).toBeVisible();
 });
 
 test('Calendário troca de mês e mostra o dia escolhido', async ({ page }) => {
