@@ -5,14 +5,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, SecretStr
-from sqlalchemy import delete, exists, select
+from sqlalchemy import delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from . import cofre
 from .banco import Sessao
 from .datas import dia_local, hoje
-from .modelos import ConexaoGarmin, Importado, Sincronizacao
+from .modelos import ConexaoGarmin, Importado, Progresso, Sincronizacao
 
 AVISAR_COM = 30
 DESTACAR_COM = 7
@@ -137,6 +137,8 @@ def cadastrar_chave(s: Sessao, dados: NovaChave) -> SituacaoDoGarmin:
     s.execute(
         insert(ConexaoGarmin).values(id=1, **novos).on_conflict_do_update(index_elements=["id"], set_=novos)
     )
+    # Com outra chave, o Garmin pode aceitar dias que antes recusava.
+    s.execute(update(Progresso).values(recusas=0))
     s.commit()
     return situacao(s)
 
@@ -149,5 +151,6 @@ def desconectar(s: Sessao, dados: Literal["manter", "apagar"]) -> SituacaoDoGarm
         for tabela in Importado.__subclasses__():
             s.execute(delete(tabela).where(tabela.origem != "ficticio"))
         s.execute(delete(Sincronizacao))
+        s.execute(delete(Progresso))
     s.commit()
     return situacao(s)

@@ -56,6 +56,8 @@ class Garmin:
     def __init__(self, chave: str) -> None:
         self._chave = chave.strip()
         self._ultimo_pedido: float | None = None
+        # Registros em formato desconhecido, que a leitura deixou de fora
+        self.pulados = 0
 
     def __enter__(self) -> "Garmin":
         # Aspas ou quebras de linha coladas junto nem chegariam a ser enviadas.
@@ -108,6 +110,9 @@ class Garmin:
             if erro.status_code in (401, 403):
                 raise ChaveRecusada from None
             raise ConsultaRecusada(erro.status_code) from None
+        except ConsultaRecusada:
+            # O token veio em um formato desconhecido. Não tem a ver com a consulta que viria depois.
+            raise GarminIndisponivel from None
         self._vence = token.expires_at
         self._cliente.update_bearer_token(token.access_token)
 

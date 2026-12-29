@@ -75,7 +75,7 @@ def resumo(a: Atividade) -> dict:
         "data": a.data_local,
         "modalidade": a.modalidade,
         "nome": a.nome,
-        "km": a.distancia_m / 1000,
+        "km": a.distancia_m / 1000 if a.distancia_m else None,
         "minutos": a.duracao_s / 60,
         "ritmo_s_km": calculos.ritmo_s_km(a) if corrida else None,
         "velocidade_kmh": None if corrida else calculos.velocidade_kmh(a),
@@ -119,6 +119,7 @@ def hoje(s: Sessao):
             "inicio": horario(n, n.inicio),
             "fim": horario(n, n.fim),
             "fases": [{"fase": f["fase"], "minutos": f["segundos"] / 60} for f in n.fases or []],
+            "fases_em_ordem": not any(f.get("total") for f in n.fases or []),
         },
         "faixa_hrv": {"minimo": hrv.faixa_min, "maximo": hrv.faixa_max} if tem_faixa else None,
         "posicao_hrv": calculos.posicao_do_hrv(hrv.media_ms, hrv.faixa_min, hrv.faixa_max),
@@ -241,7 +242,7 @@ def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^20[0-9]{2}
 
 @rotas.get("/comparar", response_model=esquemas.Comparacao)
 def comparar(s: Sessao, a: IdOpcional = None, b: IdOpcional = None):
-    consulta = select(Atividade).where(Atividade.modalidade == "corrida")
+    consulta = select(Atividade).where(Atividade.modalidade == "corrida", Atividade.distancia_m > 0)
     corridas = list(s.scalars(consulta.order_by(Atividade.data_local.desc(), Atividade.id.desc())))
     por_id = {c.id: c for c in corridas}
     for pedido in (a, b):

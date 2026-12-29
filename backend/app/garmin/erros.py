@@ -36,5 +36,6 @@ class ConsultaRecusada(ErroDoGarmin):
     """A chave vale, mas esta consulta não foi aceita. As outras podem continuar."""
 
     def __init__(self, codigo: int | None = None) -> None:
+        self.codigo = codigo
         detalhe = f" (código {codigo})" if codigo else ""
         super().__init__(f"o Garmin não aceitou esta consulta{detalhe}")

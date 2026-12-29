@@ -24,7 +24,7 @@ function resumo(a: Detalhe, b: Detalhe): string {
 }
 
 const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v: number) => string }[] = [
-  { nome: 'Distância', valor: (t) => Math.round(t.km * 10) / 10, formatar: km },
+  { nome: 'Distância', valor: (t) => (t.km === null ? null : Math.round(t.km * 10) / 10), formatar: km },
   { nome: 'Tempo', valor: (t) => Math.round(t.minutos), formatar: duracao },
   { nome: 'Ritmo médio', valor: (t) => t.ritmo_s_km, formatar: ritmoPorKm },
   { nome: 'FC média', valor: (t) => t.fc_media, formatar: bpm },
@@ -53,7 +53,7 @@ export default async function Comparar({ searchParams }: { searchParams: Busca }
       sub={`${a.nome} de ${diaMes(a.data)} em comparação com ${b.nome} de ${diaMes(b.data)}.`}
       faixa={
         <>
-          <EscolhaDeTreinos a={a.id} b={b.id} cores={CORES} opcoes={opcoes.map((o) => ({ id: o.id, nome: `${diaMes(o.data)}: ${o.nome}, ${km(o.km)}` }))} />
+          <EscolhaDeTreinos a={a.id} b={b.id} cores={CORES} opcoes={opcoes.map((o) => ({ id: o.id, nome: `${diaMes(o.data)}: ${o.nome}, ${ou(o.km, km)}` }))} />
           {n > 0 && (
             <Linhas
               descricao="Ritmo por quilômetro dos dois treinos"

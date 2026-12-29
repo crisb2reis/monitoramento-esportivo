@@ -19,7 +19,7 @@ class Resumo(BaseModel):
     data: date
     modalidade: Modalidade
     nome: str
-    km: float
+    km: float | None
     minutos: float
     ritmo_s_km: int | None
     velocidade_kmh: float | None
@@ -49,6 +49,8 @@ class Noite(BaseModel):
     inicio: str | None
     fim: str | None
     fases: list[Fase]
+    # Falso quando só se sabe o total de cada fase na noite
+    fases_em_ordem: bool
 
 
 class DiaDeSaude(BaseModel):

@@ -64,7 +64,7 @@ export function FiltroModalidade({ valor, rota }: { valor: Filtro; rota: string 
 
 /** Os números principais de um treino, iguais em todas as telas. */
 export const numerosDoTreino = (a: Resumo): [string, string][] => [
-  ['Distância', km(a.km)],
+  ['Distância', ou(a.km, km)],
   ['Tempo', duracao(a.minutos)],
   a.modalidade === 'corrida'
     ? ['Ritmo médio', ou(a.ritmo_s_km, ritmoPorKm)]

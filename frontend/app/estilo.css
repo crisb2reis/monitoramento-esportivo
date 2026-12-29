@@ -161,3 +161,5 @@ tr.escolhida { background: var(--painel); }
 .botao.perigo { background: #b3261e; border-color: #b3261e; color: #fff; }
 .certo { color: #1b6b3a; font-weight: 600; }
 .certo:empty { display: none; }
+.sincronizacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 8px; font-size: 14px; color: var(--claro); }
+.sincronizacao .botao:disabled { opacity: .6; }

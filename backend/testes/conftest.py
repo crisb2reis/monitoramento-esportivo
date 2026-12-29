@@ -21,6 +21,7 @@ from alembic import command  # noqa: E402
 from alembic.config import Config as ConfigAlembic  # noqa: E402
 from cryptography.fernet import Fernet  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from garmin_falso import falso  # noqa: E402, F401
 from pydantic import SecretStr  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 

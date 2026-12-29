@@ -6,7 +6,7 @@ Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal 
 
 ## Estado atual
 
-A primeira versão tem as telas Hoje, Treino, Evolução, Atividades, Calendário e Comparar. **Todas usam dados fictícios.** Metas, Recordes e a sincronização com o Garmin ainda não existem.
+A primeira versão tem as telas Hoje, Treino, Evolução, Atividades, Calendário e Comparar. Elas começam com dados fictícios, que dão lugar aos seus quando você conecta o Garmin. Metas e Recordes ainda não existem.
 
 ## Como rodar
 
@@ -109,7 +109,9 @@ Para ver quais dados o Garmin entrega para a sua conta, rode `docker compose exe
 
 Para guardar os últimos 28 dias em `backend/dados-garmin/`, rode `uv run python -m app.garmin.baixar` na pasta `backend`. Com `--testar`, ele só confere a conexão. Essa pasta não é apagada pelo painel: se não precisar mais dela, apague à mão.
 
-Os dados baixados **ainda não aparecem nas telas**. Isso entra na sincronização ([#6](https://github.com/crisb2reis/monitoramento-esportivo/issues/6)). O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` e a pasta `dados-garmin` ficam fora do git.
+Depois de cadastrar a chave, a sincronização começa sozinha. A primeira traz até 12 meses e leva alguns minutos. As seguintes rodam a cada hora, ou quando você clicar em **Sincronizar agora**. Para mudar o intervalo, use `SINCRONIZAR_A_CADA_MIN` no `.env`. Fora do Docker, deixe `uv run python -m app.garmin.sincronizar` rodando na pasta `backend`.
+
+O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` e a pasta `dados-garmin` ficam fora do git.
 
 ## Sequência das tarefas
 

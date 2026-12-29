@@ -21,6 +21,8 @@ function Hipnograma({ noite }: { noite: Noite }) {
   const blocos = noite.fases.map((f, i) => ({ ...f, inicio: somar(noite.fases.slice(0, i)) }));
   const total = somar(noite.fases);
   if (!total) return null;
+  // Sem a ordem das fases, cada barra mostra só a parte da noite e começa na margem.
+  const ordem = noite.fases_em_ordem;
   return (
     <div className="fases">
       {FASES.map(({ fase, nome, cor }) => {
@@ -33,19 +35,21 @@ function Hipnograma({ noite }: { noite: Noite }) {
             </div>
             <div className="trilho" aria-hidden="true">
               {da.map((b) => (
-                <i key={b.inicio} style={{ left: `${(b.inicio / total) * 100}%`, width: `${(b.minutos / total) * 100}%`, background: cor }} />
+                <i key={b.inicio} style={{ left: ordem ? `${(b.inicio / total) * 100}%` : 0, width: `${(b.minutos / total) * 100}%`, background: cor }} />
               ))}
             </div>
           </div>
         );
       })}
-      <div className="fase">
-        <span />
-        <div className="horas">
-          <span>{noite.inicio}</span>
-          <span>{noite.fim}</span>
+      {ordem && (
+        <div className="fase">
+          <span />
+          <div className="horas">
+            <span>{noite.inicio}</span>
+            <span>{noite.fim}</span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -68,7 +68,7 @@ def conferir(g: Garmin, hoje: date) -> Iterator[tuple[str, str]]:
             yield f"Sono: total em {fase}", situacao(totais)
 
     # Uma lista por noite, para contar também as que vieram sem a média.
-    hrv, falha = consultar(lambda: leitura.converter(lambda r: [conversao.hrv(r)], g.hrv(de, hoje)))
+    hrv, falha = consultar(lambda: leitura.converter(g, lambda r: [conversao.hrv(r)], g.hrv(de, hoje)))
     if falha:
         yield "HRV", falha
     else:

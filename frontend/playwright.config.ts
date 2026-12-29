@@ -10,6 +10,7 @@ const CIFRAGEM = randomBytes(32).toString('base64').replaceAll('+', '-').replace
 // Este banco é apagado e recriado a cada execução.
 const BANCO = process.env.DATABASE_URL_TELAS ?? 'postgresql+psycopg://painel:painel-local@localhost:5434/painel_telas';
 if (!BANCO.endsWith('_telas')) throw new Error('Use um banco terminado em _telas');
+const AMBIENTE = { DATABASE_URL: BANCO, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` };
 
 const sessao = 'test-results/sessao.json';
 
@@ -29,8 +30,14 @@ export default defineConfig({
     {
       command: `uv run alembic downgrade base && uv run alembic upgrade head && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
       cwd: '../backend',
-      env: { DATABASE_URL: BANCO, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` },
+      env: AMBIENTE,
       url: `http://localhost:${BACKEND}/saude`,
+    },
+    // A sincronização de verdade, sem a pausa entre os pedidos e com pouco histórico.
+    {
+      command: `uv run python -c "from app.garmin import cliente, sincronizar as s; cliente.INTERVALO_S = 0; s.HISTORICO = 60; s.VERIFICAR_A_CADA_S = 1; s.principal()"`,
+      cwd: '../backend',
+      env: AMBIENTE,
     },
     {
       command: 'npm run build && node testes/telas/servidor.mjs',

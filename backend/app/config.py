@@ -1,6 +1,7 @@
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +17,9 @@ class Config(BaseSettings):
     chave_de_cifragem: SecretStr = SecretStr("")
     # Define que dia é hoje. Treinos e sono já vêm com a data local de onde aconteceram.
     fuso_horario: ZoneInfo = ZoneInfo("America/Sao_Paulo")
+
+    # De quanto em quanto tempo buscar dados novos no Garmin
+    sincronizar_a_cada_min: Annotated[int, Field(ge=15)] = 60
 
 
 config = Config()

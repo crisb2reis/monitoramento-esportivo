@@ -95,3 +95,16 @@ export async function desconectarGarmin(_: Retorno, dados: FormData): Promise<Re
   const erro = await mudarGarmin('DELETE', `/api/garmin?dados=${apagar ? 'apagar' : 'manter'}`);
   return { erro: erro ?? '', certo: '' };
 }
+
+/** Só faz o pedido. Quem busca os dados é outro processo. Devolve o erro, ou vazio se deu certo. */
+export async function sincronizarAgora(): Promise<string> {
+  let r: Response;
+  try {
+    r = await enviar('POST', '/api/sincronizacao');
+  } catch {
+    return SEM_RESPOSTA;
+  }
+  if (r.status === 401) redirect('/entrar');
+  revalidatePath('/', 'layout');
+  return r.ok ? '' : 'Não deu para sincronizar. Confira a conexão com o Garmin.';
+}

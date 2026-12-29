@@ -32,7 +32,7 @@ def semanas_completas(atividades: Sequence[Atividade], hoje: date, n: int) -> li
         for modalidade in ("corrida", "pedal"):
             m = [a for a in da_semana if a.modalidade == modalidade]
             semana[modalidade] = {
-                "km": sum(a.distancia_m for a in m) / 1000,
+                "km": sum(a.distancia_m or 0 for a in m) / 1000,
                 "minutos": round(sum(a.duracao_s for a in m) / 60),
             }
         semanas.append(semana)
@@ -81,7 +81,9 @@ def ritmo_s_km(a: Atividade) -> int | None:
 
 
 def velocidade_kmh(a: Atividade) -> float | None:
-    return (a.distancia_m / 1000) / (a.duracao_s / 3600) if a.duracao_s else None
+    if not a.distancia_m or not a.duracao_s:
+        return None
+    return (a.distancia_m / 1000) / (a.duracao_s / 3600)
 
 
 def batimentos_por_km(a: Atividade) -> int | None:

@@ -71,7 +71,7 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
                     {d.treinos.map((a) => (
                       <span className="treino" key={a.id}>
                         <i className="cor" style={{ background: COR[a.modalidade] }} />
-                        {decimal(a.km)}
+                        {a.km === null ? '–' : decimal(a.km)}
                       </span>
                     ))}
                   </span>
@@ -92,7 +92,7 @@ export default async function Calendario({ searchParams }: { searchParams: Busca
               <div>
                 <Link style={{ fontWeight: 600, fontSize: 17 }} href={`/atividades?id=${a.id}`}>{a.nome}</Link>
                 <div className="nota">
-                  {NOME[a.modalidade]}: {km(a.km)} em {duracao(a.minutos)}
+                  {NOME[a.modalidade]}: {ou(a.km, km)} em {duracao(a.minutos)}
                   {a.fc_media !== null && `, ${bpm(a.fc_media)}`}
                 </div>
               </div>

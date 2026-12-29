@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { api } from '../lib/api.ts';
-import { sair } from '../lib/acoes.ts';
+import { sair, sincronizarAgora } from '../lib/acoes.ts';
 import { diaMes, ou } from '../lib/formato.ts';
 import { avisoDoGarmin } from './estadoDoGarmin.ts';
 import { Navegacao } from './Navegacao.tsx';
+import { Sincronizacao } from './Sincronizacao.tsx';
 
 interface Props {
   titulo: string;
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export async function Moldura({ titulo, sub, faixa, children }: Props) {
-  const [s, garmin] = await Promise.all([api.situacao(), api.garmin()]);
+  const [s, garmin, sincronizacao] = await Promise.all([api.situacao(), api.garmin(), api.sincronizacao()]);
   const aviso = avisoDoGarmin(garmin);
   return (
     <>
@@ -37,6 +38,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
               </form>
             </div>
           </div>
+          {sincronizacao.estado !== 'desconectado' && <Sincronizacao situacao={sincronizacao} acao={sincronizarAgora} />}
           <h1>{titulo}</h1>
           <p className="sub">{sub}</p>
           {faixa}

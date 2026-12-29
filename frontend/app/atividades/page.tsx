@@ -109,7 +109,7 @@ export default async function Atividades({ searchParams }: { searchParams: Busca
                       </Link>
                     </th>
                     <td>{semanaDiaMes(a.data)}</td>
-                    <td>{km(a.km)}</td>
+                    <td>{ou(a.km, km)}</td>
                     <td>{duracao(a.minutos)}</td>
                     <td>{ou(a.carga, inteiro)}</td>
                   </tr>
