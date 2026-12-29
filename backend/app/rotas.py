@@ -21,6 +21,10 @@ IdOpcional = Annotated[int | None, Query(ge=1, le=MAIOR_INTEIRO)]
 # Mais de dez anos de treinos em uma única lista.
 MAXIMO_DE_ATIVIDADES = 5000
 
+# O Garmin entrega do mais novo para o mais antigo, então o id não diz a ordem dentro do dia.
+MAIS_ANTIGA = (Atividade.data_local, Atividade.inicio.asc().nulls_last(), Atividade.id)
+MAIS_RECENTE = (Atividade.data_local.desc(), Atividade.inicio.desc().nulls_last(), Atividade.id.desc())
+
 # Um registro por dia em cada uma.
 DIARIAS = (Noite, Hrv, ResumoDiario)
 
@@ -66,7 +70,7 @@ def horario(n: Noite, instante: datetime | None) -> str | None:
 
 def desde(s: Session, inicio: date, fim: date) -> list[Atividade]:
     consulta = select(Atividade).where(Atividade.data_local.between(inicio, fim))
-    return list(s.scalars(consulta.order_by(Atividade.data_local, Atividade.id)))
+    return list(s.scalars(consulta.order_by(*MAIS_ANTIGA)))
 
 
 def minutos(segundos: int | None) -> float | None:
@@ -129,13 +133,14 @@ def hoje(s: Sessao):
     data = ultimo_dia(s)
     dias = dias_entre(s, data - timedelta(days=13), data)
     n, hrv, resumo_do_dia = dias[-1].noite, dias[-1].hrv, dias[-1].resumo
-    treino = s.scalar(select(Atividade).order_by(Atividade.data_local.desc(), Atividade.id.desc()).limit(1))
+    treino = s.scalar(select(Atividade).order_by(*MAIS_RECENTE).limit(1))
     tem_faixa = hrv.faixa_min is not None and hrv.faixa_max is not None
     # Os dados fictícios terminam em uma data fixa, então não estão atrasados.
-    em_dia = situacao(s)["origem"] == "ficticio" or data >= datas.hoje()
+    dia_atual = data if situacao(s)["origem"] == "ficticio" else max(data, datas.hoje())
     return {
         "data": data,
-        "noite_chegou": em_dia and n.duracao_s is not None,
+        "hoje": dia_atual,
+        "noite_chegou": data == dia_atual and n.duracao_s is not None,
         "ultima_noite": s.scalar(select(func.max(Noite.data)).where(Noite.duracao_s.is_not(None))),
         "noite": {
             "sono_min": minutos(n.duracao_s),
@@ -212,7 +217,7 @@ def atividades(
     filtro = [Atividade.modalidade == modalidade] if modalidade else []
     contar = select(func.count()).select_from(Atividade)
     recentes = Atividade.data_local.between(data - timedelta(days=27), data)
-    consulta = select(Atividade).where(*filtro).order_by(Atividade.data_local.desc(), Atividade.id.desc())
+    consulta = select(Atividade).where(*filtro).order_by(*MAIS_RECENTE)
     return {
         "total": s.scalar(contar.where(*filtro)),
         "ultimas_4_semanas": s.scalar(contar.where(recentes)),
@@ -259,13 +264,17 @@ def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^20[0-9]{2}
     dias = []
     for d in dias_entre(s, primeiro, ultimo):
         do_dia = treinos.get(d.data, [])
-        carga = sum(a.carga or 0 for a in do_dia)
+        cargas = [a.carga for a in do_dia if a.carga is not None]
+        # Treino sem carga registrada é diferente de dia sem treino.
+        # Arredonda antes do nível, para ele combinar com o número que a tela mostra.
+        carga = None if do_dia and not cargas else round(sum(cargas))
         dias.append(
             {
                 "data": d.data,
                 "futuro": d.data > hoje,
                 "carga": carga,
-                "nivel": calculos.nivel_de_carga(carga),
+                "antes_dos_dados": d.data < inicio and not do_dia,
+                "nivel": calculos.nivel_de_carga(carga or 0),
                 "sono_min": minutos(d.noite.duracao_s),
                 "hrv": d.hrv.media_ms,
                 "treinos": [resumo(a) for a in do_dia],
@@ -287,7 +296,7 @@ def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^20[0-9]{2}
 @rotas.get("/comparar", response_model=esquemas.Comparacao)
 def comparar(s: Sessao, a: IdOpcional = None, b: IdOpcional = None):
     consulta = select(Atividade).where(Atividade.modalidade == "corrida", Atividade.distancia_m > 0)
-    corridas = list(s.scalars(consulta.order_by(Atividade.data_local.desc(), Atividade.id.desc())))
+    corridas = list(s.scalars(consulta.order_by(*MAIS_RECENTE)))
     por_id = {c.id: c for c in corridas}
     for pedido in (a, b):
         if pedido is not None and pedido not in por_id:

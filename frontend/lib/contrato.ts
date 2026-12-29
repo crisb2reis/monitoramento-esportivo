@@ -391,8 +391,10 @@ export interface components {
             data: string;
             /** Futuro */
             futuro: boolean;
+            /** Antes Dos Dados */
+            antes_dos_dados: boolean;
             /** Carga */
-            carga: number;
+            carga: number | null;
             /** Nivel */
             nivel: number;
             /** Sono Min */
@@ -454,6 +456,11 @@ export interface components {
              * Format: date
              */
             data: string;
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
             /** Noite Chegou */
             noite_chegou: boolean;
             /** Ultima Noite */

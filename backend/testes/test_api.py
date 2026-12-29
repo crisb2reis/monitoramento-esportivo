@@ -152,7 +152,8 @@ def test_noite_pendente_so_com_dados_reais(api, com_dados, monkeypatch):
     for tabela in (Noite, Hrv, ResumoDiario, Atividade):
         com_dados.execute(update(tabela).values(origem="garmin"))
     monkeypatch.setattr(datas, "hoje", lambda: date(2026, 12, 29))
-    assert api.get("/api/hoje").json()["noite_chegou"] is False
+    r = api.get("/api/hoje").json()
+    assert (r["noite_chegou"], r["data"], r["hoje"]) == (False, "2026-12-28", "2026-12-29")
     monkeypatch.setattr(datas, "hoje", lambda: date(2026, 12, 28))
     assert api.get("/api/hoje").json()["noite_chegou"] is True
     com_dados.execute(delete(Noite).where(Noite.data == date(2026, 12, 28)))
@@ -164,7 +165,9 @@ def test_calendario_nao_conta_dias_antes_dos_dados(api, com_dados):
     for tabela, dia in ((Noite, Noite.data), (Hrv, Hrv.data), (ResumoDiario, ResumoDiario.data)):
         com_dados.execute(delete(tabela).where(dia < date(2026, 12, 27)))
     com_dados.execute(delete(Atividade).where(Atividade.data_local < date(2026, 12, 27)))
-    assert api.get("/api/calendario").json()["dias_sem_treino"] == 0
+    r = api.get("/api/calendario").json()
+    assert r["dias_sem_treino"] == 0
+    assert [d["antes_dos_dados"] for d in r["dias"][25:28]] == [True, False, False]
 
 
 def test_dois_treinos_no_dia_aparecem_e_somam_a_carga(api, com_dados):
@@ -177,6 +180,23 @@ def test_dois_treinos_no_dia_aparecem_e_somam_a_carga(api, com_dados):
     dia = next(d for d in api.get("/api/calendario").json()["dias"] if d["data"] == f"{a.data_local}")
     assert {t["nome"] for t in dia["treinos"]} == {a.nome, "Volta"}
     assert dia["carga"] == a.carga + 30
+    # Gravada depois, mas começou antes: a ordem vem do horário.
+    outra.inicio = a.inicio - timedelta(hours=2)
+    com_dados.flush()
+    assert api.get("/api/hoje").json()["ultimo_treino"]["nome"] == a.nome
+    assert [t["nome"] for t in api.get("/api/atividades").json()["itens"][:2]] == [a.nome, "Volta"]
+    dia = next(d for d in api.get("/api/calendario").json()["dias"] if d["data"] == f"{a.data_local}")
+    assert [t["nome"] for t in dia["treinos"]] == ["Volta", a.nome]
+    # O nível combina com o número arredondado que aparece na tela.
+    a.carga, outra.carga = 49.8, 49.8
+    com_dados.flush()
+    dia = next(d for d in api.get("/api/calendario").json()["dias"] if d["data"] == f"{a.data_local}")
+    assert (dia["carga"], dia["nivel"]) == (100, 3)
+    # Sem carga registrada não é carga zero.
+    a.carga = outra.carga = None
+    com_dados.flush()
+    dia = next(d for d in api.get("/api/calendario").json()["dias"] if d["data"] == f"{a.data_local}")
+    assert (dia["carga"], dia["nivel"]) == (None, 0)
 
 
 def test_treino_mais_novo_que_a_ultima_noite_conta(api, com_dados):

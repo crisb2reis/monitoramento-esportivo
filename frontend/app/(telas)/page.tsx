@@ -51,6 +51,7 @@ function Hipnograma({ noite }: { noite: Noite }) {
           </div>
         </div>
       )}
+      {!ordem && noite.inicio && noite.fim && <p className="aviso">Das {noite.inicio} às {noite.fim}</p>}
     </div>
   );
 }
@@ -134,7 +135,7 @@ export default comDados(async function Hoje() {
           <div className="linha">
             <div>
               <h2>
-                {{ 0: 'Hoje', 1: 'Ontem' }[diasEntre(treino.data, data)] ?? 'Último treino'}: {treino.nome}
+                {{ 0: 'Hoje', 1: 'Ontem' }[diasEntre(treino.data, r.hoje)] ?? 'Último treino'}: {treino.nome}
               </h2>
               <p className="nota">
                 {NOME[treino.modalidade]}, {nomeDoDia(treino.data)}, {diaMes(treino.data)}

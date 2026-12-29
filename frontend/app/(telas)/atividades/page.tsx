@@ -20,10 +20,13 @@ const MAXIMO = 5000;
 
 function Trechos({ a }: { a: Detalhe }) {
   if (!a.trechos.length || a.trecho_km === null) {
+    const falta = a.modalidade === 'corrida'
+      ? 'Sem dado de ritmo por quilômetro.'
+      : a.potencia === null ? 'Sem dado de potência. Ele exige um medidor de potência na bicicleta.' : 'Sem dado de potência por trecho.';
     return (
       <div>
         <h3>{a.modalidade === 'corrida' ? 'Ritmo por quilômetro' : 'Potência por trecho'}</h3>
-        <p>{a.modalidade === 'corrida' ? 'Sem dado de ritmo por quilômetro.' : 'Sem dado de potência. Ele exige um medidor de potência na bicicleta.'}</p>
+        <p>{falta}</p>
       </div>
     );
   }
@@ -104,7 +107,7 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
     endereco('/atividades', { modalidade, limite: limite === POR_VEZ ? undefined : limite, ...p });
 
   return (
-    <Moldura titulo={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas`} sub={lista.itens.length ? 'Escolha um treino para ver os detalhes.' : 'Nenhum treino para mostrar com este filtro.'}>
+    <Moldura titulo={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas`} sub={lista.itens.length ? 'Escolha um treino para ver os detalhes.' : modalidade ? 'Nenhum treino para mostrar com este filtro.' : 'Os treinos aparecem aqui depois da sincronização.'}>
       <div className="lado">
         <div className="secao">
           <FiltroModalidade valor={filtro} rota="/atividades" />

@@ -67,7 +67,8 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
           titulo="Tempo em zonas cardíacas"
           nota={
             t.percentual_leve === null
-              ? 'Nenhum treino com frequência cardíaca nas últimas 4 semanas'
+              ? 'Nenhum treino com frequência cardíaca nas últimas 4 semanas' +
+                (t.atividades_sem_fc ? `. Treinos sem esse dado: ${t.atividades_sem_fc}` : '')
               : `Últimas 4 semanas, ${duracao(totalZonas)} no total. ${t.percentual_leve}% ficou em Z1 e Z2` +
                 (t.atividades_sem_fc ? `. Treinos sem frequência cardíaca, fora da conta: ${t.atividades_sem_fc}` : '')
           }

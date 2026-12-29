@@ -109,6 +109,15 @@ test('a noite que ainda não chegou aparece como pendente, com a data da última
   await expect(page.getByText('A última noite registrada é a noite de sábado para domingo, 27 de dezembro.')).toBeVisible();
 });
 
+test('sem a ordem das fases, os horários da noite continuam na tela', async ({ page }) => {
+  const noite = { sono_min: 420, pontuacao: 80, hrv: 60, fc_repouso: 48, body_battery: 80, inicio: '23:59', fim: '06:59', fases: [{ fase: 'leve', minutos: 420 }], fases_em_ordem: false };
+  await desviar(page, { '/api/hoje': { corpo: { noite, hoje: '2026-12-30' } } });
+  await page.goto('/');
+  await expect(page.getByText('Das 23:59 às 06:59')).toBeVisible();
+  // O treino de 27 não é chamado de "ontem" no dia 30.
+  await expect(page.getByRole('heading', { name: 'Último treino: Longão' })).toBeVisible();
+});
+
 test('a frase de Hoje acompanha a posição do HRV', async ({ page }) => {
   for (const [posicao_hrv, fim] of [['abaixo', ' e o HRV está abaixo da sua faixa'], ['acima', ' e o HRV está acima da sua faixa'], [null, '']]) {
     await desviar(page, { '/api/hoje': { corpo: { posicao_hrv } } });
@@ -128,6 +137,9 @@ test('um treino sem FC nem potência diz o que falta', async ({ page }) => {
   }
   await expect(detalhe).toContainText('Sem dado de frequência cardíaca.');
   await expect(detalhe).toContainText('Sem dado de potência.');
+  await desviar(page, { [`/api/atividades/${id}`]: { corpo: { trechos: [], trecho_km: null } } });
+  await page.reload();
+  await expect(detalhe).toContainText('Sem dado de potência por trecho.');
 });
 
 test('o filtro sem resultados avisa', async ({ page }) => {

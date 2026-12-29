@@ -5,7 +5,7 @@ import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { diaDaSemana } from '../../../lib/datas.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
-import { bpm, decimal, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos } from '../../../lib/formato.ts';
+import { bpm, decimal, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos, SEM_DADO } from '../../../lib/formato.ts';
 import { Ir } from '../../../ui/Ir.tsx';
 
 export const metadata: Metadata = { title: 'Calendário' };
@@ -60,7 +60,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
                 return <div key={d.data} className="dia futuro" style={coluna}>{numero}</div>;
               }
               const nivel = NIVEIS[d.nivel];
-              const treinos = d.treinos.length ? `${d.treinos.map((a) => a.nome).join(', ')}, ${nivel.nome}` : 'sem treino';
+              const treinos = d.treinos.length ? `${d.treinos.map((a) => a.nome).join(', ')}, ${d.carga === null ? 'carga sem dado' : nivel.nome}` : d.antes_dos_dados ? 'sem dados' : 'sem treino';
               return (
                 <Ir
                   key={d.data}
@@ -103,7 +103,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
           <h2 style={{ fontSize: 30 }}>
             {maiuscula(nomeDoDia(sel.data))}, {diaMes(sel.data)}
           </h2>
-          {sel.treinos.length === 0 && <p>Dia sem treino.</p>}
+          {sel.treinos.length === 0 && <p>{sel.antes_dos_dados ? 'As atividades deste dia não foram importadas.' : 'Dia sem treino.'}</p>}
           {sel.treinos.map((a) => (
             <div className="item" key={a.id}>
               <i className="cor" style={{ background: COR[a.modalidade] }} />
@@ -120,7 +120,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
             itens={[
               ['Sono', ou(sel.sono_min, duracao)],
               ['HRV', ou(sel.hrv, milissegundos)],
-              ['Carga', sel.nivel ? `${inteiro(sel.carga)}, ${NIVEIS[sel.nivel].nome.replace('carga ', '')}` : inteiro(sel.carga)],
+              ['Carga', sel.nivel ? `${ou(sel.carga, inteiro)}, ${NIVEIS[sel.nivel].nome.replace('carga ', '')}` : sel.antes_dos_dados ? SEM_DADO : ou(sel.carga, inteiro)],
             ]}
           />
         </section>
