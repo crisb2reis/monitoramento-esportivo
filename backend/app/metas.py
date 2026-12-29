@@ -210,10 +210,12 @@ def recusar(**campos: str | None) -> None:
 def conferir_prova(d: DadosDaProva, data_salva: date | None = None) -> None:
     hoje = datas.hoje()
     nome = d.nome.strip()
-    ritmo = d.tempo_desejado_s / (d.distancia_m / 1000) if d.distancia_m > 0 else 0
+    # Ritmo de 1:40 a 60:00 por km, sem dividir, para um número enorme não estourar.
     tempo = None
-    if not 100 <= ritmo <= 3600 and d.distancia_m > 0:
-        tempo = "Confira o tempo: o ritmo ficou " + ("rápido" if ritmo < 100 else "lento") + " demais"
+    if d.distancia_m > 0 and d.tempo_desejado_s * 1000 < 100 * d.distancia_m:
+        tempo = "Confira o tempo: o ritmo ficou rápido demais"
+    elif d.distancia_m > 0 and d.tempo_desejado_s * 1000 > 3600 * d.distancia_m:
+        tempo = "Confira o tempo: o ritmo ficou lento demais"
     data = None
     # Uma prova que já passou pode ter o nome ou o tempo corrigido.
     if d.data < hoje and d.data != data_salva:
@@ -221,7 +223,7 @@ def conferir_prova(d: DadosDaProva, data_salva: date | None = None) -> None:
     elif d.data > hoje + timedelta(days=5 * 366):
         data = "A data precisa ser nos próximos 5 anos"
     recusar(
-        nome=None if 0 < len(nome) <= 80 else "Escreva um nome de até 80 letras",
+        nome=None if 0 < len(nome) <= 80 and nome.isprintable() else "Escreva um nome de até 80 letras",
         data=data,
         distancia=None if 100 <= d.distancia_m <= 500_000 else "A distância precisa estar entre 0,1 e 500 km",
         tempo=tempo,
@@ -260,7 +262,8 @@ def guardar(s: Session, item: Prova | Meta, dados: BaseModel) -> None:
 
 
 def achar(s: Session, tabela: type, id_: int) -> Prova | Meta:
-    item = s.get(tabela, id_)
+    # Bloqueada, para outro pedido não excluir enquanto este altera.
+    item = s.get(tabela, id_, with_for_update=True)
     if item is None:
         raise HTTPException(404, "Este cadastro não existe mais")
     return item

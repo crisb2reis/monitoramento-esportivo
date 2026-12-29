@@ -165,7 +165,8 @@ export default comDados(async function Metas() {
               {() => Longoes({ p: proxima, longoes: r.longoes })}
             </Secao>
           </div>
-          <EditarProva p={proxima} />
+          {/* Com a chave, a confirmação de excluir não passa para a prova seguinte. */}
+          <EditarProva key={proxima.id} p={proxima} />
           <Dobra nome="Cadastrar outra prova">{novaProva}</Dobra>
         </>
       ) : (

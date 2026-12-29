@@ -44,6 +44,27 @@ test('cadastra, corrige e exclui uma prova', async ({ page }) => {
   await expect(h1(page)).toHaveText('Cadastre a sua primeira prova ou meta');
 });
 
+test('excluir uma prova não deixa a confirmação aberta na seguinte', async ({ page }) => {
+  await page.goto('/metas');
+  for (const [nome, dias] of [['Prova A', 10], ['Prova B', 20]] as const) {
+    if (nome === 'Prova B') await page.getByText('Cadastrar outra prova').click();
+    await page.getByLabel('Nome da prova').last().fill(nome);
+    await page.getByLabel('Data', { exact: true }).last().fill(somarDias(HOJE, dias));
+    await page.getByLabel('Distância em km').last().fill('10');
+    await page.getByLabel('Tempo desejado').last().fill('50:00');
+    await page.getByRole('button', { name: 'Cadastrar prova' }).click();
+    await expect(page.getByText(`Editar ou excluir ${nome}`)).toBeVisible();
+  }
+  const sim = page.getByRole('button', { name: 'Sim, excluir' });
+  for (const [nome, depois] of [['Prova A', /^Prova B em 20 dias/], ['Prova B', /^Cadastre a sua primeira/]] as const) {
+    await page.getByText(`Editar ou excluir ${nome}`).click();
+    await page.getByRole('button', { name: 'Excluir' }).click();
+    await sim.click();
+    await expect(h1(page)).toHaveText(depois);
+    await expect(sim).toHaveCount(0);
+  }
+});
+
 test('cadastra metas do ano e recusa a repetida', async ({ page }) => {
   const ano = HOJE.slice(0, 4);
   await page.goto('/metas');

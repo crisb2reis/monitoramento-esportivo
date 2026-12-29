@@ -92,6 +92,7 @@ def test_provas_da_mais_proxima_para_a_mais_distante_e_as_passadas_no_fim(api, s
     [
         ({"nome": "  "}, "nome"),
         ({"nome": "x" * 81}, "nome"),
+        ({"nome": "a\u0000b"}, "nome"),
         ({"data": "2026-12-09"}, "data"),
         ({"data": "2040-01-01"}, "data"),
         ({"distancia_m": 0}, "distancia"),
@@ -100,6 +101,7 @@ def test_provas_da_mais_proxima_para_a_mais_distante_e_as_passadas_no_fim(api, s
         ({"tempo_desejado_s": 0}, "tempo"),
         ({"tempo_desejado_s": 1000}, "tempo"),
         ({"tempo_desejado_s": 10**9}, "tempo"),
+        ({"tempo_desejado_s": 10**400}, "tempo"),
     ],
 )
 def test_prova_invalida_explica_o_campo(api, campos, campo):

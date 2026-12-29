@@ -18,6 +18,27 @@ function Campo({ rotulo, erro, ajuda, ...input }: { rotulo: string; erro?: strin
   );
 }
 
+function Escolha({ rotulo, name, inicial, erro, opcoes, aoMudar }: {
+  rotulo: string;
+  name: string;
+  inicial: string;
+  erro?: string;
+  opcoes: string[][];
+  aoMudar?: (valor: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="campo-texto">
+      <label htmlFor={id}>{rotulo}</label>
+      {/* defaultValue: com value, a limpeza do formulário voltaria para a primeira opção. */}
+      <select id={id} name={name} defaultValue={inicial} onChange={(e) => aoMudar?.(e.target.value)} aria-invalid={erro ? true : undefined} aria-describedby={`${id}-ajuda`}>
+        {opcoes.map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
+      </select>
+      <p id={`${id}-ajuda`} className="erro">{erro}</p>
+    </div>
+  );
+}
+
 function Formulario({ salvar, iniciais, botao, children }: {
   salvar: Salvar;
   iniciais: Valores;
@@ -63,21 +84,8 @@ function CamposDaMeta({ v, erros, anos }: { v: Valores; erros: Record<string, st
   const sono = medida === 'noites_de_sono';
   return (
     <>
-      <label>
-        O que acompanhar
-        {/* defaultValue: com value, a limpeza do formulário voltaria para a primeira opção. */}
-        <select name="medida" defaultValue={v.medida} onChange={(e) => setMedida(e.target.value)} aria-invalid={erros.medida ? true : undefined}>
-          {MEDIDAS.map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
-        </select>
-      </label>
-      {erros.medida && <p className="erro">{erros.medida}</p>}
-      <label>
-        Ano
-        <select name="ano" defaultValue={v.ano} aria-invalid={erros.ano ? true : undefined}>
-          {anos.map((a) => <option key={a} value={a}>{a}</option>)}
-        </select>
-      </label>
-      {erros.ano && <p className="erro">{erros.ano}</p>}
+      <Escolha rotulo="O que acompanhar" name="medida" inicial={v.medida} erro={erros.medida} opcoes={MEDIDAS} aoMudar={setMedida} />
+      <Escolha rotulo="Ano" name="ano" inicial={v.ano} erro={erros.ano} opcoes={anos.map((a) => [String(a), String(a)])} />
       <Campo rotulo={sono ? 'Quantas noites no ano' : 'Distância no ano, em km'} name="alvo" inputMode={sono ? 'numeric' : 'decimal'} defaultValue={v.alvo} erro={erros.alvo} autoComplete="off" />
       {sono && <Campo rotulo="Mínimo de sono por noite, em horas" name="sono_minimo" inputMode="decimal" defaultValue={v.sono_minimo} erro={erros.sono_minimo} ajuda="Só contam as noites com pelo menos esse tempo" autoComplete="off" />}
     </>
