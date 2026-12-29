@@ -63,12 +63,16 @@ def arquivo_fit(
     potencia: int | None = None,
     segundos=1400,
     posicao: Callable[[int], dict] = lambda _: {},
+    tipo: str = "activity",
+    sessoes: tuple[dict, ...] = (),
+    desvio_min: int | None = None,
 ) -> bytes:
     """Atividade em ritmo constante, com uma pausa opcional no segundo 100.
-    `posicao` dá a latitude e a longitude de cada segundo, em semicírculos."""
+    `posicao` dá a latitude e a longitude de cada segundo, em semicírculos. `sessoes` são os resumos do
+    treino, e `desvio_min`, o fuso do lugar."""
     comeco, m = datetime(2026, 12, 28, 9, tzinfo=UTC), Profile["mesg_num"]
     e = Encoder()
-    e.write_mesg({"mesg_num": m["FILE_ID"], "type": "activity", "time_created": comeco})
+    e.write_mesg({"mesg_num": m["FILE_ID"], "type": tipo, "time_created": comeco})
     e.write_mesg({"mesg_num": m["EVENT"], "timestamp": comeco, "event": "timer", "event_type": "start"})
     for i in range(segundos + 1):
         agora = comeco + timedelta(seconds=i + (pausa_s if i > 100 else 0))
@@ -99,7 +103,28 @@ def arquivo_fit(
             "time_in_hr_zone": [9.0, 10.0, 20.0, 30.0, 40.0, 50.0, 5.0],
         }
     )
+    for s in sessoes:
+        e.write_mesg({"mesg_num": m["SESSION"], "timestamp": comeco, "start_time": comeco} | s)
+    if desvio_min is not None:
+        local = comeco + timedelta(minutes=desvio_min)
+        e.write_mesg({"mesg_num": m["ACTIVITY"], "timestamp": comeco, "local_timestamp": local})
     return bytes(e.close())
+
+
+CORRIDA = {
+    "sport": "running",
+    "sport_profile_name": "Trilha inventada",
+    "total_timer_time": 1400.0,
+    "total_distance": 4200.0,
+    "avg_heart_rate": 148,
+    "training_load_peak": 92.5,
+}
+PEDAL = {"sport": "cycling", "total_timer_time": 1400.0, "total_distance": 11_200.0, "avg_power": 180}
+
+
+def treino_fit(resumo: dict = CORRIDA, desvio_min: int | None = -180, **outros) -> bytes:
+    """Um arquivo como o que a pessoa exporta do Garmin Connect, com dados inventados."""
+    return arquivo_fit(sessoes=(resumo,), desvio_min=desvio_min, **{"posicao": rumo_ao_norte} | outros)
 
 
 def rumo_ao_norte(segundo: int) -> dict:

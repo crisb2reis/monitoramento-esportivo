@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
-from sqlalchemy import Date, func, select
+from sqlalchemy import Date, exists, func, select
 from sqlalchemy.orm import Session
 
 from . import calculos, datas, esquemas
@@ -125,7 +125,13 @@ def situacao(s: Sessao):
     dia = ultima_data(s)
     colunas = (*(t.data for t in DIARIAS), Atividade.data_local)
     origens = (s.scalar(select(c.class_.origem).where(c == dia).limit(1)) for c in colunas)
-    return {"origem": next(filter(None, origens), None), "ultimo_dia": dia}
+    origem = next(filter(None, origens), None)
+    # Um treino enviado hoje não muda a fonte do resto, que continua sendo o Garmin.
+    if origem == "arquivo" and any(
+        s.scalar(select(exists().where(c.class_.origem == "garmin"))) for c in colunas
+    ):
+        origem = "garmin"
+    return {"origem": origem, "ultimo_dia": dia}
 
 
 @rotas.get("/hoje", response_model=esquemas.Hoje)
@@ -249,7 +255,7 @@ def atividade(s: Sessao, id: Id):
     a = s.get(Atividade, id)
     if a is None:
         raise HTTPException(404, "Atividade não encontrada")
-    return detalhe(a, tipos(s)[a.id]) | {"percurso": a.percurso or []}
+    return detalhe(a, tipos(s)[a.id]) | {"origem": a.origem, "percurso": a.percurso or []}
 
 
 @rotas.put("/atividades/{id}/tipo", response_model=esquemas.Detalhe)

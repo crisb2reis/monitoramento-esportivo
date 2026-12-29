@@ -27,7 +27,8 @@ from .modelos import (
 )
 
 GARMIN = "Garmin"
-CALCULADO = "Calculado pelo painel com dados do Garmin"
+TREINO = "Garmin ou arquivo enviado por você, como diz a coluna origem de atividades"
+CALCULADO = "Calculado pelo painel com dados do Garmin ou do arquivo enviado"
 VOCE = "Cadastrado por você"
 
 # Nome no arquivo, tabela e de onde vem. A chave do Garmin, a senha e as sessões ficam de fora.
@@ -36,8 +37,8 @@ EXPORTADAS = {
     "hrv": (Hrv, GARMIN),
     "resumos_diarios": (ResumoDiario, GARMIN),
     "meses": (Mes, GARMIN),
-    "atividades": (Atividade, GARMIN),
-    "voltas": (Volta, GARMIN),
+    "atividades": (Atividade, TREINO),
+    "voltas": (Volta, TREINO),
     "melhores_marcas": (Marca, CALCULADO),
     "provas": (Prova, VOCE),
     "metas": (Meta, VOCE),
@@ -48,7 +49,9 @@ class DadosExportados(BaseModel):
     formato: int = 1
     exportado_em: datetime
     # A Garmin pede que a fonte acompanhe os dados, também fora do painel.
-    fonte: str = "Garmin. Os campos citados em 'calculados' vêm de contas do painel com dados do Garmin"
+    fonte: str = (
+        "Garmin e arquivos enviados por você. Os campos citados em 'calculados' vêm de contas do painel"
+    )
     tabelas: dict[str, dict]
 
 

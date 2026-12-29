@@ -341,6 +341,47 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "envio"
+        ],
+        "summary": "Excluir Enviada",
+        "description": "Só os treinos enviados. Os do Garmin voltariam na próxima sincronização.",
+        "operationId": "excluir_enviada_api_atividades__id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/atividades/{id}/tipo": {
@@ -719,6 +760,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/atividades/arquivo": {
+      "post": {
+        "tags": [
+          "envio"
+        ],
+        "summary": "Enviar Arquivo",
+        "description": "Grava o treino de um arquivo .fit, ou do .zip exportado pelo Garmin Connect.",
+        "operationId": "enviar_arquivo_api_atividades_arquivo_post",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Enviada"
                 }
               }
             }
@@ -1367,7 +1446,7 @@
           "fonte": {
             "type": "string",
             "title": "Fonte",
-            "default": "Garmin. Os campos citados em 'calculados' vêm de contas do painel com dados do Garmin"
+            "default": "Garmin e arquivos enviados por você. Os campos citados em 'calculados' vêm de contas do painel"
           },
           "tabelas": {
             "additionalProperties": {
@@ -1724,6 +1803,15 @@
             "type": "array",
             "title": "Trechos"
           },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "ficticio",
+              "garmin",
+              "arquivo"
+            ],
+            "title": "Origem"
+          },
           "percurso": {
             "items": {
               "prefixItems": [
@@ -1761,6 +1849,7 @@
           "zonas_min",
           "trecho_km",
           "trechos",
+          "origem",
           "percurso"
         ],
         "title": "DetalheComPercurso"
@@ -1921,6 +2010,19 @@
           "senha"
         ],
         "title": "Entrada"
+      },
+      "Enviada": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Enviada"
       },
       "EscolhaDeTipo": {
         "properties": {
@@ -2910,7 +3012,8 @@
                 "type": "string",
                 "enum": [
                   "ficticio",
-                  "garmin"
+                  "garmin",
+                  "arquivo"
                 ]
               },
               {

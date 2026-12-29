@@ -2,7 +2,7 @@
 
 import math
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from io import BytesIO
 from typing import Any
 from zipfile import ZipFile
@@ -23,6 +23,8 @@ GRAUS_POR_SEMICIRCULO = 180 / 2**31
 METROS_POR_GRAU = 111_320
 # O bastante para um mapa do tamanho da tela
 PONTOS_DO_PERCURSO = 1000
+# O FIT conta os segundos a partir daqui.
+COMECO_DO_FIT = datetime(1989, 12, 31, tzinfo=UTC)
 
 
 class ArquivoInvalido(Exception):
@@ -48,6 +50,12 @@ class Arquivo:
     potencias: list[tuple[float, int | None]]
     # Latitude e longitude em graus. Vazio sem GPS, como na esteira
     percurso: list[tuple[float, float]]
+    # O que o arquivo é: activity, course, workout...
+    tipo: str | None
+    # O resumo do treino. Vazio quando o arquivo não tem exatamente um, como no triatlo
+    sessao: dict
+    # Minutos a somar ao UTC para chegar ao relógio do lugar
+    desvio_utc_min: int | None
 
 
 def abrir_zip(conteudo: bytes) -> bytes:
@@ -181,6 +189,17 @@ def _zonas(mensagens: list[dict]) -> list[int] | None:
     return None
 
 
+def _desvio(mensagens: list[dict]) -> int | None:
+    """O arquivo traz o mesmo instante nas duas formas: em UTC e no relógio do lugar."""
+    for m in mensagens:
+        utc, local = m.get("timestamp"), _numero(m.get("local_timestamp"))
+        if isinstance(utc, datetime) and local is not None:
+            # Os fusos são múltiplos de 15 minutos. O resto é atraso entre os dois relógios.
+            minutos = round((local - (utc - COMECO_DO_FIT).total_seconds()) / 900) * 15
+            return minutos if -12 * 60 <= minutos <= 14 * 60 else None
+    return None
+
+
 def _volta(numero: int, v: dict) -> dict | None:
     distancia, duracao = _numero(v.get("total_distance")), _numero(v.get("total_timer_time"))
     if distancia is None or duracao is None:
@@ -202,12 +221,16 @@ def ler(conteudo: bytes) -> Arquivo:
         # Um arquivo cortado ainda pode trazer dados bons antes do erro.
         m, _ = decodificador.read()
         voltas = (_volta(i, v) for i, v in enumerate(m.get("lap_mesgs", []), 1))
+        sessoes = m.get("session_mesgs", [])
         return Arquivo(
             voltas=[v for v in voltas if v],
             zonas_s=_zonas(m.get("time_in_zone_mesgs", [])),
             pontos=_pontos(m.get("record_mesgs", []), m.get("event_mesgs", [])),
             potencias=_potencias(m.get("record_mesgs", [])),
             percurso=reduzir(_sem_saltos(m.get("record_mesgs", []))),
+            tipo=next((x.get("type") for x in m.get("file_id_mesgs", [])), None),
+            sessao=sessoes[0] if len(sessoes) == 1 else {},
+            desvio_utc_min=_desvio(m.get("activity_mesgs", [])),
         )
     except ArquivoInvalido:
         raise

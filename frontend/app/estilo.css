@@ -227,6 +227,7 @@ tr.escolhida { background: var(--painel); }
 .acesso { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .acesso label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 .acesso input, .acesso select { min-height: 46px; padding: 0 12px; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); font: 400 16px var(--fonte), system-ui, sans-serif; color: var(--texto); }
+.acesso input[type=file] { padding: 9px 12px; }
 .acesso .botao { justify-content: center; }
 .acesso .nota { margin: -8px 0 0; }
 .erro { color: var(--erro); font-weight: 600; }

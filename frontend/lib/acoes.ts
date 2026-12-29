@@ -2,9 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { enviar } from './api.ts';
+import { enviar, enviarArquivo } from './api.ts';
 import type { components } from './contrato';
-import { lerNumero, lerTempo } from './entrada.ts';
+import { lerNumero, lerTempo, recusarArquivo } from './entrada.ts';
 import { apagarToken, guardarToken } from './sessao.ts';
 import { guardarTema } from './temaSalvo.ts';
 import { lerOpcao } from './tema.ts';
@@ -127,6 +127,42 @@ export async function corrigirTipo(id: number, dados: FormData): Promise<string>
   if (r.status === 401) redirect('/entrar');
   revalidatePath('/', 'layout');
   return r.ok ? '' : 'Não deu para salvar o tipo. Recarregue a página e tente de novo.';
+}
+
+/** Envia o arquivo .FIT de um treino e abre o detalhe dele. Só volta quando dá errado. */
+export async function enviarTreino(_: Retorno, dados: FormData): Promise<Retorno> {
+  const arquivo = dados.get('arquivo');
+  const recusa = recusarArquivo(arquivo instanceof File ? arquivo : null);
+  if (recusa) return { erro: recusa, certo: '' };
+  let r: Response;
+  try {
+    r = await enviarArquivo('/api/atividades/arquivo', arquivo as File);
+  } catch {
+    return { erro: SEM_RESPOSTA, certo: '' };
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (!r.ok) {
+    // O backend explica o que há de errado com o arquivo.
+    const { detail } = await r.json().catch(() => ({}));
+    return { erro: typeof detail === 'string' ? `${detail}.` : SEM_RESPOSTA, certo: '' };
+  }
+  const { id }: components['schemas']['Enviada'] = await r.json();
+  revalidatePath('/', 'layout');
+  redirect(`/atividades?id=${id}&enviado=sim`);
+}
+
+/** Só os treinos enviados por arquivo. Devolve o erro, ou volta para a lista. */
+export async function excluirTreino(id: number): Promise<string> {
+  let r: Response;
+  try {
+    r = await enviar('DELETE', `/api/atividades/${Number(id)}`);
+  } catch {
+    return SEM_RESPOSTA;
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (!r.ok && r.status !== 404) return 'Não deu para excluir. Recarregue a página e tente de novo.';
+  revalidatePath('/', 'layout');
+  redirect('/atividades');
 }
 
 export interface RetornoDoCadastro {

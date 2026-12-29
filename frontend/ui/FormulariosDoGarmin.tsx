@@ -63,14 +63,14 @@ export function DesconectarGarmin({ acao, conectado }: { acao: Acao; conectado: 
         </fieldset>
       ) : (
         <>
-          <p>O Garmin está desconectado, mas os dados importados continuam no painel.</p>
+          <p>O Garmin está desconectado, mas os dados importados e os treinos enviados continuam no painel.</p>
           <input type="hidden" name="dados" value="apagar" />
         </>
       )}
       {apagar && (
         <label className="opcao">
           <input type="checkbox" name="confirmo" required />
-          Entendo que os dados importados do Garmin serão apagados e que isso não pode ser desfeito
+          Entendo que os dados importados do Garmin e os treinos enviados por arquivo serão apagados e que isso não pode ser desfeito
         </label>
       )}
       <Resultado {...retorno} />

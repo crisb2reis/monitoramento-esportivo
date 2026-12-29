@@ -1,8 +1,12 @@
 import { api } from '../lib/api.ts';
 import { tentar } from '../lib/tentar.ts';
+import type { DetalheComPercurso } from '../lib/tipos.ts';
+
+type Origem = DetalheComPercurso['origem'];
 
 /** O guia de marca da Garmin pede a fonte ao lado do título de cada tela e de cada detalhe. */
-export async function Fonte() {
-  const s = await tentar(api.situacao());
-  return s?.origem === 'garmin' ? <p className="fonte">Fonte: Garmin</p> : null;
+export async function Fonte({ de }: { de?: Origem }) {
+  const origem = de ?? (await tentar(api.situacao()))?.origem;
+  if (origem === 'garmin') return <p className="fonte">Fonte: Garmin</p>;
+  return origem === 'arquivo' ? <p className="fonte">Fonte: arquivo enviado por você</p> : null;
 }

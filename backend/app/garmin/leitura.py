@@ -79,12 +79,19 @@ def atividades(g: Garmin, de: date, ate: date) -> list[dict]:
     return converter(g, conversao.atividade, g.atividades(de, ate))
 
 
+def colunas_do_arquivo(modalidade: str, arquivo: fit.Arquivo) -> dict:
+    """As mesmas para o arquivo que veio do Garmin e para o que a pessoa enviou."""
+    return fit.trechos(modalidade, arquivo.pontos) | {
+        "percurso": arquivo.percurso or None,
+        "zonas_s": arquivo.zonas_s,
+        "calculados": ["trecho_m", "trechos"],
+    }
+
+
 def detalhes(g: Garmin, atividade: dict) -> tuple[dict, list[dict], list[dict]]:
     """As colunas que vêm do arquivo FIT, as voltas e as melhores marcas. Um pedido por atividade."""
     arquivo = fit.ler(fit.abrir_zip(g.arquivo(atividade["id_origem"])))
-    colunas = fit.trechos(atividade["modalidade"], arquivo.pontos)
-    colunas["percurso"] = arquivo.percurso or None
-    colunas["calculados"] = ["trecho_m", "trechos"]
+    colunas = colunas_do_arquivo(atividade["modalidade"], arquivo)
     colunas["zonas_s"] = atividade["zonas_s"] or arquivo.zonas_s
     return colunas, arquivo.voltas, marcas.melhores(atividade["modalidade"], arquivo)
 

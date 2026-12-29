@@ -6,6 +6,8 @@ O painel é de uso pessoal e não comercial. Cada instalação tem uma conta, um
 
 Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas e percurso, provas e metas.
 
+Os treinos chegam pelo Garmin ou por um arquivo .FIT que você envia em **Atividades**. O arquivo é lido na memória e descartado: ficam só esses dados. Ele tem localização e saúde, então não o publique nem o coloque no repositório.
+
 O percurso é a linha do GPS com até cerca de 1.000 pontos por atividade. **Ele pode mostrar onde você mora**, porque o começo e o fim não são escondidos. Fica só no seu banco e nas cópias de backup, que são cifradas. Entra no arquivo exportado e sai junto com a atividade. Pense nisso antes de compartilhar o arquivo ou uma imagem do mapa.
 
 Nada é enviado a outros serviços, nem para análise de uso ou de erros. O painel só fala com o Garmin, para buscar os seus dados. A única exceção depende de você:
@@ -20,7 +22,8 @@ Se compartilhar o arquivo ou uma imagem das telas, mantenha a indicação "Fonte
 
 ## Apagar
 
-- **Só os dados do Garmin:** em **Garmin**, desconecte e escolha apagar. As provas e as metas ficam.
+- **Um treino enviado por arquivo:** abra o treino em **Atividades** e clique em **Excluir**.
+- **Todos os dados importados:** em **Garmin**, desconecte e escolha apagar. Os treinos enviados por arquivo também saem. As provas e as metas ficam.
 - **Tudo:** em **Garmin**, "Apagar tudo e recomeçar" pede a sua senha e esvazia o banco, inclusive a conta. O painel volta à configuração inicial.
 
 O banco fica vazio na hora. **As cópias de backup não mudam:** os arquivos da pasta `copias` continuam lá, cifrados, até você apagar. Com o painel vazio, nenhuma cópia nova é feita, então as antigas também não saem sozinhas. Apague a pasta e o que tiver copiado para outros lugares.
@@ -35,5 +38,6 @@ Conferido em 29/12/2026 com o [guia de marca da API](https://developer.garmin.co
 
 - "Fonte: Garmin" aparece logo abaixo do título de cada tela e em cada detalhe de treino ou de dia. O guia aceita só "Garmin" quando a API não informa o modelo do relógio.
 - Ela não aparece com dados fictícios, que não vêm do Garmin.
+- Um treino enviado por arquivo mostra "Fonte: arquivo enviado por você", porque outras marcas também usam o formato FIT.
 - O arquivo exportado traz a fonte em cada tabela, e avisa quais campos foram calculados pelo painel.
 - O logotipo da Garmin não é usado.

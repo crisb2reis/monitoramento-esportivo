@@ -15,3 +15,12 @@ export function lerTempo(texto: string): number | null {
   const [h, min, s] = [Number(m[1] ?? 0), Number(m[2]), Number(m[3])];
   return s > 59 || (m[1] !== undefined && min > 59) ? null : h * 3600 + min * 60 + s;
 }
+
+/** O mesmo limite de backend/app/envio.py. */
+export const ARQUIVO_MAXIMO = 10 * 1024 * 1024;
+
+/** Motivo para nem enviar o arquivo, ou vazio quando ele pode seguir. O conteúdo quem confere é o backend. */
+export function recusarArquivo(arquivo: { size: number } | null): string {
+  if (!arquivo?.size) return 'Escolha um arquivo .fit ou .zip.';
+  return arquivo.size > ARQUIVO_MAXIMO ? 'O arquivo passa de 10 MB. O de um treino costuma ter menos de 5 MB.' : '';
+}

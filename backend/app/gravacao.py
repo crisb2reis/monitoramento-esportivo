@@ -1,10 +1,10 @@
 """Gravação de dados importados. Gravar de novo atualiza a linha, sem duplicar."""
 
-from sqlalchemy import case
+from sqlalchemy import case, delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from .modelos import Atividade, Hrv, Marca, Mes, Noite, ResumoDiario, Volta
+from .modelos import Atividade, Hrv, Importado, Marca, Mes, Noite, ResumoDiario, Volta
 
 # O que identifica cada linha. O banco garante que ela seja única.
 CHAVES = {
@@ -16,6 +16,12 @@ CHAVES = {
     Volta: ("atividade_id", "numero"),
     Marca: ("atividade_id", "medida", "referencia"),
 }
+
+
+def tirar_ficticios(s: Session) -> None:
+    """O primeiro dado real tira os fictícios, para os dois nunca se misturarem."""
+    for importada in Importado.__subclasses__():
+        s.execute(delete(importada).where(importada.origem == "ficticio"))
 
 
 def gravar(s: Session, tabela: type, linhas: list[dict]) -> None:
