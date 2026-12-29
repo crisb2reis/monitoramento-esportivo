@@ -21,6 +21,8 @@ def treino(dia: date, **extra) -> Atividade:
 def test_fuso_padrao_e_sao_paulo_e_pode_ser_trocado(monkeypatch):
     monkeypatch.delenv("FUSO_HORARIO", raising=False)
     assert Config(_env_file=None).fuso_horario == ZoneInfo("America/Sao_Paulo")
+    monkeypatch.setenv("FUSO_HORARIO", "")
+    assert Config(_env_file=None).fuso_horario == ZoneInfo("America/Sao_Paulo")
     monkeypatch.setenv("FUSO_HORARIO", "Europe/Lisbon")
     assert Config(_env_file=None).fuso_horario == ZoneInfo("Europe/Lisbon")
     monkeypatch.setenv("FUSO_HORARIO", "Marte/Olimpo")
@@ -42,6 +44,19 @@ def test_fuso_padrao_e_sao_paulo_e_pode_ser_trocado(monkeypatch):
 def test_viradas_de_dia_mes_e_ano(monkeypatch, instante, dia):
     monkeypatch.setattr(config, "fuso_horario", ZoneInfo("America/Sao_Paulo"))
     assert datas.dia_local(instante) == dia
+
+
+def test_hoje_segue_o_fuso_configurado(monkeypatch):
+    class Relogio(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2027, 1, 1, 1, 0, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(datas, "datetime", Relogio)
+    monkeypatch.setattr(config, "fuso_horario", ZoneInfo("America/Sao_Paulo"))
+    assert datas.hoje() == date(2026, 12, 31)
+    monkeypatch.setattr(config, "fuso_horario", TOQUIO)
+    assert datas.hoje() == date(2027, 1, 1)
 
 
 def test_treino_em_outro_fuso_fica_no_dia_de_la():

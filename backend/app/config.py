@@ -7,7 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Config(BaseSettings):
     """Lida das variáveis de ambiente ou do arquivo .env na raiz do projeto."""
 
-    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
+    # Variável vazia vale o mesmo que não informada.
+    model_config = SettingsConfigDict(env_file=("../.env", ".env"), env_ignore_empty=True, extra="ignore")
 
     database_url: str = "postgresql+psycopg://painel:painel-local@localhost:5434/painel"
     # SecretStr não aparece em logs nem em mensagens de erro.

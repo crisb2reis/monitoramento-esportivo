@@ -6,7 +6,7 @@ import { Moldura } from '../../ui/Moldura.tsx';
 import { api } from '../../lib/api.ts';
 import { parametro, type Busca } from '../../lib/endereco.ts';
 import { escala } from '../../lib/escala.ts';
-import { bpm, comSinal, diaMes, duracao, inteiro, km, ou, ritmo, ritmoPorKm } from '../../lib/formato.ts';
+import { bpm, comSinal, diaMes, duracao, inteiro, km, ou, ritmo, ritmoPorKm, segundosPorKm } from '../../lib/formato.ts';
 import type { Detalhe } from '../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Comparar' };
@@ -17,7 +17,7 @@ function resumo(a: Detalhe, b: Detalhe): string {
   if (a.id === b.id) return 'Escolha dois treinos diferentes';
   if (a.ritmo_s_km === null || b.ritmo_s_km === null) return 'Falta o ritmo de um dos treinos';
   const dr = a.ritmo_s_km - b.ritmo_s_km;
-  const r = dr === 0 ? 'Mesmo ritmo' : `${Math.abs(dr)} s/km mais ${dr < 0 ? 'rápido' : 'lento'}`;
+  const r = dr === 0 ? 'Mesmo ritmo' : `${segundosPorKm(Math.abs(dr))} mais ${dr < 0 ? 'rápido' : 'lento'}`;
   if (a.fc_media === null || b.fc_media === null) return r;
   const df = a.fc_media - b.fc_media;
   return `${r}, com ${df === 0 ? 'a mesma FC média' : `FC média ${bpm(Math.abs(df))} ${df < 0 ? 'menor' : 'maior'}`}`;
@@ -26,7 +26,7 @@ function resumo(a: Detalhe, b: Detalhe): string {
 const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v: number) => string }[] = [
   { nome: 'Distância', valor: (t) => Math.round(t.km * 10) / 10, formatar: km },
   { nome: 'Tempo', valor: (t) => Math.round(t.minutos), formatar: duracao },
-  { nome: 'Ritmo médio', valor: (t) => t.ritmo_s_km, formatar: ritmoPorKm },
+  { nome: 'Ritmo médio', valor: (t) => t.ritmo_s_km, formatar: ritmoPorKm, segundosPorKm },
   { nome: 'FC média', valor: (t) => t.fc_media, formatar: bpm },
   { nome: 'Carga', valor: (t) => (t.carga === null ? null : Math.round(t.carga)), formatar: inteiro },
   { nome: 'Batimentos por km', valor: (t) => t.batimentos_por_km, formatar: inteiro },

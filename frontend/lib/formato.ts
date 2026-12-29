@@ -47,6 +47,9 @@ export function ritmo(segundos: number): string {
 /** 324 → "5:24 /km" */
 export const ritmoPorKm = (segundos: number) => `${ritmo(segundos)} /km`;
 
+/** Diferença de ritmo: "10 s/km" */
+export const segundosPorKm = (segundos: number) => `${inteiro(segundos)} s/km`;
+
 /** Diferença com sinal: "+3 bpm", "−3 bpm" ou "igual" */
 export function comSinal(valor: number, formatar: (v: number) => string): string {
   if (valor === 0) return 'igual';
