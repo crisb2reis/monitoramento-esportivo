@@ -54,7 +54,7 @@ function Trechos({ a }: { a: Detalhe }) {
 function Painel({ a }: { a: Detalhe }) {
   const zonas = ZONAS.map((z, i) => ({ ...z, min: a.zonas_min?.[i] ?? 0 })).filter((z) => z.min > 0);
   return (
-    <section className="painel" aria-label="Detalhe da atividade">
+    <section className="painel" aria-label="Detalhe da atividade" data-detalhe>
       <div>
         <h2 style={{ fontSize: 32 }}>{a.nome}</h2>
         <p className="nota">

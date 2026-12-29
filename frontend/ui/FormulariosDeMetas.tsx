@@ -1,18 +1,12 @@
 'use client';
 
-import { useActionState, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useActionState, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { RetornoDoCadastro } from '../lib/acoes.ts';
+import { useFocoAoSair, useFocoNaVolta } from './foco.ts';
 
 type Salvar = (dados: FormData) => Promise<RetornoDoCadastro>;
 type Envio = { retorno: RetornoDoCadastro | null; vez: number };
 export type Valores = Record<string, string>;
-
-/** Quando o formulário some depois de salvar ou excluir, o foco vai para o título, que já diz o que mudou. */
-function useFocoAoSair() {
-  const enviou = useRef(false);
-  useEffect(() => () => { if (enviou.current) document.querySelector<HTMLElement>('h1')?.focus(); }, []);
-  return () => { enviou.current = true; };
-}
 
 function Campo({ rotulo, erro, ajuda, ...input }: { rotulo: string; erro?: string; ajuda?: string } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
@@ -57,10 +51,11 @@ function Formulario({ salvar, iniciais, botao, children }: {
     { retorno: null, vez: 0 },
   );
   const aoEnviar = useFocoAoSair();
+  const formulario = useFocoNaVolta(retorno);
   const erros = retorno?.erros ?? {};
   const quantos = Object.keys(erros).length;
   return (
-    <form action={enviar} onSubmit={aoEnviar} className="acesso" noValidate>
+    <form ref={formulario} action={enviar} onSubmit={aoEnviar} className="acesso" noValidate>
       {/* A chave refaz os campos com o que foi digitado, porque o React limpa o formulário a cada envio. */}
       <div key={vez} className="acesso">{children(quantos ? { ...iniciais, ...retorno!.valores } : iniciais, erros)}</div>
       <p role="alert" className="erro">{erros.geral ?? (quantos ? 'Confira os campos marcados.' : '')}</p>

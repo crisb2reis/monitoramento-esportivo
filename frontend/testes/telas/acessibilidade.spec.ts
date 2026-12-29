@@ -29,6 +29,8 @@ for (const { rota, nome } of [...TELAS, { rota: '/garmin', nome: 'Garmin' }]) {
     const partesDaData = 3 * (await page.locator('input[type=date]').filter({ visible: true }).count());
     for (let i = 0; i < controles + partesDaData; i++) {
       await page.keyboard.press('Tab');
+      // Cada navegador divide a data do seu jeito. Depois do último controle, o foco sai da página.
+      if (i >= controles && !(await foco(page))) break;
       expect(await foco(page), `parada ${i + 1}`).toMatchObject({ certo: true });
     }
   });
@@ -55,10 +57,25 @@ test('gráfico com duas linhas vira uma tabela com uma coluna para cada', async 
   await expect(tabela.getByRole('columnheader')).toHaveText(['Data', '7 dias', '42 dias']);
 });
 
-test('o leitor de tela é avisado quando um filtro muda a tela', async ({ page }) => {
-  await page.goto('/atividades');
+test('o leitor de tela é avisado quando um filtro ou uma escolha muda a tela', async ({ page }) => {
   const aviso = page.getByRole('status').filter({ hasText: 'Tela atualizada' });
+  await page.goto('/');
+  // Pelo menu, como no uso comum. A troca de tela em si é anunciada pelo Next.js.
+  await page.getByRole('link', { name: 'Atividades', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^19 treinos/);
   await expect(aviso).toHaveCount(0);
   await page.getByRole('link', { name: 'Pedal', exact: true }).click();
   await expect(aviso).toHaveText('Tela atualizada. 19 treinos nas últimas 4 semanas');
+  await page.getByRole('link', { name: 'Calendário', exact: true }).click();
+  await page.getByRole('link', { name: /^sexta-feira, 4 dez/ }).click();
+  await expect(aviso).toHaveText('Tela atualizada. Sexta-feira, 4 dez');
+});
+
+test('depois de um erro, o foco vai para o primeiro campo errado', async ({ page }) => {
+  await page.goto('/metas');
+  await page.getByLabel('Nome da prova').fill('Prova');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Data', { exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Cadastrar meta' }).press('Enter');
+  await expect(page.getByLabel('Distância no ano, em km')).toBeFocused();
 });

@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import type { Estado } from '../lib/acoes.ts';
+import { useFocoNaVolta } from './foco.ts';
 
 interface Props {
   acao: (estado: Estado, dados: FormData) => Promise<Estado>;
@@ -12,11 +13,12 @@ interface Props {
 
 export function FormularioDeAcesso({ acao, botao, novaConta = false }: Props) {
   const [estado, enviar, enviando] = useActionState(acao, { erro: '', usuario: '' });
+  const formulario = useFocoNaVolta(estado);
   const senha = novaConta
     ? { autoComplete: 'new-password', minLength: 10, maxLength: 128 }
     : { autoComplete: 'current-password' };
   return (
-    <form action={enviar} className="acesso">
+    <form ref={formulario} action={enviar} className="acesso">
       <label>
         Usuário
         <input name="usuario" required maxLength={60} autoComplete="username" autoCapitalize="none" spellCheck={false} defaultValue={estado.usuario} />

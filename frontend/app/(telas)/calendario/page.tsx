@@ -102,7 +102,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
             ))}
           </div>
         </div>
-        <section className="painel" aria-label="Dia escolhido">
+        <section className="painel" aria-label="Dia escolhido" data-detalhe>
           <h2 style={{ fontSize: 30 }}>
             {maiuscula(nomeDoDia(sel.data))}, {diaMes(sel.data)}
           </h2>

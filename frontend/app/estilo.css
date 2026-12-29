@@ -186,7 +186,7 @@ tr.escolhida { background: var(--painel); }
 .certo { color: #1b6b3a; font-weight: 600; }
 .certo:empty { display: none; }
 .sincronizacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 8px; font-size: 14px; color: var(--claro); }
-.sincronizacao .botao:disabled { opacity: .6; }
+.sincronizacao .botao[aria-disabled=true] { opacity: .6; }
 .tipo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .tipo label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
 .tipo p:empty { display: none; }
@@ -202,5 +202,5 @@ tr.escolhida { background: var(--painel); }
 .dobra > :not(summary) { margin: 10px 0 16px; }
 .meta { gap: 10px; }
 .meta .percentual { font: 700 40px/1 var(--titulo); }
-.progresso { height: 14px; border-radius: 7px; background: #d5dbe1; overflow: hidden; }
+.progresso { height: 14px; border-radius: 7px; background: #e6eaee; overflow: hidden; }
 .progresso i { display: block; height: 100%; }

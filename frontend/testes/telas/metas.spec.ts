@@ -38,6 +38,7 @@ test('cadastra, corrige e exclui uma prova', async ({ page }) => {
   await edicao.getByLabel('Nome da prova').fill('Meia do parque');
   await page.getByRole('button', { name: 'Salvar mudanças' }).click();
   await expect(h1(page)).toHaveText(/^Meia do parque em 45 dias/);
+  await expect(page.getByRole('button', { name: 'Salvar mudanças' })).toBeFocused();
 
   await page.setViewportSize({ width: 360, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
