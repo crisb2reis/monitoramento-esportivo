@@ -33,3 +33,16 @@ test('sem internet, o percurso continua e o painel avisa', async ({ page }) => {
   await expect(page.getByText('Algumas ruas não carregaram.')).toBeVisible();
   await expect(page.getByRole('img', { name: /^Percurso de Pedal/ })).toBeVisible();
 });
+
+test('no tema escuro, o mapa escurece, mas sobre as ruas usa as cores claras', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.route(RUAS, (rota) => rota.fulfill({ contentType: 'image/png', body: QUADRADO }));
+  await page.goto('/atividades?modalidade=corrida');
+  const linha = page.locator('.mapa path').last();
+  await expect(page.locator('.mapa')).toHaveCSS('background-color', 'rgb(14, 20, 27)');
+  await expect(linha).toHaveCSS('stroke', 'rgb(79, 155, 240)');
+  await page.getByRole('button', { name: 'Mostrar ruas' }).click();
+  await expect(linha).toHaveCSS('stroke', 'rgb(37, 125, 224)');
+  await expect(page.locator('.credito')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await semFalhasDeAcesso(page);
+});
