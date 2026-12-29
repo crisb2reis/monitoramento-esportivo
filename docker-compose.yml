@@ -1,5 +1,5 @@
 # Sobe tudo com: docker compose up --build
-# As portas ficam só neste computador (127.0.0.1), porque ainda faltam as proteções da issue #17.
+# As portas ficam só neste computador (127.0.0.1), sem expor o painel na rede.
 name: monitoramento-esportivo
 
 services:
@@ -21,6 +21,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_PASSWORD:-painel-local}@banco:5432/painel
       GARMIN_PERSONAL_API_KEY: ${GARMIN_PERSONAL_API_KEY:-}
+      CHAVE_DE_CIFRAGEM: ${CHAVE_DE_CIFRAGEM:-}
       FUSO_HORARIO: ${FUSO_HORARIO:-America/Sao_Paulo}
     ports: ["127.0.0.1:8003:8000"]
     depends_on:

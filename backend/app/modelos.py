@@ -239,3 +239,12 @@ class SessaoDeAcesso(Base):
     token_hash: Mapped[str] = mapped_column(primary_key=True)
     criada_em: Mapped[Instante] = mapped_column(server_default=func.now())
     expira_em: Mapped[Instante] = mapped_column(index=True)
+
+
+class TentativaDeEntrada(Base):
+    """Só o momento de cada entrada sem sucesso, sem usuário nem senha."""
+
+    __tablename__ = "tentativas_de_entrada"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    em: Mapped[Instante]

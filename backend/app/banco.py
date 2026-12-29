@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from .config import config
 
-motor = create_engine(config.database_url, pool_pre_ping=True)
+# Sem hide_parameters, um erro de SQL escreveria os valores gravados no log.
+motor = create_engine(config.database_url, pool_pre_ping=True, hide_parameters=True)
 
 
 def abrir_sessao() -> Iterator[Session]:
