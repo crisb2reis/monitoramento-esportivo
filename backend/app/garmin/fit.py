@@ -28,9 +28,9 @@ GRAUS_POR_SEMICIRCULO = 180 / 2**31
 METROS_POR_GRAU = 111_320
 # O bastante para um mapa do tamanho da tela
 PONTOS_DO_PERCURSO = 1000
-# O FIT conta os segundos a partir daqui.
 # O maior que cabe nas colunas do banco
 MAIOR_INTEIRO = 2**31 - 1
+# O FIT conta os segundos a partir daqui.
 COMECO_DO_FIT = datetime(1989, 12, 31, tzinfo=UTC)
 
 
@@ -306,6 +306,10 @@ def _volta(numero: int, v: dict) -> dict | None:
     }
 
 
+def _soma_confere(conteudo: bytes) -> bool:
+    return Decoder(Stream.from_byte_array(bytearray(conteudo))).check_integrity()
+
+
 def ler(conteudo: bytes) -> Arquivo:
     try:
         decodificador = Decoder(Stream.from_byte_array(bytearray(conteudo)))
@@ -324,7 +328,8 @@ def ler(conteudo: bytes) -> Arquivo:
             tipo=next((x.get("type") for x in m.get("file_id_mesgs", [])), None),
             sessao=sessoes[0] if len(sessoes) == 1 else {},
             desvio_utc_min=_desvio(m.get("activity_mesgs", [])),
-            integro=not erros,
+            # Juntar a FC da cinta pode falhar depois de tudo lido. Aí a soma de verificação ainda confere.
+            integro=not erros or _soma_confere(conteudo),
             leituras=_leituras(m.get("record_mesgs", []), m.get("event_mesgs", [])),
         )
     except ArquivoInvalido:

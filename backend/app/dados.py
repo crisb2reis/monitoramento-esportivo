@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from . import conta
 from .banco import Instante, Sessao
+from .gravacao import travar_atividades
 from .modelos import (
     Atividade,
     Base,
@@ -96,6 +97,8 @@ def apagar_tudo(s: Sessao, confirmacao: Confirmacao) -> Response:
         raise HTTPException(403, "Senha incorreta") from None
     # A conexão sai primeiro: espera a gravação em andamento e impede que a sincronização grave depois.
     s.execute(delete(ConexaoGarmin))
+    # Um treino pode estar sendo excluído agora, em outra janela.
+    travar_atividades(s)
     for tabela in reversed(Base.metadata.sorted_tables):
         s.execute(delete(tabela))
     s.commit()

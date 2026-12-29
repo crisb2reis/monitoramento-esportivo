@@ -300,3 +300,9 @@ def test_envio_exclusao_e_sincronizacao_gravam_um_de_cada_vez(api, conta, sessao
     else:
         rodar(sessao)
     assert presa()
+
+
+def test_falha_ao_juntar_a_fc_da_cinta_nao_e_arquivo_corrompido(api, monkeypatch):
+    ler = Decoder.read
+    monkeypatch.setattr(Decoder, "read", lambda *a, **k: (ler(*a, **k)[0], [ValueError("fc")]))
+    assert api.post(ROTA, content=treino_fit()).status_code == 201
