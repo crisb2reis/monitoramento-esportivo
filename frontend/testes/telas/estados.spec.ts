@@ -58,6 +58,17 @@ test('um treino sem GPS avisa no lugar do mapa', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Gráficos e medidas' })).toContainText('Ritmo por quilômetro');
 });
 
+test('um nome comprido sem espaços quebra em vez de alargar a página', async ({ page }) => {
+  await page.goto('/atividades');
+  const id = new URL((await page.locator('tbody tr').first().getByRole('link').getAttribute('href'))!, 'http://localhost').searchParams.get('id');
+  const nome = 'treino_inventado_'.repeat(5);
+  await desviar(page, { [`/api/atividades/${id}`]: { corpo: { nome } } });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`/atividades?id=${id}`);
+  await expect(page.getByRole('region', { name: 'Gráficos e medidas' })).toContainText(nome);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('o que o relógio não mediu não aparece como zero', async ({ page }) => {
   const analise = page.getByRole('region', { name: 'Gráficos e medidas' });
   await page.goto('/atividades');

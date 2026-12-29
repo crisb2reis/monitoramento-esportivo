@@ -154,6 +154,7 @@ h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
 .resumo-do-treino > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .analise { gap: 28px; }
 .analise:focus { outline: none; }
+.analise .nota { overflow-wrap: anywhere; }
 .medidas, .explicacoes { margin: 0; display: grid; gap: 14px 24px; }
 .medidas { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); }
 .medidas dt { font-size: 14px; color: var(--suave); }

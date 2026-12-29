@@ -155,7 +155,7 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
 
   return (
     <Moldura titulo={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas`} sub={lista.itens.length ? 'Escolha um treino para ver os detalhes.' : modalidade ? 'Nenhum treino para mostrar com este filtro.' : 'Os treinos aparecem aqui depois da sincronização.'}>
-      <div className="lado" style={{ ['--lado' as string]: '340px' }}>
+      <div className="lado" style={{ ['--lado' as string]: '320px' }}>
         <div className="secao">
           <FiltroModalidade valor={filtro} rota="/atividades" />
           {/* Sempre na página, para o leitor de tela perceber quando o texto muda. */}

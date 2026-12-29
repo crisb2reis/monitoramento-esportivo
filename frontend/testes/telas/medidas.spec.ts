@@ -31,7 +31,8 @@ test('as medidas têm uma explicação, que abre pelo teclado', async ({ page })
 test('o resumo do treino fica ao lado da lista, sem virar uma coluna comprida', async ({ page }) => {
   for (const modalidade of ['corrida', 'pedal']) {
     await page.goto(`/atividades?modalidade=${modalidade}`);
-    for (const width of [1024, 1280, 1920]) {
+    // 1005: uma janela de 1024 com a barra de rolagem do navegador.
+    for (const width of [1005, 1024, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       const [lista, resumo, graficos] = await Promise.all([
         page.locator('.lado > .secao'), page.getByRole('region', { name: 'Detalhe da atividade' }), analise(page),
