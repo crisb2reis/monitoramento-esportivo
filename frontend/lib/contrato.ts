@@ -577,6 +577,8 @@ export interface components {
             data: string;
             /** Sono Min */
             sono_min: number | null;
+            /** Pontuacao */
+            pontuacao: number | null;
             /** Hrv */
             hrv: number | null;
             /** Fc Repouso */

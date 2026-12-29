@@ -162,6 +162,7 @@ def hoje(s: Sessao):
             {
                 "data": d.data,
                 "sono_min": minutos(d.noite.duracao_s),
+                "pontuacao": d.noite.pontuacao,
                 "hrv": d.hrv.media_ms,
                 "fc_repouso": d.resumo.fc_repouso,
             }

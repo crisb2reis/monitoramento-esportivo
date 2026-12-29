@@ -67,6 +67,7 @@ class Noite(BaseModel):
 class DiaDeSaude(BaseModel):
     data: date
     sono_min: float | None
+    pontuacao: int | None
     hrv: int | None
     fc_repouso: int | None
 
