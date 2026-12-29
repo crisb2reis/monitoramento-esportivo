@@ -61,20 +61,37 @@ export function Medidas({ a }: { a: Detalhe }) {
       </div>
     );
   }
-  return comDado.map(([titulo, medidas]) => (
-    <div key={titulo}>
-      <h3>{titulo}</h3>
-      <dl className="medidas">
-        {medidas.map(([nome, valor, explicacao]) => (
-          <div key={nome}>
-            <dt>{nome}</dt>
-            <dd>{valor}</dd>
-            {explicacao && <dd className="explicacao">{explicacao}</dd>}
-          </div>
-        ))}
-      </dl>
-    </div>
-  ));
+  const explicadas = comDado.flatMap(([, medidas]) => medidas).filter(([, , explicacao]) => explicacao);
+  return (
+    <>
+      {comDado.map(([titulo, medidas]) => (
+        <div key={titulo}>
+          <h3>{titulo}</h3>
+          <dl className="medidas">
+            {medidas.map(([nome, valor]) => (
+              <div key={nome}>
+                <dt>{nome}</dt>
+                <dd>{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+      {explicadas.length > 0 && (
+        <details className="dobra">
+          <summary>O que cada medida quer dizer</summary>
+          <dl className="explicacoes">
+            {explicadas.map(([nome, , explicacao]) => (
+              <div key={nome}>
+                <dt>{nome}</dt>
+                <dd>{explicacao}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+    </>
+  );
 }
 
 /** Um gráfico para cada curva, todos com o mesmo eixo de tempo, e uma tabela só com os valores. */

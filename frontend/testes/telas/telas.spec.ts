@@ -80,6 +80,7 @@ test('Atividades filtra, mostra mais e abre o detalhe', async ({ page }) => {
   await page.goto('/atividades');
   const linhas = page.getByRole('region', { name: 'Lista de atividades' }).locator('tbody tr');
   const detalhe = page.getByRole('region', { name: 'Detalhe da atividade' });
+  const analise = page.getByRole('region', { name: 'Gráficos e medidas' });
   await expect(linhas).toHaveCount(12);
   await page.getByRole('link', { name: 'Mostrar mais' }).click();
   await expect(linhas).toHaveCount(24);
@@ -88,10 +89,10 @@ test('Atividades filtra, mostra mais e abre o detalhe', async ({ page }) => {
   await expect(detalhe).toContainText('dom, 29 nov');
   const corrida = new URL(page.url()).searchParams.get('id');
   await page.getByRole('link', { name: 'Pedal', exact: true }).click();
-  await expect(detalhe).toContainText('Potência média a cada');
+  await expect(analise).toContainText('Potência média a cada');
   // O filtro vale mais que um treino de outra modalidade no endereço.
   await page.goto(`/atividades?modalidade=pedal&id=${corrida}`);
-  await expect(detalhe).toContainText('Potência média a cada');
+  await expect(analise).toContainText('Potência média a cada');
   await expect(page.locator('tr.escolhida')).toHaveCount(1);
   // Dá para chegar à atividade mais antiga.
   await page.goto('/atividades');

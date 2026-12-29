@@ -43,7 +43,7 @@ function Trechos({ a }: { a: Detalhe }) {
   return (
     <div>
       <h3>{corrida ? 'Ritmo por quilômetro' : `Potência média a cada ${trecho(passo)}`}</h3>
-      <BarrasH
+      <div className="trechos"><BarrasH
         itens={a.trechos.map((v, i) => ({
           rotulo: corrida ? `km ${i + 1}` : trecho((i + 1) * passo),
           valor: corrida ? ritmo(v) : watts(v),
@@ -51,55 +51,82 @@ function Trechos({ a }: { a: Detalhe }) {
           largura: corrida ? 45 + 50 * (max === min ? 1 : (max - v) / (max - min)) : (v / (max || 1)) * 95,
           cor: COR[a.modalidade],
         }))}
-      />
+      /></div>
     </div>
   );
 }
 
-function Painel({ a }: { a: DetalheCompleto }) {
+function Zonas({ a }: { a: DetalheCompleto }) {
   const zonas = ZONAS.map((z, i) => ({ ...z, min: a.zonas_min?.[i] ?? 0 })).filter((z) => z.min > 0);
   return (
+    <div>
+      <h3>Zonas de frequência cardíaca</h3>
+      {zonas.length ? (
+        <>
+          <div className="zonas-barra" aria-hidden="true">
+            {zonas.map((z) => (
+              <div key={z.nome} className="zona" style={{ flex: `${z.min} 1 0`, background: z.cor }}>
+                <div className="dica">{`${z.nome}: ${duracao(z.min)}`}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <Legenda itens={zonas.map((z) => [z.cor, `${z.nome.slice(0, 2)}: ${duracao(z.min)}`])} />
+          </div>
+        </>
+      ) : (
+        <p>Sem dado de frequência cardíaca.</p>
+      )}
+    </div>
+  );
+}
+
+/** O resumo do treino, que cabe ao lado da lista. */
+function Painel({ a }: { a: DetalheCompleto }) {
+  return (
     <section className="painel" aria-label="Detalhe da atividade" data-detalhe>
-      <div>
-        <h2 style={{ fontSize: 32 }}>{a.nome}</h2>
-        <p className="nota">
-          {NOME[a.modalidade]}, {semanaDiaMes(a.data)}
-        </p>
-        {/* Entre os treinos do Garmin, um enviado à mão tem outra fonte. */}
-        <Fonte de={a.origem === 'arquivo' ? a.origem : undefined} />
+      <div className="resumo-do-treino">
+        <div>
+          <div>
+            <h2 style={{ fontSize: 32 }}>{a.nome}</h2>
+            <p className="nota">
+              {NOME[a.modalidade]}, {semanaDiaMes(a.data)}
+            </p>
+            {/* Entre os treinos do Garmin, um enviado à mão tem outra fonte. */}
+            <Fonte de={a.origem === 'arquivo' ? a.origem : undefined} />
+          </div>
+          <Minis itens={numerosDoTreino(a)} />
+          {/* Com muitos treinos na lista, a análise fica longe daqui. */}
+          <p><a href="#analise">Ver gráficos e medidas</a></p>
+          <TipoDoTreino key={a.id} a={a} acao={corrigirTipo.bind(null, a.id)} />
+          <Zonas a={a} />
+        </div>
+        <div>
+          <div>
+            <h3>Percurso</h3>
+            {a.percurso.length
+              ? <Mapa percurso={a.percurso} descricao={`Percurso de ${a.nome}, ${ou(a.km, km)}`} cor={COR[a.modalidade]} />
+              : <p>Sem dado de GPS.</p>}
+          </div>
+          {a.origem === 'arquivo' && <div><Excluir key={a.id} nome={a.nome} excluir={excluirAtividade.bind(null, a.id)} /></div>}
+        </div>
       </div>
-      <Minis itens={numerosDoTreino(a)} />
-      <TipoDoTreino key={a.id} a={a} acao={corrigirTipo.bind(null, a.id)} />
+    </section>
+  );
+}
+
+/** O restante do treino, na largura da página. */
+function Analise({ a }: { a: DetalheCompleto }) {
+  return (
+    <section className="secao analise" id="analise" tabIndex={-1} aria-labelledby="titulo-analise">
       <div>
-        <h3>Percurso</h3>
-        {a.percurso.length
-          ? <Mapa percurso={a.percurso} descricao={`Percurso de ${a.nome}, ${ou(a.km, km)}`} cor={COR[a.modalidade]} />
-          : <p>Sem dado de GPS.</p>}
-      </div>
-      <div>
-        <h3>Zonas de frequência cardíaca</h3>
-        {zonas.length ? (
-          <>
-            <div className="zonas-barra" aria-hidden="true">
-              {zonas.map((z) => (
-                <div key={z.nome} className="zona" style={{ flex: `${z.min} 1 0`, background: z.cor }}>
-                  <div className="dica">{`${z.nome}: ${duracao(z.min)}`}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginTop: 10 }}>
-              <Legenda itens={zonas.map((z) => [z.cor, `${z.nome.slice(0, 2)}: ${duracao(z.min)}`])} />
-            </div>
-          </>
-        ) : (
-          <p>Sem dado de frequência cardíaca.</p>
-        )}
+        <h2 id="titulo-analise">Gráficos e medidas</h2>
+        <p className="nota">{a.nome}, {semanaDiaMes(a.data)}</p>
       </div>
       <Bloco>{() => Curvas({ a })}</Bloco>
       <Trechos a={a} />
       <Voltas a={a} />
       <Medidas a={a} />
-      {a.origem === 'arquivo' && <div><Excluir key={a.id} nome={a.nome} excluir={excluirAtividade.bind(null, a.id)} /></div>}
     </section>
   );
 }
@@ -128,7 +155,7 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
 
   return (
     <Moldura titulo={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas`} sub={lista.itens.length ? 'Escolha um treino para ver os detalhes.' : modalidade ? 'Nenhum treino para mostrar com este filtro.' : 'Os treinos aparecem aqui depois da sincronização.'}>
-      <div className="lado">
+      <div className="lado" style={{ ['--lado' as string]: '320px' }}>
         <div className="secao">
           <FiltroModalidade valor={filtro} rota="/atividades" />
           {/* Sempre na página, para o leitor de tela perceber quando o texto muda. */}
@@ -175,6 +202,7 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
         </div>
         {atual ? <Painel a={atual} /> : escolhido !== undefined && <section className="painel" aria-label="Detalhe da atividade"><FalhaNoBloco /></section>}
       </div>
+      {atual && <Analise a={atual} />}
     </Moldura>
   );
 });
