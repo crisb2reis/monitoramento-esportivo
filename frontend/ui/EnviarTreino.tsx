@@ -3,7 +3,7 @@
 import { useActionState, useId, useState } from 'react';
 import type { Retorno } from '../lib/acoes.ts';
 import { recusarArquivo } from '../lib/entrada.ts';
-import { useFocoNaVolta } from './foco.ts';
+import { useFocoAoSair, useFocoNaVolta } from './foco.ts';
 
 type Acao = (retorno: Retorno, dados: FormData) => Promise<Retorno>;
 
@@ -12,6 +12,7 @@ export function EnviarTreino({ acao, ficticios }: { acao: Acao; ficticios: boole
   const ajuda = useId();
   const [retorno, enviar, enviando] = useActionState(acao, { erro: '', certo: '' });
   const [recusa, setRecusa] = useState('');
+  const aoEnviar = useFocoAoSair();
   const formulario = useFocoNaVolta(retorno);
   const erro = recusa || (enviando ? '' : retorno.erro);
   return (
@@ -24,6 +25,7 @@ export function EnviarTreino({ acao, ficticios }: { acao: Acao; ficticios: boole
         const motivo = recusarArquivo(arquivo instanceof File ? arquivo : null);
         setRecusa(motivo);
         if (motivo) e.preventDefault();
+        else aoEnviar();
       }}
     >
       <label>

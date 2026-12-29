@@ -43,6 +43,7 @@ test('envia, recusa e exclui treinos a partir do painel vazio', async ({ page })
   await enviar.click();
   await expect(page).toHaveURL(/\/atividades\?id=\d+&enviado=sim$/);
   await expect(page.getByRole('status').filter({ hasText: 'Treino enviado: Trilha inventada' })).toBeVisible();
+  await expect(h1(page)).toBeFocused();
   const detalhe = page.locator('[data-detalhe]');
   await expect(detalhe).toContainText('4,2 km');
   await expect(detalhe).toContainText('Fonte: arquivo enviado por você');
@@ -64,6 +65,7 @@ test('envia, recusa e exclui treinos a partir do painel vazio', async ({ page })
   await campo.setInputFiles(arquivo('pedal.zip', treino('pacote(treino_fit(PEDAL))')));
   await enviar.click();
   await expect(detalhe).toContainText('11,2 km');
+  await expect(h1(page)).toBeFocused();
   await expect(page.locator('tbody tr')).toHaveCount(2);
 
   await page.getByRole('button', { name: 'Excluir' }).click();

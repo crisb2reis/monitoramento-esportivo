@@ -21,7 +21,7 @@ from ..chave import chave_salva
 from ..cofre import CofreFechado
 from ..config import config
 from ..envio import assumir_enviadas
-from ..gravacao import gravar, tirar_ficticios
+from ..gravacao import gravar, tirar_ficticios, travar_atividades
 from ..modelos import (
     Atividade,
     ConexaoGarmin,
@@ -130,6 +130,8 @@ def atividades(s: Session, g: Garmin, de: date, ate: date) -> Gravador:
     def gravar_atividades() -> int:
         if not linhas:
             return 0
+        # Um envio ou uma exclusão pela tela espera esta gravação terminar.
+        travar_atividades(s)
         do_garmin = Atividade.origem == conversao.ORIGEM
         ids = [x["id_origem"] for x in linhas]
         assumir_enviadas(s, linhas)

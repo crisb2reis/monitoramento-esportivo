@@ -1,16 +1,21 @@
 """Envio de arquivo FIT, só com treinos gerados aqui."""
 
-from datetime import UTC, date, datetime
+import tracemalloc
+from datetime import UTC, date, datetime, timedelta
 from io import BytesIO
-from zipfile import ZipFile
+from zipfile import ZIP_BZIP2, ZIP_DEFLATED, ZipFile
 
 import pytest
 from garmin_falso import ATIVIDADES, CORRIDA, PEDAL, arquivo_fit, pacote, treino_fit
 from garmin_falso import corrida as do_garmin
+from garmin_fit_sdk import Decoder
 from sqlalchemy import func, select
 from test_sincronizacao import conta, rodar  # noqa: F401
 
 from app import datas, envio
+from app.banco import motor
+from app.garmin import fit
+from app.gravacao import TRAVA_DAS_ATIVIDADES
 from app.modelos import Atividade, Marca, Noite, Usuario, Volta
 
 ROTA = "/api/atividades/arquivo"
@@ -19,6 +24,7 @@ ROTA = "/api/atividades/arquivo"
 @pytest.fixture(autouse=True)
 def no_dia(monkeypatch):
     monkeypatch.setattr(datas, "hoje", lambda: date(2026, 12, 28))
+    monkeypatch.setattr(envio, "agora", lambda: datetime(2026, 12, 28, 12, tzinfo=UTC))
 
 
 def quantas(s, tabela=Atividade) -> int:
@@ -72,6 +78,20 @@ def varios() -> bytes:
     return saida.getvalue()
 
 
+def um_bit_trocado() -> bytes:
+    arquivo = bytearray(treino_fit())
+    arquivo[len(arquivo) // 2] ^= 1
+    return bytes(arquivo)
+
+
+def mentiroso(compressao: int) -> bytes:
+    """Um pacote que diz ter 1.000 bytes, mas se expande para 60 MB."""
+    saida = BytesIO()
+    with ZipFile(saida, "w", compressao) as z:
+        z.writestr("a.fit", bytes(60_000_000))
+    return saida.getvalue().replace((60_000_000).to_bytes(4, "little"), (1000).to_bytes(4, "little"))
+
+
 @pytest.mark.parametrize(
     ("conteudo", "codigo", "trecho"),
     [
@@ -81,7 +101,13 @@ def varios() -> bytes:
         (lambda: pacote(b"texto", "leia.txt"), 422, "nenhum arquivo FIT"),
         (lambda: pacote(b"texto"), 422, "não é um FIT"),
         (varios, 422, "mais de um treino"),
-        (lambda: treino_fit()[:3000], 422, "resumo de um único treino"),
+        (lambda: treino_fit()[:3000], 422, "incompleto ou corrompido"),
+        (lambda: treino_fit()[:-2] + b"\0\0", 422, "incompleto ou corrompido"),
+        (lambda: treino_fit()[:-5], 422, "incompleto ou corrompido"),
+        (lambda: um_bit_trocado(), 422, "incompleto ou corrompido"),
+        (lambda: treino_fit(CORRIDA | {"total_timer_time": 4e6}), 422, "incompleto ou corrompido"),
+        (lambda: mentiroso(ZIP_DEFLATED), 422, "não pôde ser aberto"),
+        (lambda: mentiroso(ZIP_BZIP2), 422, "não pôde ser aberto"),
         (lambda: treino_fit()[:14] + bytes(500), 422, "incompleto ou corrompido"),
         (lambda: treino_fit(tipo="course"), 422, "não é de um treino feito"),
         (lambda: arquivo_fit(sessoes=(CORRIDA, PEDAL)), 422, "resumo de um único treino"),
@@ -93,7 +119,7 @@ def varios() -> bytes:
             "data do treino",
         ),
         (
-            lambda: treino_fit(CORRIDA | {"start_time": datetime(2027, 1, 5, tzinfo=UTC)}),
+            lambda: treino_fit(CORRIDA | {"start_time": datetime(2026, 12, 28, 12, 30, tzinfo=UTC)}),
             422,
             "data do treino",
         ),
@@ -207,3 +233,68 @@ def test_o_treino_enviado_entra_na_exportacao_e_nao_nos_registros(api, sessao, c
     t = api.get("/api/dados").json()["tabelas"]
     assert [x["origem"] for x in t["atividades"]["linhas"]] == ["arquivo"]
     assert len(t["voltas"]["linhas"]) == 2
+
+
+def test_pacote_mentiroso_nao_enche_a_memoria(api):
+    pacotes = mentiroso(ZIP_BZIP2), mentiroso(ZIP_DEFLATED)
+    tracemalloc.start()
+    for conteudo in pacotes:
+        api.post(ROTA, content=conteudo)
+    pico = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert pico < 30_000_000
+
+
+@pytest.mark.parametrize("valor", [float("inf"), float("nan"), 1e300, 2**63, [1, 2], "texto"])
+@pytest.mark.parametrize(
+    "campo",
+    ["sport", "total_timer_time", "total_distance", "avg_heart_rate", "avg_power", "training_load_peak"],
+)
+def test_valor_absurdo_no_resumo_nunca_vira_erro_do_servidor(api, monkeypatch, campo, valor):
+    """O FIT deixa declarar qualquer tipo em um campo. O leitor entrega o valor como veio."""
+    ler = Decoder.read
+
+    def com_absurdo(self, *a, **k):
+        mensagens, erros = ler(self, *a, **k)
+        mensagens["session_mesgs"][0][campo] = valor
+        mensagens["lap_mesgs"][0][campo] = valor
+        mensagens["record_mesgs"][5]["power"] = valor
+        mensagens["time_in_zone_mesgs"][0]["time_in_hr_zone"][3] = valor
+        return mensagens, erros
+
+    monkeypatch.setattr(Decoder, "read", com_absurdo)
+    r = api.post(ROTA, content=treino_fit())
+    assert r.status_code in (201, 422)
+    assert r.status_code == 201 or isinstance(r.json()["detail"], str)
+    if r.status_code == 201:
+        for tela in ("atividades", "treino", "calendario", "recordes"):
+            assert api.get(f"/api/{tela}").status_code == 200
+
+
+def test_muitas_pausas_dao_o_mesmo_tempo_que_a_soma_direta():
+    comeco = datetime(2026, 12, 28, 9, tzinfo=UTC)
+    em = [comeco + timedelta(seconds=s) for s in range(400)]
+    pausas = [(comeco - timedelta(seconds=9), em[4])] + [(em[i], em[i + 7]) for i in range(10, 380, 20)]
+    parado = fit._tempo_parado(pausas, comeco)
+    for agora in em:
+        direto = sum(max(0.0, (min(f, agora) - max(d, comeco)).total_seconds()) for d, f in pausas)
+        assert parado(agora) == direto
+
+
+def presa() -> bool:
+    """Se outra conexão ainda não consegue a trava das atividades."""
+    with motor.connect() as outra:
+        return not outra.scalar(select(func.pg_try_advisory_xact_lock(TRAVA_DAS_ATIVIDADES)))
+
+
+@pytest.mark.parametrize("quem", ["envio", "exclusão", "sincronização"])
+def test_envio_exclusao_e_sincronizacao_gravam_um_de_cada_vez(api, conta, sessao, quem):  # noqa: F811
+    # O teste roda em uma transação só, então a trava fica com ele até o fim.
+    assert not presa()
+    if quem == "envio":
+        assert api.post(ROTA, content=treino_fit()).status_code == 201
+    elif quem == "exclusão":
+        assert api.delete("/api/atividades/1").status_code == 404
+    else:
+        rodar(sessao)
+    assert presa()

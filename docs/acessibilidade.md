@@ -8,6 +8,7 @@ Metas: WCAG 2.2 no nível AA, larguras de 360 a 1440 px e as duas versões mais 
 | --- | --- |
 | Regras automáticas do axe em todas as telas, com as tabelas abertas, e nos formulários com erro | `acessibilidade.spec.ts`, `metas.spec.ts`, `primeiro-acesso.ts` |
 | As mesmas regras no tema escuro, na entrada e na criação da conta também | `tema.spec.ts`, `primeiro-acesso.ts` |
+| Página de entrada: axe nos dois temas, teclado, larguras, controles de 44 px e nenhuma animação para quem pede menos movimento | `entrada.spec.ts` |
 | Contraste das cores de textos e botões nos dois temas, e dos gráficos no tema escuro | `tema.test.ts` |
 | Tab percorre todos os controles, e o foco está sempre visível | `acessibilidade.spec.ts` |
 | Zoom de 200% sem rolagem lateral | `acessibilidade.spec.ts` |

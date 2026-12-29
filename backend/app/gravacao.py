@@ -1,6 +1,6 @@
 """Gravação de dados importados. Gravar de novo atualiza a linha, sem duplicar."""
 
-from sqlalchemy import case, delete
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,14 @@ CHAVES = {
     Volta: ("atividade_id", "numero"),
     Marca: ("atividade_id", "medida", "referencia"),
 }
+
+# A sincronização inteira usa outra, em sincronizacao.py.
+TRAVA_DAS_ATIVIDADES = 605
+
+
+def travar_atividades(s: Session) -> None:
+    """Até o fim da transação, só um grava entre a sincronização e os envios. Assim, nenhum treino duplica."""
+    s.execute(select(func.pg_advisory_xact_lock(TRAVA_DAS_ATIVIDADES)))
 
 
 def tirar_ficticios(s: Session) -> None:

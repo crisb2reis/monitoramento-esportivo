@@ -73,6 +73,7 @@ O ritmo e a potência por trecho descontam as pausas do relógio e ignoram o úl
 Em **Atividades**, "Enviar arquivo .FIT" grava um treino sem usar a API. O código fica em `backend/app/envio.py` e usa a mesma leitura da sincronização. Os limites, em `TAMANHO_MAXIMO` e em `frontend/lib/entrada.ts`, precisam ser iguais.
 
 - **O que vem do resumo do arquivo:** início, fuso, modalidade, nome do perfil do relógio, distância, duração, FC média, potência média e carga (`training_load_peak`). O restante vem dos registros, como nos arquivos baixados do Garmin.
+- **Arquivo cortado ou alterado:** é recusado pela soma de verificação do FIT. Já a sincronização aproveita o que der para ler, porque não há como pedir outro arquivo.
 - **O mesmo treino:** modalidade igual e início com até 1 minuto de diferença. O envio repetido é recusado. Se o treino chegar depois pela sincronização, a versão do Garmin assume o lugar da enviada e mantém o tipo escolhido por você.
 - **Carga e médias:** sem o Garmin conectado, os dias sem arquivo contam como descanso. Envie todos os treinos do período para a tela Treino fazer sentido.
 

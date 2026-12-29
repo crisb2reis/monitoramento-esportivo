@@ -1,19 +1,224 @@
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import { redirect } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { entrar } from '../../lib/acoes.ts';
 import { api } from '../../lib/api.ts';
+import { escala } from '../../lib/escala.ts';
+import { duracao, esforco, horas, plural, ritmo, watts } from '../../lib/formato.ts';
+import { Legenda, Minis, Numero } from '../../ui/Basicos.tsx';
 import { FormularioDeAcesso } from '../../ui/FormularioDeAcesso.tsx';
+import { BarrasH, Colunas, Linhas } from '../../ui/Graficos.tsx';
+import { Hipnograma } from '../../ui/Hipnograma.tsx';
+import { Paisagem } from '../../ui/Paisagem.tsx';
+import { ZONAS } from '../../ui/zonas.ts';
+import { MARCAS, NOITE, PERCURSO, POTENCIA, RITMOS, SEMANAS, ZONAS_MIN } from './exemplos.ts';
+import './entrar.css';
 
-export const metadata: Metadata = { title: 'Entrar' };
+export const metadata: Metadata = {
+  title: { absolute: 'Monitoramento esportivo: sono, treino e evolução em um só painel' },
+  description: 'Painel para quem corre e pedala com um relógio Garmin: sono, recuperação, carga de treino, recordes e metas.',
+};
+
+// swap, e não optional: quem chega aqui está na primeira visita, e as linhas do título têm altura fixa.
+const inclinada = localFont({
+  variable: '--fonte-inclinada',
+  display: 'swap',
+  src: '../../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2',
+});
+
+const REPOSITORIO = 'https://github.com/crisb2reis/monitoramento-esportivo';
+
+/** Um pedaço de tela com números inventados. Para o leitor de tela, é uma imagem com descrição. */
+function Exemplo({ descricao, className = '', children }: { descricao: string; className?: string; children: ReactNode }) {
+  return (
+    <figure className={`exemplo ${className}`}>
+      <div role="img" aria-label={`Exemplo: ${descricao}`}>{children}</div>
+      <figcaption>Exemplo com dados inventados</figcaption>
+    </figure>
+  );
+}
+
+function AoAcordar() {
+  return (
+    <section className="ao-acordar" id="ao-acordar">
+      <div className="faixa">
+        <div className="chamada">
+          <h2>Ao acordar</h2>
+          <p>Veja como foi a noite antes de calçar o tênis. As fases do sono, o HRV e a frequência de repouso aparecem ao lado do que é normal para você.</p>
+        </div>
+        <Exemplo descricao="uma noite de sono dividida em fases, com pontuação 86, HRV de 61 ms, 47 batimentos em repouso e Body Battery em 88.">
+          <Hipnograma noite={NOITE} />
+          <div className="numeros">
+            <Numero rotulo="Pontuação do sono" valor="86" unidade="de 100" obs="média de 14 noites: 79" />
+            <Numero rotulo="HRV noturno" valor="61" unidade="ms" obs="sua faixa: 52 a 66 ms" />
+            <Numero rotulo="FC de repouso" valor="47" unidade="bpm" obs="média de 7 dias: 49 bpm" />
+            <Numero rotulo="Body Battery" valor="88" unidade="de 100" obs="ao acordar" />
+          </div>
+        </Exemplo>
+      </div>
+    </section>
+  );
+}
+
+function NoTreino() {
+  const [min, max] = [Math.min(...RITMOS), Math.max(...RITMOS)];
+  return (
+    <section className="faixa momento">
+      <div className="chamada">
+        <h2>No treino</h2>
+        <p>Reveja o caminho, o ritmo de cada quilômetro e quanto tempo você passou em cada zona. E ponha dois longões de corrida lado a lado para ver o que mudou.</p>
+      </div>
+      <Exemplo className="painel" descricao="uma corrida de 10 km em 54 minutos, com o percurso, as zonas cardíacas e o ritmo, que vai de 5:41 no primeiro quilômetro a 4:58 no último.">
+        <div className="no-treino">
+          <div className="lado-do-mapa">
+            <svg className="volta" viewBox="0 0 400 300">
+              <path className="contorno" d={PERCURSO} />
+              <path d={PERCURSO} />
+            </svg>
+            <Minis itens={[['Distância', '10,0 km'], ['Tempo', '54 min'], ['Ritmo médio', '5:25 /km'], ['FC média', '152 bpm']]} />
+            <div>
+              <div className="zonas-barra">
+                {ZONAS.map((z, i) => <div key={z.nome} className="zona" style={{ flex: `${ZONAS_MIN[i]} 1 0`, background: z.cor }} />)}
+              </div>
+              <Legenda itens={ZONAS.map((z, i) => [z.cor, `${z.nome.slice(0, 2)}: ${duracao(ZONAS_MIN[i])}`])} />
+            </div>
+          </div>
+          <div className="ritmos">
+            <BarrasH itens={RITMOS.map((v, i) => ({ rotulo: `km ${i + 1}`, valor: ritmo(v), largura: 45 + (50 * (max - v)) / (max - min), cor: 'var(--corrida)' }))} />
+          </div>
+        </div>
+      </Exemplo>
+    </section>
+  );
+}
+
+function NaSemana() {
+  return (
+    <section className="na-semana">
+      <div className="faixa momento">
+        <div className="chamada">
+          <h2>Na semana</h2>
+          <p>Corrida e pedal somados no mesmo lugar. O painel compara os últimos 7 dias com os últimos 42 e mostra quando a carga está subindo além do seu costume.</p>
+        </div>
+        <Exemplo descricao="horas de corrida e de pedal em 12 semanas, de 3 h 57 min na primeira a 7 h 19 min na última.">
+          <Legenda itens={[['var(--pedal)', 'Pedal, em cima'], ['var(--corrida)', 'Corrida, embaixo']]} />
+          <Colunas
+            semTabela
+            descricao="Horas de treino por semana"
+            eixo={escala([0, ...SEMANAS.map(([c, p]) => c + p)], 120)}
+            formatar={horas}
+            altura={300}
+            largura="min(56px, 76%)"
+            rotulos={[`há ${plural(SEMANAS.length, 'semana')}`, 'última semana']}
+            colunas={SEMANAS.map(([c, p]) => ({ dica: `Corrida: ${duracao(c)}\nPedal: ${duracao(p)}`, partes: [{ valor: c, cor: 'var(--corrida)' }, { valor: p, cor: 'var(--pedal)' }] }))}
+          />
+        </Exemplo>
+      </div>
+    </section>
+  );
+}
+
+function NoAno() {
+  return (
+    <section className="faixa momento">
+      <div className="chamada">
+        <h2>No ano</h2>
+        <p>Seus melhores tempos saem de qualquer trecho dos seus treinos, sem precisar de prova. Cadastre a próxima largada e as metas do ano e acompanhe quanto falta.</p>
+      </div>
+      <div className="grade" style={{ ['--min' as string]: '420px' }}>
+        <Exemplo descricao="melhores tempos na corrida: 1 km em 4:21, 5 km em 23:48, 10 km em 49:52 e 15 km em 1:17:10, todos melhores que a marca anterior.">
+          <h3>Melhores tempos na corrida</h3>
+          <ul className="marcas">
+            {MARCAS.map(([distancia, atual, anterior]) => (
+              <li key={distancia}>
+                <span>{distancia}</span>
+                <strong>{atual}</strong>
+                <span className="antes">antes {anterior}</span>
+              </li>
+            ))}
+          </ul>
+        </Exemplo>
+        <Exemplo descricao="curva de potência no pedal, com 248 W em 20 minutos, 20 W acima dos 90 dias anteriores.">
+          <h3>Maior potência média no pedal, em watts</h3>
+          <Linhas
+            semTabela
+            descricao="Maior potência média por duração do esforço"
+            eixo={escala([0, ...POTENCIA.flatMap(([, a, b]) => [a, b])], 200)}
+            altura={230}
+            pontas={false}
+            alinhado
+            rotulos={POTENCIA.map(([s]) => esforco(s))}
+            series={[
+              { valores: POTENCIA.map((p) => p[2]), cor: 'var(--referencia)', tracejada: true },
+              { valores: POTENCIA.map((p) => p[1]), cor: 'var(--pedal)' },
+            ]}
+            dicas={POTENCIA.map(([s, a, b]) => `${esforco(s)}\nÚltimos 90 dias: ${watts(a)}\nAnteriores: ${watts(b)}`)}
+          />
+          <Legenda traco itens={[['var(--pedal)', 'Últimos 90 dias'], ['var(--referencia)', '90 dias anteriores', 'tracejado']]} />
+        </Exemplo>
+      </div>
+    </section>
+  );
+}
+
+function Instalar() {
+  return (
+    <section className="instalar" id="instalar">
+      <div className="faixa">
+        <div className="chamada">
+          <h2>Monte o seu</h2>
+          <p>Cada pessoa instala o próprio painel, no próprio computador. Seus treinos ficam no seu banco de dados, sem anúncios nem rastreamento, e você pode baixar ou apagar tudo quando quiser.</p>
+        </div>
+        <ol className="etapas">
+          <li><h3>Instale</h3><p>Com o Docker, um comando põe o painel no ar.</p></li>
+          <li><h3>Explore</h3><p>Ele começa com dados de exemplo, para você conhecer todas as telas.</p></li>
+          <li><h3>Conecte o relógio</h3><p>Crie a chave de cifragem, como explica o README, e cadastre a sua chave pessoal do Garmin. O histórico de até 12 meses chega sozinho.</p></li>
+        </ol>
+        <div className="convites">
+          <a className="botao destaque" href={`${REPOSITORIO}#como-rodar`}>Ver como instalar</a>
+          <a className="botao contorno" href="#entrar">Já tenho o meu: entrar</a>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default async function Entrar() {
   if (!(await api.conta()).configurada) redirect('/configurar');
   return (
-    <main className="pagina-acesso">
-      <div className="painel">
-        <h1>Entrar no painel</h1>
-        <FormularioDeAcesso acao={entrar} botao="Entrar" />
-      </div>
-    </main>
+    <div className={`vitrine ${inclinada.variable}`}>
+      <a className="pular" href="#entrar">Ir para a entrada</a>
+      <header className="faixa barra">
+        <p className="marca">Monitoramento esportivo</p>
+        <a className="botao contorno" href="#instalar">Instalar</a>
+      </header>
+      <main>
+        <div className="abertura">
+          <div className="faixa primeira-dobra">
+            <div className="promessa">
+              <h1>
+                <span>Seu corpo fala.</span> <span>Treine ouvindo.</span>
+              </h1>
+              <p>Sono, recuperação, corridas e pedais do seu relógio Garmin em um só painel, para você saber como está antes de sair e o quanto evoluiu depois.</p>
+              <a className="botao destaque" href="#ao-acordar">Ver o que ele mostra</a>
+            </div>
+            <section className="painel" id="entrar" tabIndex={-1} aria-labelledby="titulo-entrar">
+              <h2 id="titulo-entrar">Entrar no painel</h2>
+              <FormularioDeAcesso acao={entrar} botao="Entrar" />
+            </section>
+          </div>
+          <Paisagem />
+        </div>
+        <AoAcordar />
+        <NoTreino />
+        <NaSemana />
+        <NoAno />
+        <Instalar />
+      </main>
+      <footer className="rodape">
+        <p className="faixa">Projeto pessoal e não comercial. Não é um produto da Garmin nem tem o apoio dela.</p>
+      </footer>
+    </div>
   );
 }

@@ -9,14 +9,15 @@ from zipfile import ZipFile
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from . import datas
 from .banco import Sessao
 from .config import config
-from .gravacao import gravar, tirar_ficticios
+from .gravacao import gravar, tirar_ficticios, travar_atividades
 from .modelos import Atividade, Marca, Usuario, Volta
-from .rotas import Id
+from .rotas import MAIOR_INTEIRO, Id
 
 if TYPE_CHECKING:
     from .garmin.fit import Arquivo
@@ -31,12 +32,21 @@ NOMES = {"corrida": "Corrida", "pedal": "Pedal"}
 NOME_MAXIMO = 80
 # O relógio e o Garmin Connect podem arredondar o começo de um jeito diferente.
 MESMO_TREINO = timedelta(minutes=1)
+# Um pouco além das provas mais longas. Acima disso, o número é falha do arquivo.
+DURACAO_MAXIMA_S = 7 * 86_400
+DISTANCIA_MAXIMA_M = 5_000_000
+# O relógio pode estar um pouco adiantado.
+TOLERANCIA = timedelta(minutes=10)
 # O relógio marca 1989 enquanto não acerta a hora.
 PRIMEIRO_ANO = 2000
 
 NAO_E_FIT = 'Este arquivo não é um FIT. No Garmin Connect, abra o treino e use "Exportar original"'
 GRANDE = "O arquivo passa de 10 MB. O de um treino costuma ter menos de 5 MB"
 INCOMPLETO = "O arquivo está incompleto ou corrompido. Exporte de novo"
+
+
+def agora() -> datetime:
+    return datetime.now(UTC)
 
 
 class Enviada(BaseModel):
@@ -86,9 +96,13 @@ def ler_arquivo(conteudo: bytes) -> "Arquivo":
     if conteudo[8:12] != b".FIT":
         raise HTTPException(422, NAO_E_FIT)
     try:
-        return fit.ler(conteudo)
+        arquivo = fit.ler(conteudo)
     except fit.ArquivoInvalido:
         raise HTTPException(422, INCOMPLETO) from None
+    # A sincronização aproveita o que der. Aqui a pessoa pode exportar de novo.
+    if not arquivo.integro:
+        raise HTTPException(422, INCOMPLETO)
+    return arquivo
 
 
 def nome_do_perfil(valor: object, modalidade: str) -> str:
@@ -107,35 +121,32 @@ def linha(arquivo: "Arquivo") -> dict:
     s = arquivo.sessao
     if not s:
         raise HTTPException(422, "O arquivo não traz o resumo de um único treino. Exporte de novo")
-    modalidade = MODALIDADES.get(s.get("sport"))
+    modalidade = MODALIDADES.get(str(s.get("sport")))
     if modalidade is None:
         raise HTTPException(422, "O painel acompanha só corrida e pedal")
 
     def numero(campo: str) -> int | float | None:
         valor = s.get(campo)
-        return valor if isinstance(valor, int | float) and valor >= 0 else None
+        return valor if isinstance(valor, int | float) and 0 <= valor <= MAIOR_INTEIRO else None
 
     inicio, duracao = s.get("start_time"), conversao.inteiro(numero("total_timer_time"))
-    if not duracao:
+    distancia = conversao.inteiro(numero("total_distance"))
+    if not duracao or duracao > DURACAO_MAXIMA_S or (distancia or 0) > DISTANCIA_MAXIMA_M:
         raise HTTPException(422, INCOMPLETO)
-    if not isinstance(inicio, datetime) or inicio.year < PRIMEIRO_ANO:
+    if not isinstance(inicio, datetime) or inicio.year < PRIMEIRO_ANO or inicio > agora() + TOLERANCIA:
         raise HTTPException(422, "A data do treino no arquivo não é válida")
     desvio = arquivo.desvio_utc_min
     if desvio is None:
         desvio = round(inicio.astimezone(config.fuso_horario).utcoffset().total_seconds() / 60)
-    dia = datas.relogio_local(inicio, desvio).date()
-    # Quem treina a leste pode já estar no dia seguinte.
-    if dia > datas.hoje() + timedelta(days=1):
-        raise HTTPException(422, "A data do treino no arquivo não é válida")
     return leitura.colunas_do_arquivo(modalidade, arquivo) | {
         "origem": ORIGEM,
         "id_origem": f"{modalidade}-{int(inicio.timestamp())}",
         "inicio": inicio,
         "desvio_utc_min": desvio,
-        "data_local": dia,
+        "data_local": datas.relogio_local(inicio, desvio).date(),
         "modalidade": modalidade,
         "nome": nome_do_perfil(s.get("sport_profile_name"), modalidade),
-        "distancia_m": conversao.inteiro(numero("total_distance")) or None,
+        "distancia_m": distancia or None,
         "duracao_s": duracao,
         "fc_media": conversao.inteiro(numero("avg_heart_rate")) or None,
         "carga": numero("training_load_peak"),
@@ -184,23 +195,29 @@ def enviar_arquivo(s: Sessao, conteudo: Annotated[bytes, Depends(corpo)]) -> Env
     from .garmin import marcas
 
     arquivo = ler_arquivo(conteudo)
-    nova = linha(arquivo)
+    try:
+        nova = linha(arquivo)
+        melhores = marcas.melhores(nova["modalidade"], arquivo)
+    except (ArithmeticError, AttributeError, LookupError, TypeError, ValueError):
+        # Um campo com um tipo que o formato não prevê. O texto do erro poderia trazer dados.
+        raise HTTPException(422, INCOMPLETO) from None
     # Bloqueia a conta: dois envios do mesmo treino esperam um pelo outro, e nada entra se ela foi apagada.
     if s.scalar(select(Usuario.id).with_for_update()) is None:
         raise HTTPException(401, "Entre para continuar")
+    travar_atividades(s)
     tirar_ficticios(s)
     if s.scalar(select(Atividade.id).where(mesmo_treino(nova["modalidade"], nova["inicio"])).limit(1)):
         s.rollback()
         raise HTTPException(409, "Este treino já está no painel")
-    gravar(s, Atividade, [nova])
-    id_ = s.scalars(
-        select(Atividade.id).where(Atividade.origem == ORIGEM, Atividade.id_origem == nova["id_origem"])
-    ).one()
-    for tabela, linhas in (
-        (Volta, arquivo.voltas),
-        (Marca, marcas.melhores(nova["modalidade"], arquivo)),
-    ):
-        gravar(s, tabela, [x | {"atividade_id": id_} for x in linhas])
+    try:
+        gravar(s, Atividade, [nova])
+        chave = (Atividade.origem == ORIGEM) & (Atividade.id_origem == nova["id_origem"])
+        id_ = s.scalars(select(Atividade.id).where(chave)).one()
+        for tabela, linhas in ((Volta, arquivo.voltas), (Marca, melhores)):
+            gravar(s, tabela, [x | {"atividade_id": id_} for x in linhas])
+    except DataError:
+        s.rollback()
+        raise HTTPException(422, INCOMPLETO) from None
     s.commit()
     registro.info("Um treino foi enviado por arquivo")
     return Enviada(id=id_)
@@ -209,7 +226,9 @@ def enviar_arquivo(s: Sessao, conteudo: Annotated[bytes, Depends(corpo)]) -> Env
 @rotas.delete("/{id}", status_code=204)
 def excluir_enviada(s: Sessao, id: Id) -> Response:
     """Só os treinos enviados. Os do Garmin voltariam na próxima sincronização."""
-    a = s.get(Atividade, id)
+    # A sincronização pode estar assumindo este treino agora.
+    travar_atividades(s)
+    a = s.get(Atividade, id, populate_existing=True)
     if a is None:
         raise HTTPException(404, "Atividade não encontrada")
     if a.origem != ORIGEM:
