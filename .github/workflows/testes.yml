@@ -1,0 +1,114 @@
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_PYTHON: '3.13'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      banco:
+        image: postgres:17
+        env:
+          POSTGRES_USER: painel
+          POSTGRES_PASSWORD: painel-local
+          POSTGRES_DB: painel_teste
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U painel" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL_TESTE: postgresql+psycopg://painel:painel-local@localhost:5432/painel_teste
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: pipx install uv
+      - run: uv sync --locked
+      - name: Estilo
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Testes
+        run: uv run pytest --cov
+      - name: Cobertura mínima de 80% nos cálculos e na integração com o Garmin
+        run: |
+          uv run coverage report --include='app/calculos.py' --fail-under=80
+          uv run coverage report --include='app/garmin/*' --fail-under=80
+      - name: Migrações iguais aos modelos
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_TESTE }}
+        run: uv run alembic upgrade head && uv run alembic check
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Tipos
+        run: npm run tipos
+      - name: Estilo
+        run: npm run estilo
+      - name: Testes
+        run: npm test
+
+  telas:
+    name: Telas no navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      banco:
+        image: postgres:17
+        env:
+          POSTGRES_USER: painel
+          POSTGRES_PASSWORD: painel-local
+          POSTGRES_DB: painel_telas
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U painel" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pipx install uv
+      - run: npm ci
+      - run: uv sync --locked
+        working-directory: backend
+      - name: Contrato da API em dia no frontend
+        run: npm run tipos:gerar && git diff --exit-code
+      # Usa o Chrome que já vem na máquina do GitHub.
+      - name: Testes
+        run: npm run test:telas

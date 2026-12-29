@@ -9,6 +9,8 @@ URL = os.environ.get(
 )
 os.environ["DATABASE_URL"] = URL
 os.environ["GARMIN_PERSONAL_API_KEY"] = ""
+# Endereço sem servidor: um teste que esqueça de simular o Garmin falha em vez de chamar a API real.
+os.environ["GARMIN_PERSONAL_API_BASE_URL"] = "http://127.0.0.1:9"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config as ConfigAlembic  # noqa: E402

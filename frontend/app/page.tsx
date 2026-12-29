@@ -17,13 +17,9 @@ const FASES: { fase: NomeFase; nome: string; cor: string }[] = [
 const POSICAO = { abaixo: 'abaixo da sua faixa', dentro: 'na sua faixa', acima: 'acima da sua faixa' };
 
 function Hipnograma({ noite }: { noite: Noite }) {
-  let t = 0;
-  const blocos = noite.fases.map((f) => {
-    const inicio = t;
-    t += f.minutos;
-    return { ...f, inicio };
-  });
-  const total = t;
+  const somar = (fases: Noite['fases']) => fases.reduce((s, f) => s + f.minutos, 0);
+  const blocos = noite.fases.map((f, i) => ({ ...f, inicio: somar(noite.fases.slice(0, i)) }));
+  const total = somar(noite.fases);
   if (!total) return null;
   return (
     <div className="fases">
@@ -33,7 +29,7 @@ function Hipnograma({ noite }: { noite: Noite }) {
           <div className="fase" key={fase}>
             <div>
               {nome}
-              <small>{duracao(da.reduce((s, b) => s + b.minutos, 0))}</small>
+              <small>{duracao(somar(da))}</small>
             </div>
             <div className="trilho" aria-hidden="true">
               {da.map((b) => (

@@ -6,6 +6,9 @@ next-env.d.ts
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.coverage
+test-results/
+playwright-report/
 
 # Chaves e dados pessoais: nunca versionar
 .env
