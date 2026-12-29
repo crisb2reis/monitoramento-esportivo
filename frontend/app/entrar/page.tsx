@@ -67,10 +67,10 @@ function NoTreino() {
     <section className="faixa momento">
       <div className="chamada">
         <h2>No treino</h2>
-        <p>Reveja o caminho, o ritmo de cada quilômetro e quanto tempo você passou em cada zona. Dá para pôr dois treinos lado a lado e ver o que mudou.</p>
+        <p>Reveja o caminho, o ritmo de cada quilômetro e quanto tempo você passou em cada zona. E ponha dois longões de corrida lado a lado para ver o que mudou.</p>
       </div>
       <Exemplo className="painel" descricao="uma corrida de 10 km em 54 minutos, com o percurso, as zonas cardíacas e o ritmo, que vai de 5:41 no primeiro quilômetro a 4:58 no último.">
-        <div className="treino">
+        <div className="no-treino">
           <div className="lado-do-mapa">
             <svg className="volta" viewBox="0 0 400 300">
               <path className="contorno" d={PERCURSO} />
@@ -95,7 +95,7 @@ function NoTreino() {
 
 function NaSemana() {
   return (
-    <section className="semana">
+    <section className="na-semana">
       <div className="faixa momento">
         <div className="chamada">
           <h2>Na semana</h2>
@@ -127,7 +127,7 @@ function NoAno() {
         <p>Seus melhores tempos saem de qualquer trecho dos seus treinos, sem precisar de prova. Cadastre a próxima largada e as metas do ano e acompanhe quanto falta.</p>
       </div>
       <div className="grade" style={{ ['--min' as string]: '420px' }}>
-        <Exemplo descricao="melhores tempos na corrida: 1 km em 4:21, 5 km em 23:48, 10 km em 49:52 e 21,1 km em 1:52:36, todos melhores que a marca anterior.">
+        <Exemplo descricao="melhores tempos na corrida: 1 km em 4:21, 5 km em 23:48, 10 km em 49:52 e 15 km em 1:17:10, todos melhores que a marca anterior.">
           <h3>Melhores tempos na corrida</h3>
           <ul className="marcas">
             {MARCAS.map(([distancia, atual, anterior]) => (
@@ -173,7 +173,7 @@ function Instalar() {
         <ol className="etapas">
           <li><h3>Instale</h3><p>Com o Docker, um comando põe o painel no ar.</p></li>
           <li><h3>Explore</h3><p>Ele começa com dados de exemplo, para você conhecer todas as telas.</p></li>
-          <li><h3>Conecte o relógio</h3><p>Cadastre a sua chave pessoal do Garmin. O histórico de até 12 meses chega sozinho.</p></li>
+          <li><h3>Conecte o relógio</h3><p>Crie a chave de cifragem, como explica o README, e cadastre a sua chave pessoal do Garmin. O histórico de até 12 meses chega sozinho.</p></li>
         </ol>
         <div className="convites">
           <a className="botao destaque" href={`${REPOSITORIO}#como-rodar`}>Ver como instalar</a>

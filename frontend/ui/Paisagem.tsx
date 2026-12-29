@@ -1,9 +1,9 @@
 const LARGURA = 1440;
 const ALTURA = 520;
 
-/** Altura de cada camada, feita de ondas somadas. Sempre igual, para o servidor e o navegador concordarem. */
 /** Picos de 0 a 1, com subida e descida retas. */
 const picos = (x: number, distancia: number) => 1 - Math.abs(((x / distancia) % 1) * 2 - 1);
+/** Altura de cada camada, feita de ondas somadas. Sempre igual, para o servidor e o navegador concordarem. */
 const serra = (x: number) => 352 - 34 * Math.sin(x / 250 + 0.4) - 78 * picos(x + 60, 233) - 34 * picos(x + 20, 89) - 10 * picos(x, 31);
 const morro = (x: number) => 370 - 34 * Math.sin(x / 260 + 2.2) - 16 * Math.abs(Math.sin(x / 88 + 0.5));
 const estrada = (x: number) => 452 - x * 0.035 - 12 * Math.sin(x / 190 + 0.8);

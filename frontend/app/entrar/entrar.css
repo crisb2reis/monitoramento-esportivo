@@ -59,14 +59,14 @@
 .ao-acordar .chamada { margin-bottom: 40px; }
 .ao-acordar .chamada p { color: var(--claro); }
 .momento { padding-block: clamp(64px, 9vw, 112px); display: flex; flex-direction: column; gap: clamp(28px, 4vw, 48px); }
-.semana { background: var(--painel); }
-.treino { display: grid; gap: 32px 56px; }
+.na-semana { background: var(--painel); }
+.no-treino { display: grid; gap: 32px 56px; }
 .lado-do-mapa { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .volta { width: 100%; max-height: 300px; fill: none; stroke: var(--corrida); stroke-width: 6; stroke-linejoin: round; }
 .volta .contorno { stroke: var(--trilha); stroke-width: 18; }
 .ritmos { --alt: 24px; }
 .ritmos .barras { gap: 10px; }
-@media (min-width: 900px) { .treino { grid-template-columns: 1fr 1fr; align-items: center; } }
+@media (min-width: 900px) { .no-treino { grid-template-columns: 1fr 1fr; align-items: center; } }
 .marcas { list-style: none; margin: 0; padding: 0; }
 .marcas li { display: grid; grid-template-columns: 5.5em 1fr auto; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
 .marcas strong { font: 700 clamp(32px, 4vw, 44px)/1.1 var(--titulo); font-variant-numeric: tabular-nums; }

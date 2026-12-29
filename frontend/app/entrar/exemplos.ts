@@ -27,7 +27,7 @@ export const MARCAS: [distancia: string, atual: string, anterior: string][] = [
   ['1 km', '4:21', '4:29'],
   ['5 km', '23:48', '24:31'],
   ['10 km', '49:52', '51:10'],
-  ['21,1 km', '1:52:36', '1:56:04'],
+  ['15 km', '1:17:10', '1:19:30'],
 ];
 /** Maior potência média, em watts, para cada duração em segundos. */
 export const POTENCIA: [segundos: number, atual: number, anterior: number][] = [
