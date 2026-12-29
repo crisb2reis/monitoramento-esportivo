@@ -130,12 +130,15 @@ tr.escolhida { background: var(--painel); }
 .dia { min-width: 0; height: 96px; padding: 7px clamp(3px, 0.8vw, 9px); border: 2px solid transparent; border-radius: 8px; color: var(--texto); font-weight: 500; font-size: 15px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; }
 .dia.futuro { color: #6b7683; }
 .dia[aria-current] { border-color: var(--marinho); }
+.numero-do-dia { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.pontos { font-weight: 700; letter-spacing: 1px; }
 .dia .treino { display: flex; align-items: center; gap: 5px; font-weight: 600; }
 .dia .cor { width: 10px; height: 10px; box-shadow: 0 0 0 1.5px #fff; }
 .item { display: flex; gap: 10px; }
 .item .cor { margin-top: 7px; }
 @media (max-width: 520px) {
   .dia { height: 76px; font-size: 14px; }
+  .dia .pontos { font-size: 12px; letter-spacing: 0; }
   /* A cor vira um traço sobre a distância, para o número caber na coluna. */
   .dia .treino { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; line-height: 1.2; }
   .dia .cor { width: 24px; height: 5px; }

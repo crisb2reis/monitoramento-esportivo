@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Path, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import calculos, esquemas
+from . import calculos, datas, esquemas
 from .banco import Sessao
 from .datas import relogio_local
 from .modelos import Atividade, Hrv, Mes, Noite, Progresso, ResumoDiario
@@ -18,14 +18,17 @@ MAIOR_INTEIRO = 2**31 - 1
 Id = Annotated[int, Path(ge=1, le=MAIOR_INTEIRO)]
 IdOpcional = Annotated[int | None, Query(ge=1, le=MAIOR_INTEIRO)]
 
+# Mais de dez anos de treinos em uma única lista.
+MAXIMO_DE_ATIVIDADES = 5000
+
 # Um registro por dia em cada uma.
 DIARIAS = (Noite, Hrv, ResumoDiario)
 
 
 def ultima_data(s: Session) -> date | None:
     # As atividades contam: há quem só use o relógio para treinar.
-    datas = (*(t.data for t in DIARIAS), Atividade.data_local)
-    return max(filter(None, (s.scalar(select(func.max(c))) for c in datas)), default=None)
+    colunas = (*(t.data for t in DIARIAS), Atividade.data_local)
+    return max(filter(None, (s.scalar(select(func.max(c))) for c in colunas)), default=None)
 
 
 def ultimo_dia(s: Session) -> date:
@@ -116,8 +119,8 @@ def detalhe(a: Atividade, tipo: str | None) -> dict:
 @rotas.get("/situacao", response_model=esquemas.Situacao)
 def situacao(s: Sessao):
     dia = ultima_data(s)
-    datas = (*(t.data for t in DIARIAS), Atividade.data_local)
-    origens = (s.scalar(select(c.class_.origem).where(c == dia).limit(1)) for c in datas)
+    colunas = (*(t.data for t in DIARIAS), Atividade.data_local)
+    origens = (s.scalar(select(c.class_.origem).where(c == dia).limit(1)) for c in colunas)
     return {"origem": next(filter(None, origens), None), "ultimo_dia": dia}
 
 
@@ -128,8 +131,12 @@ def hoje(s: Sessao):
     n, hrv, resumo_do_dia = dias[-1].noite, dias[-1].hrv, dias[-1].resumo
     treino = s.scalar(select(Atividade).order_by(Atividade.data_local.desc(), Atividade.id.desc()).limit(1))
     tem_faixa = hrv.faixa_min is not None and hrv.faixa_max is not None
+    # Os dados fictícios terminam em uma data fixa, então não estão atrasados.
+    em_dia = situacao(s)["origem"] == "ficticio" or data >= datas.hoje()
     return {
         "data": data,
+        "noite_chegou": em_dia and n.duracao_s is not None,
+        "ultima_noite": s.scalar(select(func.max(Noite.data)).where(Noite.duracao_s.is_not(None))),
         "noite": {
             "sono_min": minutos(n.duracao_s),
             "pontuacao": n.pontuacao,
@@ -198,7 +205,7 @@ def evolucao(s: Sessao):
 def atividades(
     s: Sessao,
     modalidade: esquemas.Modalidade | None = None,
-    limite: Annotated[int, Query(ge=1, le=200)] = 12,
+    limite: Annotated[int, Query(ge=1, le=MAXIMO_DE_ATIVIDADES)] = 12,
     inicio: Annotated[int, Query(ge=0, le=MAIOR_INTEIRO)] = 0,
 ):
     data = ultimo_dia(s)
@@ -236,8 +243,8 @@ def corrigir_tipo(s: Sessao, id: Id, escolha: esquemas.EscolhaDeTipo):
 @rotas.get("/calendario", response_model=esquemas.Calendario)
 def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$")] = None):
     hoje = ultimo_dia(s)
-    datas = (Atividade.data_local, *(t.data for t in DIARIAS))
-    com_dados = {f"{d:%Y-%m}" for coluna in datas for d in s.scalars(select(coluna))}
+    colunas = (Atividade.data_local, *(t.data for t in DIARIAS))
+    com_dados = {f"{d:%Y-%m}" for coluna in colunas for d in s.scalars(select(coluna))}
     mes = mes or f"{hoje:%Y-%m}"
     if mes not in com_dados:
         raise HTTPException(404, "Não há dados neste mês")
@@ -248,6 +255,7 @@ def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^20[0-9]{2}
     for a in desde(s, primeiro, ultimo):
         treinos.setdefault(a.data_local, []).append(a)
 
+    inicio = inicio_dos_treinos(s)
     dias = []
     for d in dias_entre(s, primeiro, ultimo):
         do_dia = treinos.get(d.data, [])
@@ -269,8 +277,9 @@ def calendario(s: Sessao, mes: Annotated[str | None, Query(pattern=r"^20[0-9]{2}
         "meses": sorted(com_dados),
         "total_treinos": len(todos),
         "total_min": sum(a.duracao_s for a in todos) / 60,
-        # Hoje ainda pode ter treino, então não conta.
-        "dias_sem_treino": sum(1 for d in dias if d["data"] < hoje and not d["treinos"]),
+        # Hoje ainda pode ter treino, então não conta. Antes do primeiro dia com dados, não se sabe.
+        "dias_sem_treino": sum(1 for d in dias if inicio <= d["data"] < hoje and not d["treinos"]),
+        "limites_de_carga": calculos.LIMITES_DE_CARGA,
         "dias": dias,
     }
 

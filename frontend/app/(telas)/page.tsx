@@ -5,7 +5,7 @@ import { comDados } from '../../ui/Tela.tsx';
 import { api } from '../../lib/api.ts';
 import { diasEntre, somarDias } from '../../lib/datas.ts';
 import { escala } from '../../lib/escala.ts';
-import { bpm, diaMes, diaMesLongo, duracao, horas, inteiro, milissegundos, nomeDoDia, ou, semanaDiaMes } from '../../lib/formato.ts';
+import { bpm, diaMes, diaMesLongo, duracao, horas, inteiro, maiuscula, milissegundos, nomeDoDia, ou, semanaDiaMes } from '../../lib/formato.ts';
 import type { Noite, NomeFase } from '../../lib/tipos.ts';
 import { Ir } from '../../ui/Ir.tsx';
 
@@ -55,10 +55,20 @@ function Hipnograma({ noite }: { noite: Noite }) {
   );
 }
 
-function titulo(noite: Noite, posicao: keyof typeof POSICAO | null): string {
-  if (noite.sono_min === null) return 'Ainda não há dados de sono desta noite';
+function titulo(noite: Noite, chegou: boolean, posicao: keyof typeof POSICAO | null): string {
+  if (!chegou || noite.sono_min === null) return 'Ainda não há dados de sono desta noite';
   const sono = `Você dormiu ${duracao(noite.sono_min)}`;
   return posicao ? `${sono} e o HRV está ${POSICAO[posicao]}` : sono;
+}
+
+const nomeDaNoite = (d: string) => `noite de ${nomeDoDia(somarDias(d, -1))} para ${nomeDoDia(d)}, ${diaMesLongo(d)}`;
+
+function subtitulo(data: string, chegou: boolean, ultima: string | null): string {
+  if (chegou) return `${maiuscula(nomeDaNoite(data))}.`;
+  if (ultima === null) return 'Nenhuma noite foi registrada ainda.';
+  return ultima === data
+    ? `Os números abaixo são da última noite registrada, a ${nomeDaNoite(ultima)}.`
+    : `A última noite registrada é a ${nomeDaNoite(ultima)}. O que já chegou de ${diaMes(data)} está abaixo.`;
 }
 
 export default comDados(async function Hoje() {
@@ -68,8 +78,8 @@ export default comDados(async function Hoje() {
 
   return (
     <Moldura
-      titulo={titulo(noite, r.posicao_hrv)}
-      sub={`Noite de ${nomeDoDia(somarDias(data, -1))} para ${nomeDoDia(data)}, ${diaMesLongo(data)}.`}
+      titulo={titulo(noite, r.noite_chegou, r.posicao_hrv)}
+      sub={subtitulo(data, r.noite_chegou, r.ultima_noite)}
       faixa={
         <>
           <Bloco>{() => Hipnograma({ noite })}</Bloco>

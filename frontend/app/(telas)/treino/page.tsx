@@ -52,7 +52,7 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
               }))}
             />}
           </Bloco>
-          <p className="aviso" style={{ marginTop: 10 }}>O filtro muda só o gráfico acima.</p>
+          <p className="aviso" style={{ marginTop: 10 }}>A semana em andamento não entra. O filtro muda só este gráfico.</p>
           <div className="numeros">
             <Numero rotulo="Corrida" valor={decimal(ultima.corrida.km)} unidade="km" obs={duracao(ultima.corrida.minutos)} />
             <Numero rotulo="Pedal" valor={decimal(ultima.pedal.km)} unidade="km" obs={duracao(ultima.pedal.minutos)} />

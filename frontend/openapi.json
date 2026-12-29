@@ -254,7 +254,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 200,
+              "maximum": 5000,
               "minimum": 1,
               "default": 12,
               "title": "Limite"
@@ -766,6 +766,13 @@
             "type": "integer",
             "title": "Dias Sem Treino"
           },
+          "limites_de_carga": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Limites De Carga"
+          },
           "dias": {
             "items": {
               "$ref": "#/components/schemas/DiaDoCalendario"
@@ -781,6 +788,7 @@
           "total_treinos",
           "total_min",
           "dias_sem_treino",
+          "limites_de_carga",
           "dias"
         ],
         "title": "Calendario"
@@ -1281,6 +1289,22 @@
             "format": "date",
             "title": "Data"
           },
+          "noite_chegou": {
+            "type": "boolean",
+            "title": "Noite Chegou"
+          },
+          "ultima_noite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima Noite"
+          },
           "noite": {
             "$ref": "#/components/schemas/Noite"
           },
@@ -1364,6 +1388,8 @@
         "type": "object",
         "required": [
           "data",
+          "noite_chegou",
+          "ultima_noite",
           "noite",
           "faixa_hrv",
           "posicao_hrv",

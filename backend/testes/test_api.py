@@ -3,8 +3,9 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
+from app import datas
 from app.ficticios.carregar import carregar
 from app.main import app
 from app.modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
@@ -142,6 +143,40 @@ def test_o_mesmo_indicador_tem_o_mesmo_valor_em_todas_as_telas(api, com_dados):
     treino = api.get("/api/treino").json()
     semana = [d["carga"] for d in dias.values() if "2026-12-22" <= d["data"] <= "2026-12-28"]
     assert treino["carga"][-1]["curta"] == pytest.approx(sum(semana) / 7)
+
+
+def test_noite_pendente_so_com_dados_reais(api, com_dados, monkeypatch):
+    r = api.get("/api/hoje").json()
+    assert (r["noite_chegou"], r["ultima_noite"]) == (True, "2026-12-28")
+    # Com dados do Garmin, a noite de ontem não passa por noite de hoje.
+    for tabela in (Noite, Hrv, ResumoDiario, Atividade):
+        com_dados.execute(update(tabela).values(origem="garmin"))
+    monkeypatch.setattr(datas, "hoje", lambda: date(2026, 12, 29))
+    assert api.get("/api/hoje").json()["noite_chegou"] is False
+    monkeypatch.setattr(datas, "hoje", lambda: date(2026, 12, 28))
+    assert api.get("/api/hoje").json()["noite_chegou"] is True
+    com_dados.execute(delete(Noite).where(Noite.data == date(2026, 12, 28)))
+    r = api.get("/api/hoje").json()
+    assert (r["data"], r["noite_chegou"], r["ultima_noite"]) == ("2026-12-28", False, "2026-12-27")
+
+
+def test_calendario_nao_conta_dias_antes_dos_dados(api, com_dados):
+    for tabela, dia in ((Noite, Noite.data), (Hrv, Hrv.data), (ResumoDiario, ResumoDiario.data)):
+        com_dados.execute(delete(tabela).where(dia < date(2026, 12, 27)))
+    com_dados.execute(delete(Atividade).where(Atividade.data_local < date(2026, 12, 27)))
+    assert api.get("/api/calendario").json()["dias_sem_treino"] == 0
+
+
+def test_dois_treinos_no_dia_aparecem_e_somam_a_carga(api, com_dados):
+    a = com_dados.scalars(select(Atividade).order_by(Atividade.data_local.desc())).first()
+    outra = Atividade(origem="ficticio", id_origem="dupla", modalidade="pedal", nome="Volta", carga=30)
+    outra.data_local, outra.inicio, outra.duracao_s = a.data_local, a.inicio, 1800
+    outra.desvio_utc_min, outra.distancia_m = a.desvio_utc_min, 10_000
+    com_dados.add(outra)
+    com_dados.flush()
+    dia = next(d for d in api.get("/api/calendario").json()["dias"] if d["data"] == f"{a.data_local}")
+    assert {t["nome"] for t in dia["treinos"]} == {a.nome, "Volta"}
+    assert dia["carga"] == a.carga + 30
 
 
 def test_treino_mais_novo_que_a_ultima_noite_conta(api, com_dados):

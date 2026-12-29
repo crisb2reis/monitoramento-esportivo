@@ -16,10 +16,17 @@ import { Ir } from '../../../ui/Ir.tsx';
 export const metadata: Metadata = { title: 'Atividades' };
 
 const POR_VEZ = 12;
-const MAXIMO = 200;
+const MAXIMO = 5000;
 
 function Trechos({ a }: { a: Detalhe }) {
-  if (!a.trechos.length || a.trecho_km === null) return null;
+  if (!a.trechos.length || a.trecho_km === null) {
+    return (
+      <div>
+        <h3>{a.modalidade === 'corrida' ? 'Ritmo por quilômetro' : 'Potência por trecho'}</h3>
+        <p>{a.modalidade === 'corrida' ? 'Sem dado de ritmo por quilômetro.' : 'Sem dado de potência. Ele exige um medidor de potência na bicicleta.'}</p>
+      </div>
+    );
+  }
   const passo = a.trecho_km;
   const min = Math.min(...a.trechos);
   const max = Math.max(...a.trechos);
@@ -84,14 +91,20 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
   const id = Number(await parametro(searchParams, 'id'));
 
   const lista = await api.atividades({ modalidade, limite });
-  const escolhido = Number.isInteger(id) && id > 0 ? id : lista.itens[0]?.id;
+  let escolhido = Number.isInteger(id) && id > 0 ? id : lista.itens[0]?.id;
   // O detalhe que falha não derruba a lista.
-  const atual = escolhido === undefined ? null : await tentar(api.atividade(escolhido));
+  const detalhe = (n?: number) => (n === undefined ? null : tentar(api.atividade(n)));
+  let atual = await detalhe(escolhido);
+  if (atual && modalidade && atual.modalidade !== modalidade) {
+    // Um endereço com o filtro de uma modalidade e o treino de outra: vale o filtro.
+    escolhido = lista.itens[0]?.id;
+    atual = await detalhe(escolhido);
+  }
   const ir = (p: { id?: number; limite?: number }) =>
     endereco('/atividades', { modalidade, limite: limite === POR_VEZ ? undefined : limite, ...p });
 
   return (
-    <Moldura titulo={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas`} sub="Escolha um treino para ver os detalhes.">
+    <Moldura titulo={`${plural(lista.ultimas_4_semanas, 'treino')} nas últimas 4 semanas`} sub={lista.itens.length ? 'Escolha um treino para ver os detalhes.' : 'Nenhum treino para mostrar com este filtro.'}>
       <div className="lado">
         <div className="secao">
           <FiltroModalidade valor={filtro} rota="/atividades" />
@@ -123,9 +136,10 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
               </tbody>
             </table>
           </div>
+          {lista.itens.length > 0 && <p className="nota">Mostrando {lista.itens.length} de {plural(lista.total, 'treino')}.</p>}
           {lista.total > limite && limite < MAXIMO && (
             <div>
-              <Ir className="botao" scroll={false} prefetch={false} href={ir({ id: escolhido, limite: limite + POR_VEZ })}>Mostrar mais</Ir>
+              <Ir className="botao" scroll={false} prefetch={false} href={ir({ id: escolhido, limite: limite * 2 })}>Mostrar mais</Ir>
             </div>
           )}
         </div>

@@ -50,8 +50,22 @@ test('Atividades filtra, mostra mais e abre o detalhe', async ({ page }) => {
   await linhas.nth(19).getByRole('link').click();
   await expect(detalhe).toContainText('Longão');
   await expect(detalhe).toContainText('dom, 29 nov');
+  const corrida = new URL(page.url()).searchParams.get('id');
   await page.getByRole('link', { name: 'Pedal', exact: true }).click();
   await expect(detalhe).toContainText('Potência média a cada');
+  // O filtro vale mais que um treino de outra modalidade no endereço.
+  await page.goto(`/atividades?modalidade=pedal&id=${corrida}`);
+  await expect(detalhe).toContainText('Potência média a cada');
+  await expect(page.locator('tr.escolhida')).toHaveCount(1);
+  // Dá para chegar à atividade mais antiga.
+  await page.goto('/atividades');
+  const mais = page.getByRole('link', { name: 'Mostrar mais' });
+  const total = Number((await page.getByText(/^Mostrando 12 de/).innerText()).match(/de (\d+)/)![1]);
+  for (let n = 24; n / 2 < total; n *= 2) {
+    await mais.click();
+    await expect(linhas).toHaveCount(Math.min(n, total));
+  }
+  await expect(mais).toHaveCount(0);
 });
 
 test('o tipo do treino pode ser corrigido e desfeito', async ({ page }, info) => {
