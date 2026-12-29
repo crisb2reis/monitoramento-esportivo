@@ -1,5 +1,6 @@
 """Gravação de dados importados. Gravar de novo atualiza a linha, sem duplicar."""
 
+from sqlalchemy import case
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -26,4 +27,8 @@ def gravar(s: Session, tabela: type, linhas: list[dict]) -> None:
     chave = CHAVES[tabela]
     comando = insert(tabela)
     novos = {c: comando.excluded[c] for c in linhas[0] if c not in chave}
+    if tabela is Atividade:
+        # Quem troca o esporte no Garmin perde o tipo escolhido, que não existe na outra modalidade.
+        mesma = Atividade.modalidade == comando.excluded.modalidade
+        novos["tipo_manual"] = case((mesma, Atividade.tipo_manual))
     s.execute(comando.on_conflict_do_update(index_elements=chave, set_=novos), linhas)

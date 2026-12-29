@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from . import calculos, esquemas
 from .banco import Sessao
 from .datas import relogio_local
-from .modelos import Atividade, Hrv, Mes, Noite, ResumoDiario
+from .modelos import Atividade, Hrv, Mes, Noite, Progresso, ResumoDiario
 
 rotas = APIRouter(prefix="/api")
 
@@ -91,9 +91,13 @@ def tipos(s: Session) -> dict[int, str | None]:
     return calculos.tipos_de_treino(s.execute(select(*campos, Atividade.zonas_s, Atividade.tipo_manual)))
 
 
-def primeiro_dia(s: Session) -> date | None:
+def inicio_dos_treinos(s: Session) -> date:
+    """O dia a partir do qual a falta de treino quer dizer descanso, e não dado que ainda não chegou."""
     colunas = (Atividade.data_local, *(t.data for t in DIARIAS))
-    return min(filter(None, (s.scalar(select(func.min(c))) for c in colunas)), default=None)
+    primeiro = min(filter(None, (s.scalar(select(func.min(c))) for c in colunas)), default=date.max)
+    lidos = dict(s.execute(select(Progresso.tipo, Progresso.de)).all())
+    # O sono pode ter chegado antes das atividades.
+    return max(primeiro, lidos.get("atividades", date.max)) if lidos else primeiro
 
 
 def detalhe(a: Atividade, tipo: str | None) -> dict:
@@ -160,7 +164,7 @@ def treino(s: Sessao):
     semanas = calculos.semanas_completas(atividades, data, 12)
     quatro_semanas = [a for a in atividades if a.data_local > data - timedelta(days=28)]
     zonas = calculos.minutos_por_zona(quatro_semanas)
-    inicio = primeiro_dia(s)
+    inicio = inicio_dos_treinos(s)
     carga = calculos.carga_diaria(atividades, data, 84, inicio)
     agora = carga[-1]
     tem_4_semanas = inicio <= semanas[-5]["inicio"]

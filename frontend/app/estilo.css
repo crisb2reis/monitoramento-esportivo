@@ -165,4 +165,4 @@ tr.escolhida { background: var(--painel); }
 .sincronizacao .botao:disabled { opacity: .6; }
 .tipo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .tipo label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
-.tipo .erro:empty { display: none; }
+.tipo p:empty { display: none; }

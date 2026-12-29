@@ -110,7 +110,7 @@ export async function sincronizarAgora(): Promise<string> {
 }
 
 /** Sem tipo, volta a valer a regra do painel. Devolve o erro, ou vazio se deu certo. */
-export async function corrigirTipo(id: number, _: string, dados: FormData): Promise<string> {
+export async function corrigirTipo(id: number, dados: FormData): Promise<string> {
   let r: Response;
   try {
     r = await enviar('PUT', `/api/atividades/${Number(id)}/tipo`, { tipo: texto(dados, 'tipo') || null });

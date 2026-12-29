@@ -68,10 +68,19 @@ test('o tipo do treino pode ser corrigido e desfeito', async ({ page }, info) =>
     await tipo.selectOption(escolha);
     await page.getByRole('button', { name: 'Salvar tipo' }).click();
     await salvo;
-    await expect(calculado).toHaveCount(escolha === 'Intervalado' ? 0 : 1);
+    await expect(page.getByText('Tipo salvo.')).toBeVisible();
+    await expect(tipo).toHaveValue(escolha === 'Intervalado' ? 'intervalado' : '');
     await page.reload();
+    await expect(tipo).toHaveValue(escolha === 'Intervalado' ? 'intervalado' : '');
     await expect(calculado).toHaveCount(escolha === 'Intervalado' ? 0 : 1);
   }
+  // Um valor que o painel recusa mostra o erro e mantém a escolha no campo.
+  await page.route('**/atividades*', (rota) =>
+    rota.request().method() === 'POST' ? rota.continue({ postData: rota.request().postData()!.replace('longao', 'outro!') }) : rota.continue());
+  await tipo.selectOption('Longão');
+  await page.getByRole('button', { name: 'Salvar tipo' }).click();
+  await expect(page.getByText('Não deu para salvar o tipo.')).toBeVisible();
+  await expect(tipo).toHaveValue('longao');
 });
 
 test('o mesmo treino tem os mesmos números em todas as telas', async ({ page }) => {

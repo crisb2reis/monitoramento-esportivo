@@ -9,16 +9,22 @@ const TIPOS: Record<Modalidade, [TipoDeTreino, string][]> = {
 };
 
 /** Mostra o tipo calculado e deixa a pessoa escolher outro. */
-export function TipoDoTreino({ a, acao }: { a: Detalhe; acao: (erro: string, dados: FormData) => Promise<string> }) {
-  const [erro, enviar, enviando] = useActionState(acao, '');
+export function TipoDoTreino({ a, acao }: { a: Detalhe; acao: (dados: FormData) => Promise<string> }) {
+  const [envio, enviar, enviando] = useActionState(
+    async (_: unknown, dados: FormData) => ({ erro: await acao(dados), escolha: String(dados.get('tipo')) }),
+    null,
+  );
   const tipos = TIPOS[a.modalidade];
+  const salvo = a.tipo_corrigido ? (a.tipo ?? '') : '';
+  // Depois de um erro, a escolha continua no campo.
+  const valor = envio?.erro ? envio.escolha : salvo;
   const nome = tipos.find(([t]) => t === a.tipo)?.[1] ?? 'sem classificação';
   return (
     <form action={enviar} className="tipo">
       <label>
         Tipo de treino
-        {/* A chave refaz o campo quando o valor salvo muda. */}
-        <select key={`${a.id}-${a.tipo_corrigido}-${a.tipo}`} name="tipo" defaultValue={a.tipo_corrigido ? (a.tipo ?? '') : ''}>
+        {/* A chave refaz o campo quando o valor muda. */}
+        <select key={valor} name="tipo" defaultValue={valor}>
           <option value="">{a.tipo_corrigido ? 'Calculado pelo painel' : `${nome} (calculado)`}</option>
           {tipos.map(([valor, rotulo]) => (
             <option key={valor} value={valor}>{rotulo}</option>
@@ -26,7 +32,8 @@ export function TipoDoTreino({ a, acao }: { a: Detalhe; acao: (erro: string, dad
         </select>
       </label>
       <button type="submit" className="botao" disabled={enviando}>Salvar tipo</button>
-      <p role="alert" className="erro">{erro}</p>
+      <p role="status">{envio && !envio.erro && !enviando && 'Tipo salvo.'}</p>
+      <p role="alert" className="erro">{envio?.erro}</p>
     </form>
   );
 }

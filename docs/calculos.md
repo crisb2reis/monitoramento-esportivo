@@ -17,7 +17,7 @@ Todas as fórmulas ficam em `backend/app/calculos.py` e são usadas por todas as
 
 ## Histórico insuficiente
 
-As cargas de 7 e de 42 dias e a média anterior ficam vazias quando a janela começa antes do primeiro dia com dados. Sem isso, quem acabou de conectar o Garmin veria uma média menor que a real.
+As cargas de 7 e de 42 dias e a média anterior ficam vazias quando a janela começa antes do primeiro dia com dados, ou antes do dia até onde as atividades do Garmin já foram buscadas. Sem isso, quem acabou de conectar o Garmin veria uma média menor que a real.
 
 ## Tipo de treino
 
@@ -34,4 +34,4 @@ A regra usa o tempo nas zonas e a duração. A primeira linha que servir decide:
 
 Um treino é **longo** quando dura 90 minutos na corrida ou 150 no pedal. Também é longo quando dura pelo menos 30% mais que o costume: a mediana dos treinos da mesma modalidade nos 42 dias anteriores, se houver pelo menos 5.
 
-A regra pode errar. Você pode escolher outro tipo no detalhe da atividade, e a sincronização nunca desfaz a escolha.
+A regra pode errar. Você pode escolher outro tipo no detalhe da atividade, e a sincronização mantém a escolha. Ela só volta ao cálculo se você trocar o esporte da atividade no Garmin.

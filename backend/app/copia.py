@@ -253,7 +253,8 @@ def principal(argumentos: list[str]) -> int:
         return 1
     except OperationalError:
         print(
-            "O banco não respondeu. Espere alguns segundos e tente de novo. Se continuar, veja docker compose logs banco.",
+            "O banco não respondeu. Espere alguns segundos e tente de novo. "
+            "Se continuar, veja docker compose logs banco.",
             file=sys.stderr,
         )
         return 1
