@@ -4,7 +4,7 @@ const AVISOS = {
   incompleta: 'A entrada com o Google não foi concluída. Tente de novo, abrindo o painel pelo endereço configurado nele.',
   outra: 'Este navegador já está em outra conta do painel. Abra o painel e clique em Sair antes de entrar com outra conta Google.',
   ligar: 'Esta conta do painel ainda usa senha. Entre com ela para ligar a sua conta Google.',
-  usada: 'Esta conta Google já é de outra conta do painel. Escolha outra, ou entre nela e apague essa conta antes de ligar.',
+  usada: 'Esta conta Google já é de outra conta do painel. Escolha outra. Para usar esta, clique em Agora não e em Sair, entre com ela, apague essa conta e volte a entrar com a senha.',
   suspensa: 'O acesso desta conta está suspenso. Fale com o administrador do painel.',
   google: 'O Google não respondeu. Tente de novo em instantes.',
   configuracao: 'O Google não aceitou a configuração deste painel. Confira o ID e o segredo do cliente e o endereço do painel no arquivo .env.',

@@ -49,7 +49,7 @@ Com mais de uma conta, o comando lista todas, com o e-mail e qual é a do admini
 
 O comando desliga a conta Google, encerra as sessões, pede uma senha provisória e mostra o usuário. Na página de entrada, use primeiro **Recebeu uma senha provisória?** e só depois ligue a nova conta Google. Os dados não mudam.
 
-Se você clicar antes em **Entrar com o Google**, nasce uma conta nova com ela, e o painel recusa a ligação. Nesse caso, entre nessa conta nova, apague-a em **Garmin**, "Apagar tudo e recomeçar", e volte a entrar com a senha.
+Se você clicar antes em **Entrar com o Google**, nasce uma conta nova com ela, e o painel recusa a ligação. Nesse caso, clique em **Agora não** e em **Sair**, entre nessa conta nova pelo Google, apague-a em **Garmin**, "Apagar tudo e recomeçar", e volte a entrar com a senha.
 
 ## O que o painel recebe e guarda
 
