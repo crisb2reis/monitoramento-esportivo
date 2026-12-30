@@ -5217,6 +5217,10 @@
           "google": {
             "type": "boolean",
             "title": "Google"
+          },
+          "cobranca": {
+            "type": "boolean",
+            "title": "Cobranca"
           }
         },
         "type": "object",
@@ -5224,7 +5228,8 @@
           "configurada",
           "com_senha",
           "cadastro_aberto",
-          "google"
+          "google",
+          "cobranca"
         ],
         "title": "SituacaoDaConta"
       },

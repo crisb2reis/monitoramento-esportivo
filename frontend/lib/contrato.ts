@@ -1704,6 +1704,8 @@ export interface components {
             cadastro_aberto: boolean;
             /** Google */
             google: boolean;
+            /** Cobranca */
+            cobranca: boolean;
         };
         /** SituacaoDaSincronizacao */
         SituacaoDaSincronizacao: {

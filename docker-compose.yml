@@ -38,6 +38,8 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       ENDERECO_DO_PAINEL: ${ENDERECO_DO_PAINEL:-http://localhost:3003}
+      MERCADO_PAGO_ACCESS_TOKEN: ${MERCADO_PAGO_ACCESS_TOKEN:-}
+      MERCADO_PAGO_ASSINATURA_SECRETA: ${MERCADO_PAGO_ASSINATURA_SECRETA:-}
     ports: ["127.0.0.1:8003:8000"]
     depends_on:
       migracao: { condition: service_completed_successfully }

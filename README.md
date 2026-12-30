@@ -79,6 +79,7 @@ O painel abre em http://localhost:3003, a mesma porta do Docker, porque é para 
 | `backend/app/conta.py` | Sessões, saída e a senha das contas ainda não ligadas ao Google |
 | `backend/app/modelos.py` e `backend/migracoes/` | Tabelas e migrações do banco |
 | `backend/app/gravacao.py` | Gravação de dados importados, sem duplicar |
+| `backend/app/pagamentos.py` e `backend/app/mercado_pago.py` | Assinaturas pagas por Pix ou cartão, explicadas em [docs/pagamentos.md](docs/pagamentos.md) |
 | `backend/app/planilha.py` e `backend/app/arquivo_de_treinos.py` | Planilha de treino e leitura do arquivo importado |
 | `backend/app/ficticios/` | Dados fictícios |
 | `backend/app/chave.py` | Cadastro da chave do Garmin e aviso de vencimento |
@@ -140,6 +141,10 @@ Para guardar os últimos 28 dias em `backend/dados-garmin/`, rode `uv run python
 Depois de cadastrar a chave, a sincronização começa sozinha. A primeira traz até 12 meses e leva alguns minutos. As seguintes rodam a cada hora, ou quando você clicar em **Sincronizar agora**. Para mudar o intervalo, use `SINCRONIZAR_A_CADA_MIN` no `.env`. Fora do Docker, deixe `uv run python -m app.garmin.sincronizar` rodando na pasta `backend`.
 
 O que se sabe de cada campo está em [docs/garmin.md](docs/garmin.md). O `.env` e a pasta `dados-garmin` ficam fora do git.
+
+## Assinaturas
+
+A cobrança dos planos por Pix ou cartão vem desligada. Quanto custa, como testar sem dinheiro e o que falta para cobrar de verdade está em [docs/pagamentos.md](docs/pagamentos.md).
 
 ## Backup
 

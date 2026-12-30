@@ -9,6 +9,7 @@ flowchart LR
   S --> G[API Personal do Garmin]
   N -. só na entrada .-> O[Login do Google]
   B -. só na entrada .-> O
+  B -. só para assinar .-> M[Mercado Pago]
 ```
 
 ## Quem faz o quê
@@ -42,6 +43,7 @@ flowchart LR
 | Voltas e melhores trechos de cada atividade | `voltas`, `melhores_marcas` |
 | Indicadores do mês | `meses` |
 | Cadastros da pessoa | `provas`, `metas`, `treinos_planejados` |
+| Cobranças criadas no Mercado Pago | `pagamentos` |
 
 - **Tudo tem dona.** Toda tabela com dados da pessoa tem `usuario_id` e sai junto com a conta.
 - **Gravar de novo atualiza.** Dados importados passam por `backend/app/gravacao.py`, que nunca cria duplicata.
@@ -87,6 +89,7 @@ Só o cliente do Google é necessário no uso local. O modelo está em `.env.exa
 | `CHAVE_DE_CIFRAGEM` | Backend | vazia, sem poder conectar o Garmin nem fazer backup |
 | `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` | Backend | vazias, sem poder entrar com o Google. Veja [google.md](google.md) |
 | `ENDERECO_DO_PAINEL` | Backend, para a volta do Google | `http://localhost:3003` |
+| `MERCADO_PAGO_ACCESS_TOKEN` e `MERCADO_PAGO_ASSINATURA_SECRETA` | Backend | vazias, com a cobrança desligada. Veja [pagamentos.md](pagamentos.md) |
 | `FUSO_HORARIO` | Backend | `America/Sao_Paulo` |
 | `PASTA_DAS_COPIAS` | Backup, fora do Docker | `copias`, na raiz do projeto |
 | `GUARDAR_COPIAS` | Backup | 14 |

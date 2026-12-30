@@ -166,7 +166,7 @@ function NoAno() {
   );
 }
 
-function Planos() {
+function Planos({ abertos }: { abertos: boolean }) {
   return (
     <section className="planos" id="planos">
       <div className="faixa momento">
@@ -174,7 +174,9 @@ function Planos() {
           <h2>Planos</h2>
           <p>Comece com {DIAS_DE_TESTE} dias grátis e depois escolha um plano. O que muda entre eles é o número de esportes e a forma de pagar.</p>
         </div>
-        <p><strong>As assinaturas ainda não abriram.</strong> Por enquanto, dá para usar o painel <a href="#instalar">instalando no seu computador</a>.</p>
+        {abertos
+          ? <p><a href="#entrar">Entre com o Google</a> para começar o teste. Para assinar, abra <strong>Assinatura</strong> no topo do painel e pague por Pix ou cartão de crédito.</p>
+          : <p><strong>As assinaturas ainda não abriram.</strong> Por enquanto, dá para usar o painel <a href="#instalar">instalando no seu computador</a>.</p>}
         <ul className="precos">
           <li>
             <h3>Teste</h3>
@@ -256,7 +258,7 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
         <NoTreino />
         <NaSemana />
         <NoAno />
-        <Planos />
+        <Planos abertos={conta.cobranca} />
         <Instalar />
       </main>
       <footer className="rodape">
