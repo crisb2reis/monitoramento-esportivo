@@ -38,7 +38,7 @@ Regras:
 - Quem apaga a própria conta perde a assinatura. Se pagar depois, com a página de pagamento ainda aberta, só fica um aviso nos registros do backend, com o número da ordem, para o dono devolver o dinheiro.
 - Os preços estão em `backend/app/pagamentos.py` e `frontend/lib/planos.ts`. Um teste falha se forem diferentes.
 
-**Ainda não existe:** bloquear quem está vencido. O limite do plano de um esporte é a [issue #72](https://github.com/crisb2reis/monitoramento-esportivo/issues/72).
+**Plano vencido:** as telas de dados fecham no dia seguinte ao último dia de uso e abrem de novo assim que o pagamento é confirmado. A regra fica em `backend/app/plano.py`. O limite do plano de um esporte é a [issue #72](https://github.com/crisb2reis/monitoramento-esportivo/issues/72).
 
 ## Testar sem dinheiro
 

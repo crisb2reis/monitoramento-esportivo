@@ -91,6 +91,7 @@ def test_sem_token_a_cobranca_fica_desligada(api):
         "plano": None,
         "modalidade": None,
         "ativa": False,
+        "bloqueada": False,
         "valida_ate": None,
         "pagamentos": [],
     }
@@ -164,6 +165,7 @@ def test_o_aviso_libera_o_plano_uma_vez_so(api, mercado):
         "plano": "um_esporte",
         "modalidade": "corrida",
         "ativa": True,
+        "bloqueada": False,
         "valida_ate": "2027-01-29",
         "pagamentos": [
             {

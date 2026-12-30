@@ -19,6 +19,8 @@ async function consultar<R extends Rota>(rota: R, parametros: Parametros = {}, i
   }
   const r = await fetch(url, { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
   if (r.status === 401) redirect('/entrar');
+  // Plano vencido: só as rotas de dados respondem assim, e a tela da assinatura não usa nenhuma.
+  if (r.status === 402) redirect('/assinatura');
   // 404: não existe. 422: endereço com valor inválido. Os dois levam à página "não encontrado".
   // 403: só o administrador vê. Para os outros, a tela não existe.
   if (r.status === 403 || r.status === 404 || r.status === 422) notFound();
@@ -34,7 +36,7 @@ const autorizacao = async (): Promise<Record<string, string>> => {
 /** Se há uma sessão valendo, e não só um cookie guardado. Não muda de tela. */
 export async function sessaoAberta(): Promise<boolean> {
   if (!(await lerToken())) return false;
-  const r = await fetch(new URL('/api/situacao', BACKEND), { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+  const r = await fetch(new URL('/api/eu', BACKEND), { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
   return r.ok;
 }
 

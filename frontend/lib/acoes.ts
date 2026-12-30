@@ -18,6 +18,13 @@ export interface Estado {
 }
 
 const SEM_RESPOSTA = 'O servidor de dados não respondeu. Tente de novo em instantes.';
+
+/** A sessão ou o plano podem ter acabado com a página aberta. */
+function conferirAcesso(r: Response) {
+  if (r.status === 401) redirect('/entrar');
+  if (r.status === 402) redirect('/assinatura');
+}
+
 const texto = (f: FormData, nome: string) => String(f.get(nome) ?? '');
 
 /** Só para contas criadas antes da entrada com o Google. */
@@ -68,7 +75,7 @@ async function mudarGarmin(metodo: 'POST' | 'DELETE', rota: string, corpo?: obje
   } catch {
     return SEM_RESPOSTA;
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (r.status === 422) return 'Confira a chave e a data. O vencimento precisa estar entre hoje e daqui a 1 ano.';
   if (!r.ok) {
     // Nestes casos o backend já explica em linguagem simples.
@@ -100,7 +107,7 @@ export async function sincronizarAgora(): Promise<string> {
   } catch {
     return SEM_RESPOSTA;
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   revalidatePath('/', 'layout');
   return r.ok ? '' : 'Não deu para sincronizar. Confira a conexão com o Garmin.';
 }
@@ -113,7 +120,7 @@ export async function corrigirTipo(id: number, dados: FormData): Promise<string>
   } catch {
     return SEM_RESPOSTA;
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   revalidatePath('/', 'layout');
   return r.ok ? '' : 'Não deu para salvar o tipo. Recarregue a página e tente de novo.';
 }
@@ -129,7 +136,7 @@ export async function enviarTreino(_: Retorno, dados: FormData): Promise<Retorno
   } catch {
     return { erro: SEM_RESPOSTA, certo: '' };
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (!r.ok) {
     // O backend explica o que há de errado com o arquivo.
     const { detail } = await r.json().catch(() => ({}));
@@ -148,7 +155,7 @@ export async function excluirAtividade(id: number): Promise<string> {
   } catch {
     return SEM_RESPOSTA;
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (!r.ok && r.status !== 404) return 'Não deu para excluir. Recarregue a página e tente de novo.';
   revalidatePath('/', 'layout');
   redirect('/atividades');
@@ -170,7 +177,7 @@ async function cadastrar(rota: 'metas/provas' | 'metas/anuais' | 'planilha/trein
   } catch {
     return falhou({ geral: SEM_RESPOSTA });
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (!r.ok) {
     // O backend explica cada campo recusado.
     const { detail } = await r.json().catch(() => ({}));
@@ -218,7 +225,7 @@ export async function excluirCadastro(rota: 'provas' | 'anuais', id: number): Pr
   } catch {
     return SEM_RESPOSTA;
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   // Quem já foi excluído em outra janela também some da tela.
   revalidatePath('/metas');
   return r.ok || r.status === 404 ? '' : 'Não deu para excluir. Tente de novo.';
@@ -251,7 +258,7 @@ export async function excluirTreino(id: number | null): Promise<string> {
   } catch {
     return SEM_RESPOSTA;
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   revalidatePath('/planilha');
   return r.ok || r.status === 404 ? '' : 'Não deu para excluir. Tente de novo.';
 }
@@ -266,7 +273,7 @@ async function pedirPlanilha<T>(rota: string, corpo: object | Uint8Array<ArrayBu
   } catch {
     return falhou(SEM_RESPOSTA);
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (r.ok) return { erro: '', valor: await r.json() };
   // O backend explica por que recusou o arquivo.
   const { detail } = await r.json().catch(() => ({}));
@@ -298,7 +305,7 @@ export async function pagar(_: Retorno, dados: FormData): Promise<Retorno> {
   } catch {
     return { erro: SEM_RESPOSTA, certo: '' };
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (!r.ok) {
     const { detail } = await r.json().catch(() => ({}));
     return { erro: typeof detail === 'string' ? `${detail}. Nada foi cobrado.` : SEM_RESPOSTA, certo: '' };
@@ -326,7 +333,7 @@ export async function apagarTudo(_: Retorno, dados: FormData): Promise<Retorno> 
   } catch {
     return { erro: SEM_RESPOSTA, certo: '' };
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (r.status === 409) return { erro: 'O painel ainda tem clientes, e a conta do administrador é a última a sair. Nada foi apagado.', certo: '' };
   if (!r.ok) return { erro: SEM_RESPOSTA, certo: '' };
   await apagarToken();
@@ -344,7 +351,7 @@ export async function salvarPlano(id: number, dados: FormData): Promise<RetornoD
   } catch {
     return falhou({ geral: SEM_RESPOSTA });
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (r.status === 404) return falhou({ geral: 'Esta conta não existe mais.' });
   if (!r.ok) {
     const { detail } = await r.json().catch(() => ({}));
@@ -363,7 +370,7 @@ export async function mudarAcesso(id: number, suspender: boolean, _: Retorno, da
   } catch {
     return { erro: SEM_RESPOSTA, certo: '' };
   }
-  if (r.status === 401) redirect('/entrar');
+  conferirAcesso(r);
   if (!r.ok) return { erro: 'Não deu para mudar o acesso. Recarregue a página e tente de novo.', certo: '' };
   revalidatePath('/clientes', 'layout');
   return { erro: '', certo: '' };

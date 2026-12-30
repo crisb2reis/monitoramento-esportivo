@@ -1691,6 +1691,8 @@ export interface components {
             modalidade: ("corrida" | "pedal") | null;
             /** Ativa */
             ativa: boolean;
+            /** Bloqueada */
+            bloqueada: boolean;
             /** Valida Ate */
             valida_ate: string | null;
             /** Pagamentos */

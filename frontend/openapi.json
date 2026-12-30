@@ -5185,6 +5185,10 @@
             "type": "boolean",
             "title": "Ativa"
           },
+          "bloqueada": {
+            "type": "boolean",
+            "title": "Bloqueada"
+          },
           "valida_ate": {
             "anyOf": [
               {
@@ -5211,6 +5215,7 @@
           "plano",
           "modalidade",
           "ativa",
+          "bloqueada",
           "valida_ate",
           "pagamentos"
         ],
