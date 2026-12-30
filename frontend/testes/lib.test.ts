@@ -51,6 +51,10 @@ test('proteção: HTTPS fora do computador e ações só do próprio painel', ()
   assert.equal(recusar('POST', h({ ...fora, origin: 'https://painel.exemplo' })), null);
   assert.match(recusar('POST', h({ ...fora, origin: 'https://painel.exemplo.outro' }))!, /outro site/);
   assert.match(recusar('POST', h({ ...fora, origin: 'null' }))!, /outro site/);
+  // O Mercado Pago não manda a origem. Só a rota dos avisos aceita isso, e só por HTTPS.
+  assert.equal(recusar('POST', h(fora), '/avisos/mercado-pago'), null);
+  assert.match(recusar('POST', h(fora), '/avisos/mercado-pago/outra')!, /outro site/);
+  assert.match(recusar('POST', h({ host: 'painel.exemplo' }), '/avisos/mercado-pago')!, /HTTPS/);
 });
 
 test('proteção: só rodam os scripts do próprio painel', () => {

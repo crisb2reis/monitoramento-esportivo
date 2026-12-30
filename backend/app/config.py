@@ -23,6 +23,12 @@ class Config(BaseSettings):
     # Publicados em https://accounts.google.com/.well-known/openid-configuration. Só os testes trocam.
     google_url_de_entrada: str = "https://accounts.google.com/o/oauth2/v2/auth"
     google_url_do_token: str = "https://oauth2.googleapis.com/token"
+    # Conta do Mercado Pago que recebe as assinaturas. Vazio desliga a cobrança. Veja docs/pagamentos.md
+    mercado_pago_access_token: SecretStr = SecretStr("")
+    # Confere se um aviso de pagamento veio mesmo do Mercado Pago
+    mercado_pago_assinatura_secreta: SecretStr = SecretStr("")
+    # Só os testes trocam.
+    mercado_pago_url: str = "https://api.mercadopago.com"
     # Cifra a chave do Garmin guardada no banco. Crie uma com python -m app.cofre
     # SecretStr não aparece em logs nem em mensagens de erro.
     chave_de_cifragem: SecretStr = SecretStr("")
@@ -41,6 +47,10 @@ class Config(BaseSettings):
     @property
     def google_configurado(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret.get_secret_value())
+
+    @property
+    def cobranca_ligada(self) -> bool:
+        return bool(self.mercado_pago_access_token.get_secret_value())
 
 
 config = Config()

@@ -520,6 +520,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assinatura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Situacao */
+        get: operations["situacao_api_assinatura_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pagamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Comecar
+         * @description Cria a cobrança e devolve a página do Mercado Pago em que a pessoa paga.
+         */
+        post: operations["comecar_api_pagamentos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pagamentos/conferir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferir Pendentes
+         * @description Para a volta ao painel: funciona também onde o aviso do Mercado Pago não chega.
+         */
+        post: operations["conferir_pendentes_api_pagamentos_conferir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pagamentos/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receber Aviso
+         * @description O aviso só diz qual ordem mudou. O que mudou é perguntado ao Mercado Pago.
+         */
+        post: operations["receber_aviso_api_pagamentos_avisos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/planilha": {
         parameters: {
             query?: never;
@@ -687,6 +764,15 @@ export interface components {
              * Format: date-time
              */
             expira_em: string;
+        };
+        /** Aviso */
+        Aviso: {
+            /** Ordem */
+            ordem: string;
+            /** Assinatura */
+            assinatura: string;
+            /** Pedido */
+            pedido: string;
         };
         /** BaseDaEstimativa */
         BaseDaEstimativa: {
@@ -1015,6 +1101,11 @@ export interface components {
             hrv: number | null;
             /** Treinos */
             treinos: components["schemas"]["Resumo"][];
+        };
+        /** Endereco */
+        Endereco: {
+            /** Endereco */
+            endereco: string;
         };
         /** Entrada */
         Entrada: {
@@ -1388,6 +1479,42 @@ export interface components {
              */
             semanas: number;
         };
+        /** PagamentoFeito */
+        PagamentoFeito: {
+            /**
+             * Plano
+             * @enum {string}
+             */
+            plano: "um_esporte" | "dois_esportes" | "dois_esportes_anual";
+            /** Modalidade */
+            modalidade: ("corrida" | "pedal") | null;
+            /** Centavos */
+            centavos: number;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "pendente" | "pago" | "cancelado" | "estornado";
+            /**
+             * Dia
+             * Format: date
+             */
+            dia: string;
+            /** Vale Ate */
+            vale_ate: string | null;
+            /** Endereco */
+            endereco: string | null;
+        };
+        /** Pedido */
+        Pedido: {
+            /**
+             * Plano
+             * @enum {string}
+             */
+            plano: "um_esporte" | "dois_esportes" | "dois_esportes_anual";
+            /** Modalidade */
+            modalidade?: ("corrida" | "pedal") | null;
+        };
         /** Planilha */
         Planilha: {
             /**
@@ -1554,6 +1681,21 @@ export interface components {
             /** Esporte */
             esporte: ("corrida" | "pedal") | null;
         };
+        /** SituacaoDaAssinatura */
+        SituacaoDaAssinatura: {
+            /** Cobranca */
+            cobranca: boolean;
+            /** Plano */
+            plano: ("teste" | "um_esporte" | "dois_esportes" | "dois_esportes_anual") | null;
+            /** Modalidade */
+            modalidade: ("corrida" | "pedal") | null;
+            /** Ativa */
+            ativa: boolean;
+            /** Valida Ate */
+            valida_ate: string | null;
+            /** Pagamentos */
+            pagamentos: components["schemas"]["PagamentoFeito"][];
+        };
         /** SituacaoDaConta */
         SituacaoDaConta: {
             /** Configurada */
@@ -1564,6 +1706,8 @@ export interface components {
             cadastro_aberto: boolean;
             /** Google */
             google: boolean;
+            /** Cobranca */
+            cobranca: boolean;
         };
         /** SituacaoDaSincronizacao */
         SituacaoDaSincronizacao: {
@@ -2652,6 +2796,108 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    situacao_api_assinatura_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoDaAssinatura"];
+                };
+            };
+        };
+    };
+    comecar_api_pagamentos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Pedido"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Endereco"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conferir_pendentes_api_pagamentos_conferir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    receber_aviso_api_pagamentos_avisos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Aviso"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

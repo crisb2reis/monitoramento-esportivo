@@ -14,7 +14,9 @@ Os treinos chegam pelo Garmin ou por um arquivo .FIT que você envia em **Ativid
 
 O percurso é a linha do GPS com até cerca de 1.000 pontos por atividade. **Ele pode mostrar onde você mora**, porque o começo e o fim não são escondidos. Fica só no seu banco e nas cópias de backup, que são cifradas. Entra no arquivo exportado e sai junto com a atividade. Pense nisso antes de compartilhar o arquivo ou uma imagem do mapa.
 
-Nada é enviado a outros serviços, nem para análise de uso ou de erros. O painel fala com o Garmin, para buscar os seus dados, e com o Google, na hora de entrar. Há mais uma exceção, que depende de você:
+Se a cobrança estiver ligada, o banco guarda de cada pagamento o plano, o valor, as datas, a situação e o número no Mercado Pago. Os dados do cartão e de quem pagou ficam só com o Mercado Pago, que recebe do painel o nome do plano, o valor e um código aleatório. Veja [pagamentos.md](pagamentos.md).
+
+Nada é enviado a outros serviços, nem para análise de uso ou de erros. O painel fala com o Garmin, para buscar os seus dados, com o Google, na hora de entrar, e com o Mercado Pago, quando você assina um plano. Há mais uma exceção, que depende de você:
 
 - **Mostrar ruas**, no mapa de uma atividade, faz o navegador buscar as imagens das ruas no [OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). Ele fica sabendo a região do mapa, o seu endereço de internet e o endereço do painel, mas não recebe o percurso nem os dados do treino. As ruas continuam ligadas ao trocar de treino, até você clicar em **Esconder ruas** ou sair da tela.
 

@@ -166,7 +166,7 @@ function NoAno() {
   );
 }
 
-function Planos({ aberto }: { aberto: boolean }) {
+function Planos({ aberto, cobranca }: { aberto: boolean; cobranca: boolean }) {
   return (
     <section className="planos" id="planos">
       <div className="faixa momento">
@@ -174,7 +174,9 @@ function Planos({ aberto }: { aberto: boolean }) {
           <h2>Planos</h2>
           <p>Comece com {DIAS_DE_TESTE} dias grátis e depois escolha um plano. O que muda entre eles é o número de esportes e a forma de pagar.</p>
         </div>
-        <p><strong>{aberto ? 'As assinaturas pagas ainda não abriram' : 'O cadastro ainda não abriu'}</strong>{aberto ? ', mas o teste grátis já está valendo.' : '. Falta o administrador ligar a conta dele ao Google.'}</p>
+        {aberto && cobranca
+          ? <p>Para assinar, entre no painel, abra <strong>Assinatura</strong> no topo e pague por Pix ou cartão de crédito.</p>
+          : <p><strong>{aberto ? 'As assinaturas pagas ainda não abriram' : 'O cadastro ainda não abriu'}</strong>{aberto ? ', mas o teste grátis já está valendo.' : '. Falta o administrador ligar a conta dele ao Google.'}</p>}
         <ul className="precos">
           <li>
             <h3>Teste</h3>
@@ -267,7 +269,7 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
         <NoTreino />
         <NaSemana />
         <NoAno />
-        <Planos aberto={conta.cadastro_aberto} />
+        <Planos aberto={conta.cadastro_aberto} cobranca={conta.cobranca} />
         <Comecar aberto={conta.cadastro_aberto} />
       </main>
       <footer className="rodape">

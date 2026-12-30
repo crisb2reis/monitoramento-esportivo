@@ -3,7 +3,19 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from . import chave, clientes, conta, dados, envio, google, metas, planilha, plano, sincronizacao
+from . import (
+    chave,
+    clientes,
+    conta,
+    dados,
+    envio,
+    google,
+    metas,
+    pagamentos,
+    planilha,
+    plano,
+    sincronizacao,
+)
 from .banco import Sessao
 from .rotas import rotas
 
@@ -19,6 +31,8 @@ app.include_router(chave.rotas, dependencies=[Depends(conta.exigir_token)])
 app.include_router(dados.rotas, dependencies=[Depends(conta.exigir_token)])
 app.include_router(envio.rotas, dependencies=[Depends(conta.exigir_token)])
 app.include_router(metas.rotas, dependencies=DO_PLANO)
+app.include_router(pagamentos.rotas)
+app.include_router(pagamentos.rotas_do_aviso)
 app.include_router(planilha.rotas, dependencies=DO_PLANO)
 app.include_router(sincronizacao.rotas, dependencies=[Depends(conta.exigir_token)])
 

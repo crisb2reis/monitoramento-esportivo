@@ -21,3 +21,4 @@ export type Cliente = E['Cliente'];
 export type Clientes = E['Clientes'];
 export type AcaoDaAdministracao = E['Acao'];
 export type NomeFase = E['Fase']['fase'];
+export type Assinatura = E['SituacaoDaAssinatura'];

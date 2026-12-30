@@ -71,6 +71,7 @@ export const api = {
   situacao: cache(() => consultar('/api/situacao')),
   garmin: cache(() => consultar('/api/garmin')),
   sincronizacao: cache(() => consultar('/api/sincronizacao')),
+  assinatura: () => consultar('/api/assinatura'),
   hoje: () => consultar('/api/hoje'),
   treino: () => consultar('/api/treino'),
   evolucao: () => consultar('/api/evolucao'),

@@ -19,6 +19,7 @@ from .modelos import (
     Mes,
     Meta,
     Noite,
+    Pagamento,
     Prova,
     ResumoDiario,
     TreinoPlanejado,
@@ -30,6 +31,7 @@ GARMIN = "Garmin"
 TREINO = "Garmin ou arquivo enviado por você, como diz a coluna origem de atividades"
 CALCULADO = "Calculado pelo painel com dados do Garmin ou do arquivo enviado"
 VOCE = "Cadastrado por você"
+PAGAMENTO = "Registrado pelo painel quando você pagou pelo Mercado Pago"
 
 # Nome no arquivo, tabela e de onde vem. A chave do Garmin, a conta e as sessões ficam de fora.
 EXPORTADAS = {
@@ -43,6 +45,7 @@ EXPORTADAS = {
     "provas": (Prova, VOCE),
     "metas": (Meta, VOCE),
     "treinos_planejados": (TreinoPlanejado, VOCE),
+    "pagamentos": (Pagamento, PAGAMENTO),
 }
 
 

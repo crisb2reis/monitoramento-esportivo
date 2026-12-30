@@ -1478,6 +1478,134 @@
         }
       }
     },
+    "/api/assinatura": {
+      "get": {
+        "tags": [
+          "assinatura"
+        ],
+        "summary": "Situacao",
+        "operationId": "situacao_api_assinatura_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoDaAssinatura"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/pagamentos": {
+      "post": {
+        "tags": [
+          "assinatura"
+        ],
+        "summary": "Comecar",
+        "description": "Cria a cobrança e devolve a página do Mercado Pago em que a pessoa paga.",
+        "operationId": "comecar_api_pagamentos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Endereco"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/pagamentos/conferir": {
+      "post": {
+        "tags": [
+          "assinatura"
+        ],
+        "summary": "Conferir Pendentes",
+        "description": "Para a volta ao painel: funciona também onde o aviso do Mercado Pago não chega.",
+        "operationId": "conferir_pendentes_api_pagamentos_conferir_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/pagamentos/avisos": {
+      "post": {
+        "tags": [
+          "assinatura"
+        ],
+        "summary": "Receber Aviso",
+        "description": "O aviso só diz qual ordem mudou. O que mudou é perguntado ao Mercado Pago.",
+        "operationId": "receber_aviso_api_pagamentos_avisos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Aviso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/planilha": {
       "get": {
         "tags": [
@@ -1924,6 +2052,33 @@
           "expira_em"
         ],
         "title": "Acesso"
+      },
+      "Aviso": {
+        "properties": {
+          "ordem": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Ordem"
+          },
+          "assinatura": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Assinatura"
+          },
+          "pedido": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Pedido"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ordem",
+          "assinatura",
+          "pedido"
+        ],
+        "title": "Aviso"
       },
       "BaseDaEstimativa": {
         "properties": {
@@ -3040,6 +3195,19 @@
           "treinos"
         ],
         "title": "DiaDoCalendario"
+      },
+      "Endereco": {
+        "properties": {
+          "endereco": {
+            "type": "string",
+            "title": "Endereco"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endereco"
+        ],
+        "title": "Endereco"
       },
       "Entrada": {
         "properties": {
@@ -4286,6 +4454,120 @@
         ],
         "title": "NovoTreino"
       },
+      "PagamentoFeito": {
+        "properties": {
+          "plano": {
+            "type": "string",
+            "enum": [
+              "um_esporte",
+              "dois_esportes",
+              "dois_esportes_anual"
+            ],
+            "title": "Plano"
+          },
+          "modalidade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "corrida",
+                  "pedal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modalidade"
+          },
+          "centavos": {
+            "type": "integer",
+            "title": "Centavos"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "pago",
+              "cancelado",
+              "estornado"
+            ],
+            "title": "Situacao"
+          },
+          "dia": {
+            "type": "string",
+            "format": "date",
+            "title": "Dia"
+          },
+          "vale_ate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vale Ate"
+          },
+          "endereco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endereco"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plano",
+          "modalidade",
+          "centavos",
+          "situacao",
+          "dia",
+          "vale_ate",
+          "endereco"
+        ],
+        "title": "PagamentoFeito"
+      },
+      "Pedido": {
+        "properties": {
+          "plano": {
+            "type": "string",
+            "enum": [
+              "um_esporte",
+              "dois_esportes",
+              "dois_esportes_anual"
+            ],
+            "title": "Plano"
+          },
+          "modalidade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "corrida",
+                  "pedal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modalidade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plano"
+        ],
+        "title": "Pedido"
+      },
       "Planilha": {
         "properties": {
           "hoje": {
@@ -4861,6 +5143,79 @@
         ],
         "title": "Situacao"
       },
+      "SituacaoDaAssinatura": {
+        "properties": {
+          "cobranca": {
+            "type": "boolean",
+            "title": "Cobranca"
+          },
+          "plano": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "teste",
+                  "um_esporte",
+                  "dois_esportes",
+                  "dois_esportes_anual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plano"
+          },
+          "modalidade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "corrida",
+                  "pedal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modalidade"
+          },
+          "ativa": {
+            "type": "boolean",
+            "title": "Ativa"
+          },
+          "valida_ate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valida Ate"
+          },
+          "pagamentos": {
+            "items": {
+              "$ref": "#/components/schemas/PagamentoFeito"
+            },
+            "type": "array",
+            "title": "Pagamentos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cobranca",
+          "plano",
+          "modalidade",
+          "ativa",
+          "valida_ate",
+          "pagamentos"
+        ],
+        "title": "SituacaoDaAssinatura"
+      },
       "SituacaoDaConta": {
         "properties": {
           "configurada": {
@@ -4878,6 +5233,10 @@
           "google": {
             "type": "boolean",
             "title": "Google"
+          },
+          "cobranca": {
+            "type": "boolean",
+            "title": "Cobranca"
           }
         },
         "type": "object",
@@ -4885,7 +5244,8 @@
           "configurada",
           "com_senha",
           "cadastro_aberto",
-          "google"
+          "google",
+          "cobranca"
         ],
         "title": "SituacaoDaConta"
       },

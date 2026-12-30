@@ -57,6 +57,7 @@ def test_cada_conta_google_nova_cria_a_propria_conta(visitante, sem_conta, googl
         "com_senha": False,
         "cadastro_aberto": True,
         "google": True,
+        "cobranca": False,
     }
     criada = entrar_com_google(visitante, google)
     assert criada.status_code == 201
@@ -66,6 +67,7 @@ def test_cada_conta_google_nova_cria_a_propria_conta(visitante, sem_conta, googl
         "com_senha": False,
         "cadastro_aberto": True,
         "google": True,
+        "cobranca": False,
     }
 
     # Dentro de uma sessão aberta, outra conta não toma o lugar da ligada.
@@ -94,6 +96,7 @@ def test_uma_conta_com_senha_nao_fecha_o_cadastro_das_outras(visitante, sem_cont
         "com_senha": True,
         "cadastro_aberto": True,
         "google": True,
+        "cobranca": False,
     }
     assert entrar_com_google(visitante, google).status_code == 201
     assert entrar_com_google(visitante, google, "sub-3").status_code == 201
@@ -117,7 +120,13 @@ def test_falha_nos_dados_ficticios_nao_impede_a_conta_nova(visitante, google, mo
 
 def test_a_conta_com_senha_so_e_ligada_depois_da_senha(api, sessao, google):
     entrada = api.headers.pop("Authorization")
-    assert situacao(api) == {"configurada": True, "com_senha": True, "cadastro_aberto": False, "google": True}
+    assert situacao(api) == {
+        "configurada": True,
+        "com_senha": True,
+        "cadastro_aberto": False,
+        "google": True,
+        "cobranca": False,
+    }
     assert entrar_com_google(api, google).status_code == 409
     # Uma sessão inventada ou vencida não prova nada.
     api.headers["Authorization"] = "Bearer inventado"

@@ -12,6 +12,7 @@
 | Backup do banco | Cifrado com a mesma `CHAVE_DE_CIFRAGEM`. Veja [backup.md](backup.md) |
 | Dados de cada conta | Separados por duas barreiras. Veja [arquitetura.md](arquitetura.md#separação-das-contas) |
 | Acesso da API ao banco | Usuário próprio, sem poder de administrador, que só vê dados depois de identificar a conta |
+| Cobrança | O token do Mercado Pago fica só no `.env` e só o backend o recebe. Cada aviso tem a assinatura conferida, e a situação do pagamento vem sempre da API dele |
 | Ações vindas de outro site | Recusadas pela origem do pedido |
 | Registros | Não trazem senha, token, chave, código do Google nem os valores gravados no banco |
 | Backend | Só o Next.js fala com ele. Nenhum outro site recebe permissão de leitura |

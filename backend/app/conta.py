@@ -112,6 +112,8 @@ class SituacaoDaConta(BaseModel):
     cadastro_aberto: bool
     # O painel tem o cliente do Google nas variáveis de ambiente
     google: bool
+    # Já dá para assinar um plano
+    cobranca: bool
 
 
 class MinhaConta(BaseModel):
@@ -187,6 +189,7 @@ def situacao_da_conta(s: Sessao) -> SituacaoDaConta:
         com_senha=com_senha,
         cadastro_aberto=com_google or not com_senha,
         google=config.google_configurado,
+        cobranca=config.cobranca_ligada,
     )
 
 
