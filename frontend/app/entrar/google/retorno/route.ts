@@ -7,7 +7,7 @@ import { apagarPedido, guardarToken, lerPedido } from '../../../../lib/sessao.ts
 export async function GET(volta: Request) {
   // Quem já entrou com a senha está ligando a conta, e volta para essa etapa.
   const falhou = async (aviso: Aviso) => {
-    const ligando = await sessaoAberta().then(async (aberta) => aberta && (await api.conta()).com_senha).catch(() => false);
+    const ligando = await sessaoAberta().then(async (aberta) => aberta && (await api.eu()).com_senha).catch(() => false);
     return irPara(ligando ? '/ligar' : '/entrar', aviso);
   };
 

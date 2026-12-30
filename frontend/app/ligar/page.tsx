@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: 'Ligar a conta Google' };
 /** Depois da senha, a última etapa de quem tinha conta antes da entrada com o Google. */
 export default async function Ligar({ searchParams }: { searchParams: Busca }) {
   // Sem sessão, esta consulta leva à entrada.
-  await api.situacao();
+  const eu = await api.eu();
+  if (!eu.com_senha) redirect('/');
   const conta = await api.conta();
-  if (!conta.com_senha) redirect('/');
   return (
     <main className="pagina-acesso">
       <div className="painel">

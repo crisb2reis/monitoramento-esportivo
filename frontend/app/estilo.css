@@ -321,3 +321,16 @@ tr.escolhida { background: var(--painel); }
 .meta .percentual { font: 700 40px/1 var(--titulo); }
 .progresso { height: 14px; border-radius: 7px; background: var(--trilha); overflow: hidden; }
 .progresso i { display: block; height: 100%; }
+
+/* Clientes */
+.filtros { flex-flow: row wrap; align-items: flex-end; }
+.secao > .filtros { max-width: none; }
+.filtros label { flex: 1 1 180px; max-width: 320px; }
+.filtros input, .filtros select { width: 100%; }
+.clientes th, .clientes td { padding-right: 24px; }
+.clientes .abrir { padding-left: 0; }
+.estado { font-weight: 600; }
+.estado.vencido, .estado.pendente, .estado.suspenso { color: var(--erro); }
+.estado.ativo { color: var(--certo); }
+.paginas { align-items: center; gap: 8px 16px; }
+.historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; overflow-wrap: anywhere; }
