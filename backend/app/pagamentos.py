@@ -325,7 +325,8 @@ def estornar(s: Session, p: Pagamento, a: Row | None) -> None:
     plano, modalidade = a.plano, a.modalidade
     if depois:
         depois[0].plano_antes, depois[0].modalidade_antes = p.plano_antes, p.modalidade_antes
-        ultimo = depois[-1]
+        # Um período de dois esportes que ainda está pago vale mais que o último, de um só.
+        ultimo = next((d for d in reversed(depois) if d.plano != "um_esporte"), depois[-1])
         dois_antes = (p.plano_antes or "").startswith("dois_esportes")
         if (a.plano, a.modalidade) == (p.plano, p.modalidade) and not dois_antes:
             # O plano vinha do período devolvido. Fica o que a pessoa ainda tem pago.

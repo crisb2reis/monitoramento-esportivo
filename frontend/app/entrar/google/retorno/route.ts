@@ -8,7 +8,8 @@ export async function GET(volta: Request) {
   // Quem já entrou com a senha está ligando a conta, e volta para essa etapa.
   const falhou = async (aviso: Aviso) => {
     const ligando = await sessaoAberta().then(async (aberta) => aberta && (await api.eu()).com_senha).catch(() => false);
-    return irPara(ligando ? '/ligar' : '/entrar', aviso);
+    // Quem já está ligando a conta só recebe um 409 se a conta Google for de outra pessoa.
+    return irPara(ligando ? '/ligar' : '/entrar', ligando && aviso === 'ligar' ? 'usada' : aviso);
   };
 
   const pedido = await lerPedido();

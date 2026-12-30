@@ -32,7 +32,7 @@ from .banco import motor
 from .cofre import CofreFechado, cifrar_bytes, decifrar_bytes
 from .config import config
 from .datas import dia_local, hoje
-from .modelos import Base, Importado, SessaoDeAcesso, TentativaDeEntrada, Usuario
+from .modelos import Assinatura, Base, Importado, SessaoDeAcesso, TentativaDeEntrada, Usuario
 
 registro = logging.getLogger("app.copia")
 
@@ -160,6 +160,9 @@ def tem_dados_da_pessoa(c: Connection, contar_a_conta: bool = True) -> bool:
         consulta = select(text("1")).select_from(tabela).limit(1)
         if nome in ficticias:
             consulta = consulta.where(tabela.c.origem != "ficticio")
+        elif nome == Assinatura.__tablename__ and not contar_a_conta:
+            # O teste grátis nasce junto com a conta.
+            consulta = consulta.where(tabela.c.plano != "teste")
         elif nome in ("voltas", "melhores_marcas"):
             continue  # Pertencem às atividades, já conferidas.
         if c.execute(consulta).first():

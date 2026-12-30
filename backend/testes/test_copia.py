@@ -20,6 +20,7 @@ from app.config import config
 from app.datas import hoje
 from app.ficticios.carregar import carregar
 from app.modelos import (
+    Assinatura,
     Atividade,
     Base,
     ConexaoGarmin,
@@ -188,8 +189,17 @@ def test_painel_vazio_nao_toma_o_lugar_das_copias_boas(cheio, tmp_path):
         for tabela in (Prova, Meta, TreinoPlanejado, ConexaoGarmin, Atividade):
             s.execute(delete(tabela))
         s.commit()
-    assert not copia.se_faltar(tmp_path)
-    assert not tmp_path.exists() or not list(tmp_path.iterdir())
+        banco.identificar(s, None)
+        # Um cliente que acabou de entrar também não.
+        s.add(Usuario(id=2, google_sub="novo"))
+        s.flush()
+        s.add(Assinatura(usuario_id=2, plano="teste"))
+        s.commit()
+        assert not copia.se_faltar(tmp_path)
+        assert not tmp_path.exists() or not list(tmp_path.iterdir())
+        s.get(Assinatura, 2).plano = "dois_esportes"
+        s.commit()
+    assert copia.se_faltar(tmp_path)
 
 
 def test_linha_recusada_pelo_banco_nao_aparece_no_erro(cheio, tmp_path, monkeypatch, capsys):

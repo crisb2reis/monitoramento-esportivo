@@ -402,6 +402,15 @@ def test_devolver_o_anual_deixa_o_um_esporte_que_foi_pago(api, mercado):
     assert (a["ativa"], a["plano"], a["modalidade"]) == (True, "um_esporte", "corrida")
 
 
+def test_devolver_um_de_dois_periodos_de_dois_esportes_nao_rebaixa(api, mercado):
+    antiga = api.post("/api/pagamentos", json=CORRIDA).json()["endereco"].rsplit("/", 1)[1]
+    primeiro = comprar(api, mercado)
+    comprar(api, mercado)
+    avisar(api, mercado, antiga, "processed")
+    avisar(api, mercado, primeiro, "refunded")
+    assert (ver(api)["ativa"], ver(api)["plano"]) == (True, "dois_esportes")
+
+
 def test_cartao_recusado_e_depois_aceito_aparece_sem_o_aviso(api, mercado):
     ordem = api.post("/api/pagamentos", json=DOIS).json()["endereco"].rsplit("/", 1)[1]
     for status, ativa in (("failed", False), ("processed", True)):

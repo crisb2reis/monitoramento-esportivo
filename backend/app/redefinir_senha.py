@@ -4,7 +4,7 @@ Serve para quem perdeu o acesso à conta Google, quer trocar de conta ou esquece
 próxima entrada, a senha libera a ligação com uma conta Google. Exige acesso ao computador do painel.
 
 docker compose exec backend python -m app.redefinir_senha            com uma única conta
-docker compose exec backend python -m app.redefinir_senha USUARIO    com mais de uma
+docker compose exec backend python -m app.redefinir_senha USUARIO    com mais de uma, como conta-1
 """
 
 import sys
@@ -23,13 +23,19 @@ def nome_de(usuario: Usuario) -> str:
     return usuario.nome or f"conta-{usuario.id}"
 
 
+def descrever(usuario: Usuario) -> str:
+    """Para não mexer na conta de outra pessoa por engano."""
+    detalhes = [d for d in (usuario.email, "administrador" if usuario.admin else None) if d]
+    return nome_de(usuario) + (f" ({', '.join(detalhes)})" if detalhes else "")
+
+
 def redefinir(s: Session, senha: str, nome: str | None = None) -> str:
     """Devolve o nome do usuário, que a pessoa pode não saber."""
     todas = s.scalars(select(Usuario)).all()
     if not todas:
         raise ValueError("Ainda não há conta. Abra o painel para criar.")
     if nome is None and len(todas) > 1:
-        raise ValueError("Há mais de uma conta. Informe uma: " + ", ".join(map(nome_de, todas)))
+        raise ValueError("Há mais de uma conta. Informe uma: " + ", ".join(map(descrever, todas)))
     usuario = next((u for u in todas if nome is None or nome_de(u) == normalizar(nome)), None)
     if usuario is None:
         raise ValueError("Não há conta com este usuário.")
@@ -53,10 +59,12 @@ def principal() -> int:
     try:
         with Session(motor) as s:
             nome = redefinir(s, senha, *sys.argv[1:2])
+            conta = descrever(s.scalars(select(Usuario).where(Usuario.nome == nome)).one())
     except ValueError as erro:
         print(erro, file=sys.stderr)
         return 1
-    print(f"Pronto. Entre com o usuário {nome} e esta senha para ligar uma conta Google.")
+    print(f"Senha provisória definida para {conta}.")
+    print(f"Entre com o usuário {nome} e esta senha para ligar uma conta Google.")
     return 0
 
 

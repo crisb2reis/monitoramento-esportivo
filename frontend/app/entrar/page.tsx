@@ -166,7 +166,7 @@ function NoAno() {
   );
 }
 
-function Planos({ abertos }: { abertos: boolean }) {
+function Planos({ aberto, cobranca }: { aberto: boolean; cobranca: boolean }) {
   return (
     <section className="planos" id="planos">
       <div className="faixa momento">
@@ -174,15 +174,15 @@ function Planos({ abertos }: { abertos: boolean }) {
           <h2>Planos</h2>
           <p>Comece com {DIAS_DE_TESTE} dias grátis e depois escolha um plano. O que muda entre eles é o número de esportes e a forma de pagar.</p>
         </div>
-        {abertos
+        {aberto && cobranca
           ? <p>Para assinar, entre no painel, abra <strong>Assinatura</strong> no topo e pague por Pix ou cartão de crédito.</p>
-          : <p><strong>As assinaturas pagas ainda não abriram</strong>, mas o teste grátis já está valendo.</p>}
+          : <p><strong>{aberto ? 'As assinaturas pagas ainda não abriram' : 'O cadastro ainda não abriu'}</strong>{aberto ? ', mas o teste grátis já está valendo.' : '. Falta o administrador ligar a conta dele ao Google.'}</p>}
         <ul className="precos">
           <li>
             <h3>Teste</h3>
             <p className="preco"><strong>Grátis</strong> <span>por {DIAS_DE_TESTE} dias</span></p>
             <p>Para conhecer o painel antes de escolher um plano.</p>
-            <a className="botao cheio" href="#entrar">Começar o teste grátis</a>
+            {aberto && <a className="botao cheio" href="#entrar">Começar o teste grátis</a>}
           </li>
           {PLANOS.map((plano) => (
             <li key={plano.codigo}>
@@ -198,7 +198,7 @@ function Planos({ abertos }: { abertos: boolean }) {
   );
 }
 
-function Comecar() {
+function Comecar({ aberto }: { aberto: boolean }) {
   return (
     <section className="instalar" id="comecar">
       <div className="faixa">
@@ -212,7 +212,7 @@ function Comecar() {
           <li><h3>Traga os seus treinos</h3><p>Envie o arquivo .fit de um treino ou conecte o seu relógio Garmin.</p></li>
         </ol>
         <div className="convites">
-          <a className="botao destaque" href="#entrar">Criar a minha conta</a>
+          {aberto && <a className="botao destaque" href="#entrar">Criar a minha conta</a>}
           <a className="botao contorno" href={`${REPOSITORIO}#como-rodar`}>Ver como instalar no seu computador</a>
         </div>
       </div>
@@ -250,15 +250,15 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
                 </>
               ) : (
                 <>
-                  <p>Primeira vez aqui? A conta é criada na hora, com {DIAS_DE_TESTE} dias grátis.</p>
-                  <EntrarComGoogle configurado={conta.google} aviso={textoDoAviso(aviso)} />
-                  <p className="nota">O painel guarda o seu e-mail para identificar a conta. Quem administra vê o e-mail e o plano na lista de clientes, e não os treinos.</p>
                   {conta.com_senha && (
                     <details className="dobra">
-                      <summary>Entrar com usuário e senha</summary>
+                      <summary>Recebeu uma senha provisória? Entre por aqui primeiro</summary>
                       <FormularioDeAcesso acao={entrar} />
                     </details>
                   )}
+                  <p>Primeira vez aqui? A conta é criada na hora, com {DIAS_DE_TESTE} dias grátis.</p>
+                  <EntrarComGoogle configurado={conta.google} aviso={textoDoAviso(aviso)} />
+                  <p className="nota">O painel guarda o seu e-mail para identificar a conta. Quem administra vê o e-mail e o plano na lista de clientes, e não os treinos.</p>
                 </>
               )}
             </section>
@@ -269,8 +269,8 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
         <NoTreino />
         <NaSemana />
         <NoAno />
-        <Planos abertos={conta.cobranca} />
-        <Comecar />
+        <Planos aberto={conta.cadastro_aberto} cobranca={conta.cobranca} />
+        <Comecar aberto={conta.cadastro_aberto} />
       </main>
       <footer className="rodape">
         <p className="faixa">Não é um produto da Garmin nem tem o apoio dela.</p>
