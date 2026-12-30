@@ -360,6 +360,49 @@ class Usuario(Base):
     criado_em: Mapped[Instante] = mapped_column(server_default=func.now())
 
 
+class Pagamento(PorConta, Base):
+    """Uma cobrança criada no Mercado Pago. Nada do cartão nem de quem pagou é guardado."""
+
+    __tablename__ = "pagamentos"
+    __table_args__ = (
+        UniqueConstraint("ordem", name="uq_pagamentos_ordem"),
+        CheckConstraint(
+            "plano IN ('um_esporte', 'dois_esportes', 'dois_esportes_anual')", name="ck_pagamentos_plano"
+        ),
+        CheckConstraint(
+            "CASE WHEN plano = 'um_esporte' THEN coalesce(modalidade IN ('corrida', 'pedal'), false)"
+            " ELSE modalidade IS NULL END",
+            name="ck_pagamentos_modalidade",
+        ),
+        CheckConstraint("centavos > 0", name="ck_pagamentos_valor"),
+        CheckConstraint(
+            "situacao IN ('pendente', 'pago', 'cancelado', 'estornado')", name="ck_pagamentos_situacao"
+        ),
+        CheckConstraint(
+            "num_nonnulls(pago_em, vale_de, vale_ate) IN (0, 3)"
+            " AND (situacao <> 'pago' OR pago_em IS NOT NULL)",
+            name="ck_pagamentos_periodo",
+        ),
+        Index("ix_pagamentos_conta", "usuario_id", "criado_em"),
+    )
+
+    # Criada pelo painel e enviada ao Mercado Pago, que a devolve nas consultas
+    referencia: Mapped[str] = mapped_column(primary_key=True)
+    plano: Mapped[str]
+    modalidade: Mapped[str | None]
+    # O preço no dia da compra
+    centavos: Mapped[int]
+    situacao: Mapped[str] = mapped_column(server_default="pendente")
+    # Número da ordem no Mercado Pago e página em que a pessoa paga
+    ordem: Mapped[str]
+    endereco: Mapped[str]
+    criado_em: Mapped[Instante] = mapped_column(server_default=func.now())
+    pago_em: Mapped[Instante | None]
+    # Primeiro e último dia que este pagamento cobre
+    vale_de: Mapped[date | None]
+    vale_ate: Mapped[date | None]
+
+
 class SessaoDeAcesso(Base):
     """Guarda só o resumo do token. Uma cópia do banco não permite entrar no painel."""
 
