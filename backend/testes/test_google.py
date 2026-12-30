@@ -51,22 +51,52 @@ def test_o_pedido_ao_google_leva_so_o_necessario(visitante):
     assert um["pedido"] != outro["pedido"]
 
 
-def test_a_primeira_conta_google_cria_a_conta_e_as_outras_sao_recusadas(visitante, sem_conta, google):
-    assert situacao(visitante) == {"configurada": False, "com_senha": False, "google": True}
+def test_cada_conta_google_nova_cria_a_propria_conta(visitante, sem_conta, google):
+    assert situacao(visitante) == {
+        "configurada": False,
+        "com_senha": False,
+        "cadastro_aberto": True,
+        "google": True,
+    }
     criada = entrar_com_google(visitante, google)
     assert criada.status_code == 201
     assert visitante.get("/api/situacao", headers=com_token(criada)).status_code == 200
-    assert situacao(visitante) == {"configurada": True, "com_senha": False, "google": True}
+    assert situacao(visitante) == {
+        "configurada": True,
+        "com_senha": False,
+        "cadastro_aberto": True,
+        "google": True,
+    }
 
-    outra = entrar_com_google(visitante, google, "sub-2")
-    assert (outra.status_code, outra.json()["detail"]) == (403, "Este painel é de outra conta Google")
-    # Nem dentro de uma sessão aberta outra conta toma o lugar da ligada.
+    # Dentro de uma sessão aberta, outra conta não toma o lugar da ligada.
     visitante.headers.update(com_token(criada))
     assert entrar_com_google(visitante, google, "sub-2").status_code == 403
     # A mesma pessoa entra de novo, e a sessão anterior continua.
     assert entrar_com_google(visitante, google).status_code == 201
     assert visitante.get("/api/situacao").status_code == 200
-    assert contas(sem_conta) == [("sub-1", None, None)]
+    visitante.headers.pop("Authorization")
+    outra = entrar_com_google(visitante, google, "sub-2")
+    assert visitante.get("/api/eu", headers=com_token(outra)).json()["admin"] is False
+    assert entrar_com_google(visitante, google, "sub-2").status_code == 201
+    assert sorted(contas(sem_conta)) == [("sub-1", None, None), ("sub-2", None, None)]
+
+
+def test_uma_conta_com_senha_nao_fecha_o_cadastro_das_outras(visitante, sem_conta, google):
+    """Só acontece se alguém perdeu o acesso ao Google. Quem já está ligado entra como sempre."""
+    entrar_com_google(visitante, google)
+    entrar_com_google(visitante, google, "sub-2")
+    identificar(sem_conta, None)
+    perdida = sem_conta.scalars(select(Usuario).where(Usuario.google_sub == "sub-2")).one()
+    redefinir(sem_conta, "outra-senha-456", f"conta-{perdida.id}")
+    identificar(sem_conta, None)
+    assert situacao(visitante) == {
+        "configurada": True,
+        "com_senha": True,
+        "cadastro_aberto": True,
+        "google": True,
+    }
+    assert entrar_com_google(visitante, google).status_code == 201
+    assert entrar_com_google(visitante, google, "sub-3").status_code == 201
 
 
 def test_conta_nova_comeca_com_os_dados_ficticios(visitante, google, monkeypatch):
@@ -87,7 +117,7 @@ def test_falha_nos_dados_ficticios_nao_impede_a_conta_nova(visitante, google, mo
 
 def test_a_conta_com_senha_so_e_ligada_depois_da_senha(api, sessao, google):
     entrada = api.headers.pop("Authorization")
-    assert situacao(api) == {"configurada": True, "com_senha": True, "google": True}
+    assert situacao(api) == {"configurada": True, "com_senha": True, "cadastro_aberto": False, "google": True}
     assert entrar_com_google(api, google).status_code == 409
     # Uma sessão inventada ou vencida não prova nada.
     api.headers["Authorization"] = "Bearer inventado"
@@ -113,7 +143,6 @@ def test_a_conta_com_senha_so_e_ligada_depois_da_senha(api, sessao, google):
     assert contas(sessao) == [("sub-1", None, None)]
     # As tentativas com o nome antigo saíram com ele. Fica só a feita agora.
     assert sessao.scalar(select(func.count()).select_from(TentativaDeEntrada)) == 1
-    assert entrar_com_google(api, google, "sub-2").status_code == 403
 
 
 def test_a_senha_provisoria_permite_trocar_a_conta_google(visitante, sem_conta, google):

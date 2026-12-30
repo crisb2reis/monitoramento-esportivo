@@ -79,6 +79,7 @@
 .precos h3 { font: 700 24px/1.1 var(--titulo); }
 .preco strong { display: block; font: 700 50px/1 var(--titulo); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .preco span { color: var(--suave); }
+.precos .botao { justify-content: center; }
 .economia { font-weight: 600; color: var(--certo); }
 
 /* Instalar */

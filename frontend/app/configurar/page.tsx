@@ -14,8 +14,8 @@ export default async function Configurar({ searchParams }: { searchParams: Busca
     <main className="pagina-acesso">
       <div className="painel">
         <h1>Crie a sua conta</h1>
-        <p>Este painel atende uma única pessoa. A primeira conta Google que entrar fica com ele, e as outras são recusadas.</p>
-        <p>O painel não guarda o seu e-mail nem vê a sua senha do Google.</p>
+        <p>A primeira conta Google que entrar administra este painel e vê a lista de clientes. As próximas criam contas de cliente, com 7 dias grátis.</p>
+        <p>O painel guarda o seu e-mail para identificar a conta, mas não vê a sua senha do Google.</p>
         <EntrarComGoogle configurado={conta.google} aviso={textoDoAviso(await parametro(searchParams, 'aviso'))} />
       </div>
     </main>

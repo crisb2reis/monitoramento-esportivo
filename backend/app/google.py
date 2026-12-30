@@ -1,7 +1,7 @@
 """Entrada com a conta Google, por OpenID Connect com código de autorização.
 
 O navegador passa pelo Google e volta com um código. A troca do código pela identidade é feita daqui,
-com o segredo do cliente. Nada do que o Google envia é guardado, além do identificador da conta.
+com o segredo do cliente. Do que o Google envia, ficam só o identificador da conta e o e-mail.
 """
 
 import base64
@@ -22,8 +22,16 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .banco import Sessao, identificar
+from .clientes import comecar_teste
 from .config import config
-from .conta import Acesso, Credencial, abrir_acesso, esquecer_tentativas, sessao_valida
+from .conta import (
+    Acesso,
+    Credencial,
+    abrir_acesso,
+    esquecer_tentativas,
+    sessao_valida,
+    situacao_da_conta,
+)
 from .modelos import SessaoDeAcesso, Usuario
 
 registro = logging.getLogger(__name__)
@@ -39,7 +47,8 @@ SEM_CONFIGURACAO = HTTPException(
 )
 PEDIDO_INVALIDO = HTTPException(status.HTTP_400_BAD_REQUEST, "A entrada com o Google não foi concluída")
 GOOGLE_FORA_DO_AR = HTTPException(status.HTTP_502_BAD_GATEWAY, "O Google não respondeu")
-OUTRA_CONTA = HTTPException(status.HTTP_403_FORBIDDEN, "Este painel é de outra conta Google")
+OUTRA_CONTA = HTTPException(status.HTTP_403_FORBIDDEN, "Esta conta do painel já usa outra conta Google")
+JA_USADA = HTTPException(status.HTTP_409_CONFLICT, "Esta conta Google já é de outra conta do painel")
 FALTA_LIGAR = HTTPException(status.HTTP_409_CONFLICT, "Entre com a senha para ligar a conta ao Google")
 
 rotas = APIRouter(prefix="/api/google", tags=["conta"])
@@ -85,7 +94,7 @@ def comecar() -> Inicio:
         "client_id": config.google_client_id,
         "redirect_uri": endereco_de_retorno(),
         "response_type": "code",
-        # O Google exige um segundo escopo além do openid. O e-mail não é guardado.
+        # O e-mail serve para o administrador reconhecer a conta. A entrada é sempre pelo sub.
         "scope": "openid email",
         "state": derivar(pedido, "state"),
         "nonce": derivar(pedido, "nonce"),
@@ -127,8 +136,8 @@ def trocar_codigo(codigo: str, verificador: str) -> str:
     raise GOOGLE_FORA_DO_AR if r.status_code >= 500 else PEDIDO_INVALIDO
 
 
-def ler_identidade(token: str, nonce: str) -> str:
-    """Confere o token e devolve o sub, o identificador da conta Google, que nunca muda.
+def ler_identidade(token: str, nonce: str) -> tuple[str, str | None]:
+    """Confere o token e devolve o sub, o identificador da conta Google, que nunca muda, e o e-mail.
 
     A assinatura não é conferida: o token veio direto do Google, por HTTPS e com o segredo do cliente,
     caso em que a documentação dele dispensa isso. Não use com um token que passou pelo navegador.
@@ -149,12 +158,15 @@ def ler_identidade(token: str, nonce: str) -> str:
     if not certo or not isinstance(sub, str) or not 0 < len(sub) <= 255:
         registro.warning("O token de identidade do Google foi recusado")
         raise PEDIDO_INVALIDO
-    return sub
+    email = dados.get("email")
+    bom = isinstance(email, str) and 0 < len(email) <= 254 and email.isprintable()
+    # Sem um e-mail confirmado, a pessoa entra do mesmo jeito.
+    return sub, email if bom and dados.get("email_verified") is True else None
 
 
 @rotas.post("/entrada", status_code=status.HTTP_201_CREATED)
 def entrar(s: Sessao, resposta: Resposta, credencial: Credencial) -> Acesso:
-    """Entra, liga a conta que ainda usa senha ou cria a primeira conta do painel."""
+    """Entra, liga a conta que ainda usa senha ou cria uma conta nova."""
     exigir_configuracao()
     pedido = resposta.pedido.get_secret_value()
     # Só o navegador que começou a entrada tem o pedido. Sem isto, um link pronto faria alguém entrar
@@ -162,18 +174,23 @@ def entrar(s: Sessao, resposta: Resposta, credencial: Credencial) -> Acesso:
     if not hmac.compare_digest(derivar(pedido, "state").encode(), resposta.state.encode(errors="replace")):
         raise PEDIDO_INVALIDO
     token = trocar_codigo(resposta.codigo.get_secret_value(), derivar(pedido, "pkce"))
-    sub = ler_identidade(token, derivar(pedido, "nonce"))
+    sub, email = ler_identidade(token, derivar(pedido, "nonce"))
 
     usuario_id = s.scalar(select(Usuario.id).where(Usuario.google_sub == sub))
+    sessao = sessao_valida(s, credencial)
     if usuario_id is not None:
-        return abrir_acesso(s, usuario_id)
+        # Quem está ligando uma conta com senha ficaria, sem perceber, dentro da outra.
+        com_senha = select(Usuario.id).where(Usuario.google_sub.is_(None))
+        if sessao and s.scalar(com_senha.where(Usuario.id == sessao.usuario_id)) is not None:
+            raise JA_USADA
+        return abrir_acesso(s, usuario_id, email)
     # Quem já entrou com a senha provou que a conta é sua.
-    if sessao := sessao_valida(s, credencial):
-        return ligar(s, sessao.usuario_id, sub)
-    return criar(s, sub)
+    if sessao:
+        return ligar(s, sessao.usuario_id, sub, email)
+    return criar(s, sub, email)
 
 
-def ligar(s: Session, usuario_id: int, sub: str) -> Acesso:
+def ligar(s: Session, usuario_id: int, sub: str, email: str | None) -> Acesso:
     """Troca o usuário e a senha pela conta Google. As sessões abertas com a senha terminam."""
     identificar(s, usuario_id)
     nome = s.scalar(select(Usuario.nome).where(Usuario.id == usuario_id))
@@ -188,24 +205,26 @@ def ligar(s: Session, usuario_id: int, sub: str) -> Acesso:
         s.execute(delete(SessaoDeAcesso).where(SessaoDeAcesso.usuario_id == usuario_id))
     s.commit()
     identificar(s, None)
-    return abrir_acesso(s, usuario_id)
+    return abrir_acesso(s, usuario_id, email)
 
 
-def criar(s: Session, sub: str) -> Acesso:
-    """O cadastro só abre a primeira conta."""
-    # Uma por vez: de dois pedidos ao mesmo tempo, só o primeiro cria a conta.
+def criar(s: Session, sub: str, email: str | None) -> Acesso:
+    """A primeira conta é a de quem instalou o painel, o administrador. As outras começam o teste grátis."""
+    # Uma por vez: dois pedidos ao mesmo tempo não criam duas contas nem dois administradores.
     s.execute(select(func.pg_advisory_xact_lock(func.hashtext("criar_conta"))))
-    contas = s.execute(select(Usuario.id, Usuario.google_sub)).all()
-    for conta in contas:
-        if conta.google_sub == sub:  # Criada pelo outro pedido, da mesma pessoa
-            return abrir_acesso(s, conta.id)
-    if contas:
-        raise FALTA_LIGAR if any(c.google_sub is None for c in contas) else OUTRA_CONTA
-    nova = Usuario(google_sub=sub)
+    criada = s.scalar(select(Usuario.id).where(Usuario.google_sub == sub))
+    if criada is not None:  # Pelo outro pedido, da mesma pessoa
+        return abrir_acesso(s, criada, email)
+    situacao = situacao_da_conta(s)
+    if not situacao.cadastro_aberto:  # Quem instalou ainda não ligou a conta dele, e pode ser esta.
+        raise FALTA_LIGAR
+    nova = Usuario(google_sub=sub, admin=not situacao.configurada)
     s.add(nova)
     s.flush()
     usuario_id = nova.id
-    acesso = abrir_acesso(s, usuario_id)
+    if situacao.configurada:
+        comecar_teste(s, usuario_id)
+    acesso = abrir_acesso(s, usuario_id, email)
     if config.dados_ficticios:
         # Só quem usa os dados de exemplo carrega este módulo.
         from .ficticios.carregar import carregar

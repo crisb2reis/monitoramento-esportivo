@@ -45,8 +45,11 @@ from app.redefinir_senha import redefinir
 ANA, BIA = 901, 902
 APAGAR = {"confirmacao": "APAGAR TUDO"}
 # Sem dados da pessoa, ou só da entrada, antes de saber quem ela é
-FORA = {"usuario", "sessoes", "tentativas_de_entrada"}
-CAMINHOS = app.openapi()["paths"]
+DA_ENTRADA = {"usuario", "sessoes", "tentativas_de_entrada"}
+# O painel administrativo as lê sem identificar a conta. As rotas dele são testadas em test_clientes.py.
+DA_ADMINISTRACAO = {"assinaturas", "acoes_da_administracao"}
+FORA = DA_ENTRADA | DA_ADMINISTRACAO
+CAMINHOS = {c: m for c, m in app.openapi()["paths"].items() if not c.startswith("/api/admin/")}
 
 
 def encher(conta: int, nome: str) -> None:
@@ -167,7 +170,7 @@ def test_nada_da_bia_aparece_nas_telas_da_ana(ana, barreira):
     da_bia = telas(entrar("bia"))
     # As duas têm dados diferentes, então a igualdade acima diz alguma coisa.
     iguais = {c for c in antes if antes[c] == da_bia[c]}
-    assert iguais <= {"/api/sincronizacao", "/api/garmin", "/api/situacao"}
+    assert iguais <= {"/api/sincronizacao", "/api/garmin", "/api/situacao", "/api/eu"}
 
 
 def test_o_id_de_outra_conta_nao_existe(ana, bia, barreira):
@@ -311,9 +314,10 @@ def test_toda_tabela_da_pessoa_tem_as_duas_barreiras(migrado):
     regras = text("SELECT tablename FROM pg_policies WHERE roles = ARRAY[CAST(:papel AS name)]")
     ligadas = text("SELECT relname FROM pg_class WHERE relrowsecurity AND relkind = 'r'")
     with motor.connect() as c:
-        esperadas = das_contas | {"usuario", "sessoes"}
-        assert set(c.scalars(regras, {"papel": PAPEL})) == set(c.scalars(ligadas)) == esperadas
-        for tabela in Base.metadata.tables:
+        esperadas = das_contas | {"usuario", "sessoes", "assinaturas"}
+        assert set(c.scalars(regras, {"papel": PAPEL})) == esperadas
+        assert set(c.scalars(ligadas)) == esperadas | DA_ADMINISTRACAO
+        for tabela in das_contas | {"sessoes", "tentativas_de_entrada"}:
             for acao in ("SELECT", "INSERT", "UPDATE", "DELETE"):
                 assert c.scalar(
                     text("SELECT has_table_privilege(:p, :t, :a)"), dict(p=PAPEL, t=tabela, a=acao)
@@ -380,7 +384,11 @@ def test_a_api_nao_alcanca_os_dados_sem_identificar_a_conta(ana, bia, como_a_api
         for tabela in Base.metadata.tables:
             for acao in ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"):
                 pode = c.scalar(text("SELECT has_table_privilege(:t, :a)"), {"t": tabela, "a": acao})
-                assert not pode or (tabela in FORA and acao in ("SELECT", "INSERT", "DELETE")), (tabela, acao)
+                da_entrada = tabela in DA_ENTRADA and acao in ("SELECT", "INSERT", "DELETE")
+                assert not pode or da_entrada or (tabela in DA_ADMINISTRACAO and acao != "TRUNCATE"), (
+                    tabela,
+                    acao,
+                )
         for comando in ("SELECT * FROM noites", "DELETE FROM usuario", "CREATE TABLE x (y int)"):
             with pytest.raises(DBAPIError, match="InsufficientPrivilege"):
                 c.execute(text(comando))
@@ -428,10 +436,9 @@ def test_ligar_ao_google_e_recuperar_como_a_api(ana, bia, como_a_api, google):
     assert ana.get("/api/hoje").status_code == 401
     ana.headers["Authorization"] = f"Bearer {ligada.json()['token']}"
     assert ana.get("/api/hoje").status_code == 200
-    # Dentro da conta da Bia, a conta Google da Ana abre a da Ana, e não muda de dona.
-    r = entrar_com_google(bia, google, "sub-da-ana")
+    # Ao ligar a conta da Bia, a conta Google da Ana é recusada, e não leva a Bia para a conta da Ana.
+    assert entrar_com_google(bia, google, "sub-da-ana").status_code == 409
     assert bia.get("/api/hoje").status_code == 200
-    ana.headers["Authorization"] = f"Bearer {r.json()['token']}"
     assert ana.get("/api/metas").json() != bia.get("/api/metas").json()
     with Session(como_a_api) as s:
         assert redefinir(s, "outra-senha-456", f"conta-{ANA}") == f"conta-{ANA}"

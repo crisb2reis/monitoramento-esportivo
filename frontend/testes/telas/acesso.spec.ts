@@ -12,9 +12,8 @@ test('sem sessão, qualquer tela leva à entrada', async ({ page }) => {
   }
 });
 
-test('outra conta Google, desistência e volta inventada não abrem o painel', async ({ page, context }) => {
-  await entrar(page, 'Outra pessoa');
-  await expect(page.getByText('Este painel é de outra conta Google.')).toBeVisible();
+test('desistência e volta inventada não abrem o painel', async ({ page, context }) => {
+  await page.goto('/entrar');
   await page.getByRole('link', { name: 'Entrar com o Google' }).click();
   await cancelarNoGoogle(page);
   await expect(page.getByText('A entrada com o Google foi cancelada.')).toBeVisible();
