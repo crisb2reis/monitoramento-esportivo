@@ -2,12 +2,12 @@ from collections.abc import Iterator
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import Connection, create_engine, event, text
+from sqlalchemy import Connection, create_engine, event, false, text
 from sqlalchemy.engine import ExceptionContext
 from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from .config import config
-from .modelos import PAPEL, PorConta
+from .modelos import PAPEL, Atividade, Meta, PorConta, Prova, TreinoPlanejado
 
 # Sem hide_parameters, um erro de SQL escreveria os valores gravados no log.
 motor = create_engine(
@@ -39,6 +39,8 @@ def tirar_valores_do_erro(contexto: ExceptionContext) -> None:
 def identificar(s: Session, usuario_id: int | None) -> None:
     """Daqui em diante, a sessão do banco só vê e só grava o que é desta conta."""
     s.info["usuario_id"] = usuario_id
+    # O plano é de cada conta. Quem limita é plano.limitar_ao_plano.
+    s.info["esporte"] = None
     if s.in_transaction():
         _avisar_o_banco(s.connection(), usuario_id)
 
@@ -72,7 +74,22 @@ def _filtrar_pela_conta(e: ORMExecuteState) -> None:
     # Nenhuma conta tem o número 0. Um None aqui viraria outro comando, "IS NULL".
     conta = e.session.info.get("usuario_id") or 0
     filtro = with_loader_criteria(PorConta, lambda t: t.usuario_id == conta, include_aliases=True)
-    e.statement = e.statement.options(filtro)
+    e.statement = e.statement.options(filtro, *_so_o_esporte(e.session.info.get("esporte")))
+
+
+def _so_o_esporte(esporte: str | None) -> list:
+    """As linhas do outro esporte somem das consultas. Marcas e voltas seguem a atividade delas."""
+    if esporte is None:
+        return []
+    outro = "pedal" if esporte == "corrida" else "corrida"
+    criterios = {
+        Atividade: Atividade.modalidade == esporte,
+        TreinoPlanejado: TreinoPlanejado.modalidade == esporte,
+        Meta: Meta.medida != f"distancia_{outro}",
+    }
+    if esporte == "pedal":
+        criterios[Prova] = false()  # As provas e a estimativa delas são de corrida.
+    return [with_loader_criteria(t, c, include_aliases=True) for t, c in criterios.items()]
 
 
 def abrir_sessao() -> Iterator[Session]:

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { Bloco, Legenda, Numero, Secao } from '../../../ui/Basicos.tsx';
+import { Bloco, Legenda, NOME, Numero, Secao } from '../../../ui/Basicos.tsx';
 import { Linhas } from '../../../ui/Graficos.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
+import { esportesDoPlano } from '../../../lib/plano.ts';
 import { escala } from '../../../lib/escala.ts';
 import { decimal, inteiro, mesCurto, mesLongo, ou, ritmo, ritmoPorKm, segundosPorKm, watts } from '../../../lib/formato.ts';
 
@@ -49,7 +50,8 @@ function titulo(corrida: Extremos, pedal: Extremos, leve: Extremos, potencia: Ex
 }
 
 export default comDados(async function Evolucao() {
-  const { meses } = await api.evolucao();
+  const [{ meses }, esportes] = await Promise.all([api.evolucao(), esportesDoPlano()]);
+  const [temCorrida, temPedal] = [esportes.includes('corrida'), esportes.includes('pedal')];
   const vc = meses.map((m) => m.vo2_corrida);
   const vp = meses.map((m) => m.vo2_pedal);
   // O ritmo entra negativo: menos segundos por km fica mais alto no gráfico.
@@ -73,23 +75,23 @@ export default comDados(async function Evolucao() {
         ) : (
           <>
             <div className="numeros" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 220px))' }}>
-              <Numero rotulo="Corrida" valor={ou(corrida && corrida.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(corrida)} />
-              <Numero rotulo="Pedal" valor={ou(pedal && pedal.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(pedal)} />
+              {temCorrida && <Numero rotulo="Corrida" valor={ou(corrida && corrida.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(corrida)} />}
+              {temPedal && <Numero rotulo="Pedal" valor={ou(pedal && pedal.fim.valor, vo2)} unidade="ml/kg/min" obs={desde(pedal)} />}
             </div>
             <div style={{ margin: '22px 0 18px' }}>
-              <Legenda traco itens={[['var(--corrida-escuro)', 'Corrida'], ['var(--pedal-escuro)', 'Pedal', 'tracejado']]} />
+              {esportes.length > 1 && <Legenda traco itens={[['var(--corrida-escuro)', 'Corrida'], ['var(--pedal-escuro)', 'Pedal', 'tracejado']]} />}
             </div>
             <Bloco>
               {() => <Linhas
                 coluna="Mês"
-                descricao="VO2 máximo por mês, na corrida e no pedal"
+                descricao={`VO2 máximo por mês, ${esportes.map((e) => (e === 'corrida' ? 'na corrida' : 'no pedal')).join(' e ')}`}
                 eixo={escala(todos.flatMap((v) => [v - 1, v + 1]), 2)}
                 altura={270}
                 pontas={false}
                 alinhado
                 rotulos={meses.map((m) => mesCurto(m.mes))}
                 series={[{ valores: vp, cor: 'var(--pedal-escuro)', tracejada: true }, { valores: vc, cor: 'var(--corrida-escuro)' }]}
-                dicas={meses.map((m) => `${quando(m.mes)}\nCorrida: ${ou(m.vo2_corrida, vo2)}\nPedal: ${ou(m.vo2_pedal, vo2)}`)}
+                dicas={meses.map((m) => [quando(m.mes), ...esportes.map((e) => `${NOME[e]}: ${ou(m[`vo2_${e}`], vo2)}`)].join('\n'))}
               />}
             </Bloco>
           </>
@@ -97,7 +99,7 @@ export default comDados(async function Evolucao() {
       }
     >
       <div className="grade" style={{ ['--min' as string]: '420px' }}>
-        <Secao titulo={leve ? `Corrida: ritmo leve de ${ritmoPorKm(-leve.fim.valor)}` : 'Corrida: ritmo leve'} nota="Média das rodagens leves: corridas de duração comum, com menos de 25% do tempo em Z4 e Z5. Mais alto no gráfico é mais rápido">
+        {temCorrida && <Secao titulo={leve ? `Corrida: ritmo leve de ${ritmoPorKm(-leve.fim.valor)}` : 'Corrida: ritmo leve'} nota="Média das rodagens leves: corridas de duração comum, com menos de 25% do tempo em Z4 e Z5. Mais alto no gráfico é mais rápido">
           {() => leve ? (
             <Linhas
               coluna="Mês"
@@ -112,8 +114,8 @@ export default comDados(async function Evolucao() {
           ) : (
             <p>Nenhuma rodagem leve no período.</p>
           )}
-        </Secao>
-        <Secao titulo={potencia ? `Pedal: ${watts(potencia.fim.valor)} em 20 min` : 'Pedal: potência em 20 min'} nota="Melhor média de 20 minutos no mês. Exige medidor de potência">
+        </Secao>}
+        {temPedal && <Secao titulo={potencia ? `Pedal: ${watts(potencia.fim.valor)} em 20 min` : 'Pedal: potência em 20 min'} nota="Melhor média de 20 minutos no mês. Exige medidor de potência">
           {() => potencia ? (
             <Linhas
               coluna="Mês"
@@ -127,7 +129,7 @@ export default comDados(async function Evolucao() {
           ) : (
             <p>Nenhum pedal de 20 minutos ou mais com potência no período. Ela exige um medidor de potência na bicicleta.</p>
           )}
-        </Secao>
+        </Secao>}
       </div>
     </Moldura>
   );

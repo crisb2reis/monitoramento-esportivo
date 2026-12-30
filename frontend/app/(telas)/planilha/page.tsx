@@ -8,9 +8,10 @@ import { comDados } from '../../../ui/Tela.tsx';
 import { excluirTreino, salvarTreino } from '../../../lib/acoes.ts';
 import { api } from '../../../lib/api.ts';
 import { somarDias } from '../../../lib/datas.ts';
+import { esportesDoPlano } from '../../../lib/plano.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
 import { diaMes, diaMesAno, duracao, inteiro, km, maiuscula, nomeDoDia, numeroDigitavel, plural } from '../../../lib/formato.ts';
-import type { Planilha, TreinoNaPlanilha } from '../../../lib/tipos.ts';
+import type { Modalidade, Planilha, TreinoNaPlanilha } from '../../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Planilha' };
 
@@ -31,7 +32,7 @@ const valores = (t: TreinoNaPlanilha): Valores => ({
   duracao: t.duracao_s ? numeroDigitavel(t.duracao_s / 60) : '',
 });
 
-function Treino({ t }: { t: TreinoNaPlanilha }) {
+function Treino({ t, esportes }: { t: TreinoNaPlanilha; esportes: Modalidade[] }) {
   const planejado = medidas(t.distancia_m, t.duracao_s);
   return (
     <div className="item">
@@ -45,7 +46,7 @@ function Treino({ t }: { t: TreinoNaPlanilha }) {
         </p>
         <details className="dobra">
           <summary>Editar ou excluir<span className="so-leitor"> {t.nome}, {diaMes(t.data)}</span></summary>
-          <FormularioDoTreino salvar={salvarTreino.bind(null, t.id)} iniciais={valores(t)} botao="Salvar mudanças" />
+          <FormularioDoTreino salvar={salvarTreino.bind(null, t.id)} iniciais={valores(t)} esportes={esportes} botao="Salvar mudanças" />
           <Excluir nome={t.nome} excluir={excluirTreino.bind(null, t.id)} />
         </details>
       </div>
@@ -61,14 +62,14 @@ function titulo(p: Planilha, treinos: TreinoNaPlanilha[], quando: string): strin
 }
 
 export default comDados(async function PlanilhaDeTreino({ searchParams }: { searchParams: Busca }) {
-  const p = await api.planilha(await parametro(searchParams, 'semana'));
+  const [p, esportes] = await Promise.all([api.planilha(await parametro(searchParams, 'semana')), esportesDoPlano()]);
   const [inicio, fim] = [p.dias[0].data, p.dias[6].data];
   const atual = inicio <= p.hoje && p.hoje <= fim;
   const treinos = p.dias.flatMap((d) => d.treinos);
   const semana = (dia?: string) => endereco('/planilha', { semana: dia });
   const novo = (
     // A chave traz a data da semana escolhida para o formulário.
-    <FormularioDoTreino key={inicio} salvar={salvarTreino.bind(null, null)} iniciais={{ data: atual ? p.hoje : inicio, modalidade: 'corrida', semanas: '1' }} botao="Adicionar treino" repetir />
+    <FormularioDoTreino key={inicio} salvar={salvarTreino.bind(null, null)} iniciais={{ data: atual ? p.hoje : inicio, modalidade: esportes[0], semanas: '1' }} esportes={esportes} botao="Adicionar treino" repetir />
   );
   return (
     <Moldura
@@ -100,7 +101,7 @@ export default comDados(async function PlanilhaDeTreino({ searchParams }: { sear
             {p.dias.map((d) => (
               <li key={d.data} className={d.data === p.hoje ? 'hoje' : undefined}>
                 <h3>{maiuscula(nomeDoDia(d.data))}, {diaMes(d.data)}{d.data === p.hoje && ' (hoje)'}</h3>
-                <div>{d.treinos.length ? d.treinos.map((t) => <Treino key={t.id} t={t} />) : <p className="nota">Sem treino planejado</p>}</div>
+                <div>{d.treinos.length ? d.treinos.map((t) => <Treino key={t.id} t={t} esportes={esportes} />) : <p className="nota">Sem treino planejado</p>}</div>
               </li>
             ))}
           </ul>

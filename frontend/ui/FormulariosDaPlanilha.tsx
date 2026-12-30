@@ -3,12 +3,12 @@
 import { startTransition, useActionState, useEffect, useId, useRef } from 'react';
 import { importarPlanilha, lerPlanilha } from '../lib/acoes.ts';
 import { diaMesAno, duracao, km, plural } from '../lib/formato.ts';
-import type { Importados, LeituraDaPlanilha } from '../lib/tipos.ts';
+import type { Importados, LeituraDaPlanilha, Modalidade } from '../lib/tipos.ts';
 import { Campo, Escolha, Formulario, type Salvar, type Valores } from './FormulariosDeMetas.tsx';
 import { Ir } from './Ir.tsx';
 import { Rolagem } from './Rolagem.tsx';
 
-const MODALIDADES = [['corrida', 'Corrida'], ['pedal', 'Pedal']];
+const MODALIDADES: [Modalidade, string][] = [['corrida', 'Corrida'], ['pedal', 'Pedal']];
 
 function Observacoes({ inicial, erro }: { inicial?: string; erro?: string }) {
   const id = useId();
@@ -21,13 +21,13 @@ function Observacoes({ inicial, erro }: { inicial?: string; erro?: string }) {
   );
 }
 
-export function FormularioDoTreino({ salvar, iniciais, botao, repetir }: { salvar: Salvar; iniciais: Valores; botao: string; repetir?: boolean }) {
+export function FormularioDoTreino({ salvar, iniciais, botao, esportes, repetir }: { salvar: Salvar; iniciais: Valores; botao: string; esportes: Modalidade[]; repetir?: boolean }) {
   return (
     <Formulario salvar={salvar} iniciais={iniciais} botao={botao}>
       {(v, erros) => (
         <>
           <Campo rotulo="Data" name="data" type="date" defaultValue={v.data} erro={erros.data} />
-          <Escolha rotulo="Modalidade" name="modalidade" inicial={v.modalidade} erro={erros.modalidade} opcoes={MODALIDADES} />
+          <Escolha rotulo="Modalidade" name="modalidade" inicial={v.modalidade} erro={erros.modalidade} opcoes={MODALIDADES.filter(([m]) => esportes.includes(m))} />
           <Campo rotulo="Nome do treino (opcional)" name="nome" defaultValue={v.nome} erro={erros.nome} maxLength={80} ajuda="Como Longão ou Intervalado" autoComplete="off" />
           <Campo rotulo="Distância em km (opcional)" name="distancia" inputMode="decimal" defaultValue={v.distancia} erro={erros.distancia} autoComplete="off" />
           <Campo rotulo="Duração em minutos (opcional)" name="duracao" inputMode="decimal" defaultValue={v.duracao} erro={erros.duracao} autoComplete="off" />

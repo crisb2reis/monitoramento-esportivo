@@ -240,6 +240,7 @@ O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-espo
 | 32 | [#66 RF21: Entrar com a conta Google](https://github.com/crisb2reis/monitoramento-esportivo/issues/66) | [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2), [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), [#64](https://github.com/crisb2reis/monitoramento-esportivo/issues/64) |
 | 33 | [#69 RF22: Tela de entrada: planos de assinatura](https://github.com/crisb2reis/monitoramento-esportivo/issues/69) | [#50](https://github.com/crisb2reis/monitoramento-esportivo/issues/50) |
 | 34 | [#71 RF23: Painel administrativo de clientes](https://github.com/crisb2reis/monitoramento-esportivo/issues/71) | [#62](https://github.com/crisb2reis/monitoramento-esportivo/issues/62), [#66](https://github.com/crisb2reis/monitoramento-esportivo/issues/66) |
+| 35 | [#72 RF25: Limitar o painel aos esportes do plano](https://github.com/crisb2reis/monitoramento-esportivo/issues/72) | [#69](https://github.com/crisb2reis/monitoramento-esportivo/issues/69), [#71](https://github.com/crisb2reis/monitoramento-esportivo/issues/71) |
 
 ## Como trabalhar em cada tarefa
 

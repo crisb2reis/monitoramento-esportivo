@@ -1551,6 +1551,8 @@ export interface components {
             origem: ("ficticio" | "garmin" | "arquivo") | null;
             /** Ultimo Dia */
             ultimo_dia: string | null;
+            /** Esporte */
+            esporte: ("corrida" | "pedal") | null;
         };
         /** SituacaoDaConta */
         SituacaoDaConta: {

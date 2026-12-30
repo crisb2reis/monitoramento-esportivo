@@ -25,6 +25,9 @@ MAXIMO_DE_ATIVIDADES = 5000
 MAIS_ANTIGA = (Atividade.data_local, Atividade.inicio.asc().nulls_last(), Atividade.id)
 MAIS_RECENTE = (Atividade.data_local.desc(), Atividade.inicio.desc().nulls_last(), Atividade.id.desc())
 
+# As medidas mensais que cada plano de um esporte não mostra.
+FORA_DO_PLANO = {"corrida": ("vo2_pedal", "potencia_20min"), "pedal": ("vo2_corrida", "ritmo_leve_s_km")}
+
 # Um registro por dia em cada uma.
 DIARIAS = (Noite, Hrv, ResumoDiario)
 
@@ -156,7 +159,7 @@ def situacao(s: Sessao):
         s.scalar(select(exists().where(c.class_.origem == "garmin"))) for c in colunas
     ):
         origem = "garmin"
-    return {"origem": origem, "ultimo_dia": dia}
+    return {"origem": origem, "ultimo_dia": dia, "esporte": s.info.get("esporte")}
 
 
 @rotas.get("/hoje", response_model=esquemas.Hoje)
@@ -247,6 +250,9 @@ def evolucao(s: Sessao):
         for campo, por_mes in calculados.items():
             # Só os dados fictícios têm valores prontos, para os meses sem atividades de exemplo.
             meses[-1][campo] = por_mes.get(d) or getattr(m, campo, None)
+        # Esta tabela guarda os dois esportes na mesma linha, então o filtro do plano não a alcança.
+        for campo in FORA_DO_PLANO.get(s.info.get("esporte"), ()):
+            meses[-1][campo] = None
     return {"meses": meses}
 
 

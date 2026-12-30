@@ -8,9 +8,10 @@ import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { excluirCadastro, salvarMeta, salvarProva } from '../../../lib/acoes.ts';
 import { api } from '../../../lib/api.ts';
+import { esportesDoPlano } from '../../../lib/plano.ts';
 import { escala } from '../../../lib/escala.ts';
 import { diaMes, diaMesAno, duracao, inteiro, km, mesCurto, numeroDigitavel, plural, ritmoPorKm, SEM_DADO, tempo } from '../../../lib/formato.ts';
-import type { Meta, Metas, Prova } from '../../../lib/tipos.ts';
+import type { Meta, Metas, Modalidade, Prova } from '../../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Metas' };
 
@@ -30,14 +31,14 @@ const quando = (p: Prova) => (p.dias_restantes === 0 ? 'é hoje' : p.dias_restan
 const comparar = (d: number) => (d === 0 ? 'igual à meta' : `${tempo(Math.abs(d))} ${d > 0 ? 'acima' : 'abaixo'} da meta`);
 const quantia = (m: Meta, valor: number) => (m.medida === 'noites_de_sono' ? plural(valor, 'noite') : km(valor / 1000));
 
-function titulo({ ano, metas }: Metas, proxima?: Prova): string {
+function titulo({ ano, metas }: Metas, temCorrida: boolean, proxima?: Prova): string {
   if (proxima) {
     const estimativa = proxima.diferenca_s === null ? '' : `, com estimativa ${comparar(proxima.diferenca_s)}`;
     return `${proxima.nome} ${quando(proxima)}${estimativa}`;
   }
   const doAno = metas.filter((m) => m.ano === ano);
   if (doAno.length) return `${plural(doAno.filter((m) => m.estado === 'atingida').length, 'meta atingida', 'metas atingidas')} de ${doAno.length} em ${ano}`;
-  return metas.length ? `Nenhuma meta para ${ano}` : 'Cadastre a sua primeira prova ou meta';
+  return metas.length ? `Nenhuma meta para ${ano}` : `Cadastre a sua primeira ${temCorrida ? 'prova ou ' : ''}meta`;
 }
 
 const valoresDaProva = (p: Prova): Valores => ({
@@ -122,7 +123,7 @@ function Longoes({ p, longoes }: { p: Prova; longoes: Metas['longoes'] }) {
   );
 }
 
-function MetaAnual({ m, anos }: { m: Meta; anos: number[] }) {
+function MetaAnual({ m, anos, esportes }: { m: Meta; anos: number[]; esportes: Modalidade[] }) {
   const nome = `${NOME_DA_META[m.medida]} em ${m.ano}`;
   return (
     <section className="painel meta" aria-label={nome}>
@@ -135,7 +136,7 @@ function MetaAnual({ m, anos }: { m: Meta; anos: number[] }) {
       <p>{m.medida === 'noites_de_sono' ? inteiro(m.realizado) : km(m.realizado / 1000)} de {quantia(m, m.alvo)}</p>
       <p className="nota">{ESTADO[m.estado]}{m.falta > 0 && m.estado !== 'encerrada' ? `. Falta: ${quantia(m, m.falta)}` : ''}</p>
       <Dobra nome="Editar ou excluir">
-        <FormularioDaMeta salvar={salvarMeta.bind(null, m.id)} iniciais={valoresDaMeta(m)} anos={[...new Set([m.ano, ...anos])].sort()} botao="Salvar mudanças" />
+        <FormularioDaMeta salvar={salvarMeta.bind(null, m.id)} iniciais={valoresDaMeta(m)} anos={[...new Set([m.ano, ...anos])].sort()} esportes={esportes} botao="Salvar mudanças" />
         <Excluir nome={nome} excluir={excluirCadastro.bind(null, 'anuais', m.id)} />
       </Dobra>
     </section>
@@ -143,17 +144,19 @@ function MetaAnual({ m, anos }: { m: Meta; anos: number[] }) {
 }
 
 export default comDados(async function Metas() {
-  const r = await api.metas();
+  const [r, esportes] = await Promise.all([api.metas(), esportesDoPlano()]);
+  // As provas e a estimativa são de corrida.
+  const temCorrida = esportes.includes('corrida');
   const [proxima, ...outras] = r.provas.filter((p) => p.dias_restantes >= 0);
   const passadas = r.provas.filter((p) => p.dias_restantes < 0);
   const anos = [r.ano, r.ano + 1];
   const novaProva = <FormularioDaProva salvar={salvarProva.bind(null, null)} iniciais={{}} botao="Cadastrar prova" />;
-  const novaMeta = <FormularioDaMeta salvar={salvarMeta.bind(null, null)} iniciais={{ medida: 'distancia_corrida', ano: String(r.ano) }} anos={anos} botao="Cadastrar meta" />;
+  const novaMeta = <FormularioDaMeta salvar={salvarMeta.bind(null, null)} iniciais={{ medida: `distancia_${esportes[0]}`, ano: String(r.ano) }} anos={anos} esportes={esportes} botao="Cadastrar meta" />;
 
   return (
     <Moldura
-      titulo={titulo(r, proxima)}
-      sub={proxima ? `${diaMesAno(proxima.data)}, ${km(proxima.distancia_m / 1000)}.` : 'Acompanhe a preparação para uma prova e os objetivos do ano.'}
+      titulo={titulo(r, temCorrida, proxima)}
+      sub={proxima ? `${diaMesAno(proxima.data)}, ${km(proxima.distancia_m / 1000)}.` : temCorrida ? 'Acompanhe a preparação para uma prova e os objetivos do ano.' : 'Acompanhe os objetivos do ano.'}
       faixa={proxima && <Bloco>{() => <NumerosDaProva p={proxima} base={r.base} />}</Bloco>}
     >
       {proxima ? (
@@ -170,7 +173,7 @@ export default comDados(async function Metas() {
           <EditarProva key={proxima.id} p={proxima} />
           <Dobra nome="Cadastrar outra prova">{novaProva}</Dobra>
         </>
-      ) : (
+      ) : temCorrida && (
         <Secao titulo="Sua próxima prova" nota="O painel estima o seu tempo e mostra a preparação">{novaProva}</Secao>
       )}
       {outras.length > 0 && (
@@ -184,7 +187,7 @@ export default comDados(async function Metas() {
         </Secao>
       )}
       <Secao titulo="Metas do ano">
-        {r.metas.length > 0 && <div className="grade">{r.metas.map((m) => <MetaAnual key={m.id} m={m} anos={anos} />)}</div>}
+        {r.metas.length > 0 && <div className="grade">{r.metas.map((m) => <MetaAnual key={m.id} m={m} anos={anos} esportes={esportes} />)}</div>}
         {r.metas.length ? <Dobra nome="Cadastrar outra meta">{novaMeta}</Dobra> : <><p>Nenhuma meta ainda. Escolha a primeira:</p>{novaMeta}</>}
       </Secao>
       {passadas.length > 0 && (
