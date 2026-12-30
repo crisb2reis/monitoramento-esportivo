@@ -281,6 +281,13 @@ def pagar(s: Session, p: Pagamento, a: Row | None) -> None:
     valendo = em_dia(a)
     # Pagar antes do fim não perde os dias que faltam.
     comeco = a.valida_ate + timedelta(days=1) if valendo and a.valida_ate else datas.hoje()
+    if not valendo:
+        # O administrador encerrou antes do fim um período pago. O novo começa por cima, e os dias do
+        # antigo não estão mais no prazo: devolvê-lo depois não pode tirar nada deste.
+        ontem = datas.hoje() - UM_DIA
+        antigos = select(Pagamento).where(Pagamento.situacao == "pago", Pagamento.vale_ate > ontem)
+        for antigo in s.scalars(antigos):
+            antigo.vale_de, antigo.vale_ate = min(antigo.vale_de, ontem), ontem
     p.situacao, p.pago_em = "pago", datetime.now(UTC)
     p.vale_de, p.vale_ate = comeco, fim_do_periodo(comeco, PLANOS[p.plano][1])
     if not valendo:
@@ -289,6 +296,9 @@ def pagar(s: Session, p: Pagamento, a: Row | None) -> None:
     p.plano_antes, p.modalidade_antes = a.plano, a.modalidade
     if a.valida_ate is None:
         # O administrador liberou sem prazo depois de a cobrança ser criada. Nada a somar.
+        mercado_pago.registro.warning(
+            "A ordem %s foi paga em uma conta sem prazo. O plano não mudou", p.ordem
+        )
         return
     # Uma cobrança antiga, paga depois de mudar para dois esportes, soma os dias sem tirar um esporte.
     fica = p.plano == "um_esporte" and a.plano.startswith("dois_esportes")
@@ -315,6 +325,11 @@ def estornar(s: Session, p: Pagamento, a: Row | None) -> None:
     plano, modalidade = a.plano, a.modalidade
     if depois:
         depois[0].plano_antes, depois[0].modalidade_antes = p.plano_antes, p.modalidade_antes
+        ultimo = depois[-1]
+        dois_antes = (p.plano_antes or "").startswith("dois_esportes")
+        if (a.plano, a.modalidade) == (p.plano, p.modalidade) and not dois_antes:
+            # O plano vinha do período devolvido. Fica o que a pessoa ainda tem pago.
+            plano, modalidade = ultimo.plano, ultimo.modalidade
     elif p.plano_antes and (a.plano, a.modalidade) == (p.plano, p.modalidade):
         # Era o último período. Se ninguém mudou o plano desde então, volta o que valia antes dele.
         plano, modalidade = p.plano_antes, p.modalidade_antes

@@ -381,6 +381,27 @@ def test_cobranca_antiga_de_um_esporte_nao_rebaixa_o_plano(api, sessao, mercado,
     assert ver(api)["valida_ate"] == (None if sem_prazo else "2027-12-29")
 
 
+@pytest.mark.parametrize("situacao", ["cancelada", "pendente"])
+def test_devolver_o_que_o_administrador_ja_encerrou_nao_tira_o_novo(api, sessao, mercado, situacao):
+    velhos = [comprar(api, mercado), comprar(api, mercado)]
+    dar_plano(sessao, "dois_esportes", date(2027, 2, 28), situacao)
+    novo = comprar(api, mercado)
+    for ordem in velhos:
+        avisar(api, mercado, ordem, "refunded")
+        assert (ver(api)["ativa"], ver(api)["valida_ate"]) == (True, "2027-01-29")
+    avisar(api, mercado, novo, "refunded")
+    assert not ver(api)["ativa"]
+
+
+def test_devolver_o_anual_deixa_o_um_esporte_que_foi_pago(api, mercado):
+    antiga = api.post("/api/pagamentos", json=CORRIDA).json()["endereco"].rsplit("/", 1)[1]
+    anual = comprar(api, mercado, ANUAL)
+    avisar(api, mercado, antiga, "processed")
+    avisar(api, mercado, anual, "refunded")
+    a = ver(api)
+    assert (a["ativa"], a["plano"], a["modalidade"]) == (True, "um_esporte", "corrida")
+
+
 def test_cartao_recusado_e_depois_aceito_aparece_sem_o_aviso(api, mercado):
     ordem = api.post("/api/pagamentos", json=DOIS).json()["endereco"].rsplit("/", 1)[1]
     for status, ativa in (("failed", False), ("processed", True)):
