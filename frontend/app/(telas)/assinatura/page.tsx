@@ -26,6 +26,12 @@ function titulo(a: Assinatura): string {
   return a.valida_ate ? `${nome} vai até ${diaMesAno(a.valida_ate)}` : `${nome} não tem prazo para acabar`;
 }
 
+function explicacao(a: Assinatura): string {
+  const cobranca = a.cobranca ? 'Cada pagamento vale por um mês ou um ano e não se renova sozinho.' : 'A cobrança não está ligada neste painel.';
+  if (!a.bloqueada) return cobranca;
+  return `As telas com os seus dados estão fechadas. ${a.cobranca ? 'Assine para abrir de novo.' : 'Para abrir de novo, fale com o administrador do painel.'} ${cobranca}`;
+}
+
 export default async function TelaDaAssinatura() {
   let a = await api.assinatura();
   // Na volta do pagamento, o aviso do Mercado Pago pode ainda não ter chegado.
@@ -35,7 +41,7 @@ export default async function TelaDaAssinatura() {
   return (
     <Moldura
       titulo={titulo(a)}
-      sub={a.cobranca ? 'Cada pagamento vale por um mês ou um ano e não se renova sozinho.' : 'A cobrança não está ligada neste painel.'}
+      sub={explicacao(a)}
       faixa={a.plano && (
         <div className="numeros">
           <Minis itens={[['Plano', nomeDoPlano(a.plano, a.modalidade)], ['Vale até', a.valida_ate ? diaMesAno(a.valida_ate) : 'Sem prazo']]} />
@@ -58,6 +64,12 @@ export default async function TelaDaAssinatura() {
         {a.cobranca && !(a.ativa && !a.valida_ate) && (
           <Secao titulo={a.ativa && a.plano !== 'teste' ? 'Renovar ou mudar de plano' : 'Assinar'} nota={a.ativa ? 'Os dias que faltam continuam valendo: o novo período começa depois deles.' : undefined}>
             <EscolhaDoPlano acao={pagar} />
+          </Secao>
+        )}
+        {a.bloqueada && (
+          <Secao titulo="Seus dados continuam guardados">
+            <p>Nada foi apagado, e tudo volta a aparecer quando o plano voltar a valer. Mesmo sem assinar, você pode baixar ou apagar os seus dados.</p>
+            <p><Ir className="botao" href="/garmin">Baixar ou apagar meus dados</Ir></p>
           </Secao>
         )}
       </div>

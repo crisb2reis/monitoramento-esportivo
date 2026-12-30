@@ -78,6 +78,18 @@ def test_o_primeiro_e_o_administrador_e_os_outros_comecam_o_teste(admin, ana):
     assert admin.get("/api/eu", headers=ana).json() == {"admin": False, "com_senha": False}
 
 
+def test_plano_vencido_fecha_as_telas_do_cliente_e_nunca_as_do_administrador(admin, ana):
+    ontem = f"{datas.hoje() - timedelta(days=1)}"
+    assert admin.get("/api/situacao", headers=ana).status_code == 200
+    for conta in admin.get(CLIENTES).json()["clientes"]:
+        assert mudar(admin, conta["id"], plano="dois_esportes", valida_ate=ontem).status_code == 200
+    assert admin.get("/api/situacao", headers=ana).status_code == 402
+    assert admin.get("/api/situacao").status_code == 200
+    amanha = f"{datas.hoje() + timedelta(days=1)}"
+    mudar(admin, achar(admin, "ana")["id"], plano="dois_esportes", valida_ate=amanha)
+    assert admin.get("/api/situacao", headers=ana).status_code == 200
+
+
 def test_so_o_administrador_entra_nas_rotas(admin, ana):
     id = achar(admin, "ana")["id"]
     rotas = [

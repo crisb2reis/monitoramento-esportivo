@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrar, semFalhasDeAcesso } from './comum.ts';
+import { desviar, entrar, semFalhasDeAcesso, TELAS } from './comum.ts';
 
 const CLIENTE = 'sub-do-atleta@exemplo.invalid';
 const linha = (page: Page) => page.getByRole('row', { name: CLIENTE });
@@ -58,6 +58,30 @@ test('o administrador acompanha, muda o plano, suspende e reativa um cliente', a
   await expect(page.locator('.minis')).toContainText('Vencido');
   await expect(page.getByRole('combobox', { name: 'Esporte' })).toHaveValue('pedal');
 
+  // Com o plano vencido, as telas de dados levam à assinatura. Os próprios dados continuam ao alcance.
+  const fechado = cliente.getByRole('heading', { level: 1, name: 'Sua assinatura não está mais valendo' });
+  for (const { rota } of TELAS) {
+    await cliente.goto(rota);
+    await expect(cliente).toHaveURL('/assinatura');
+    await expect(fechado).toBeVisible();
+  }
+  await semFalhasNosDoisTemas(cliente);
+  await cliente.setViewportSize({ width: 360, height: 800 });
+  expect(await cliente.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await cliente.getByRole('link', { name: 'Baixar ou apagar meus dados' }).click();
+  await expect(cliente.getByRole('link', { name: 'Baixar meus dados' })).toBeVisible();
+  expect((await cliente.request.get('/exportar')).status()).toBe(200);
+  await desviar(cliente, { '/api/assinatura': { corpo: { cobranca: false } } });
+  await cliente.goto('/treino');
+  await expect(cliente.getByText('fale com o administrador do painel')).toBeVisible();
+  await expect(cliente.getByRole('button', { name: 'Ir para o pagamento' })).toHaveCount(0);
+  // Sem a resposta da assinatura, a saída com os próprios dados continua aberta.
+  await desviar(cliente, { '/api/assinatura': { codigo: 500 } });
+  await cliente.goto('/garmin');
+  await expect(cliente).toHaveURL('/garmin');
+  await expect(cliente.getByRole('link', { name: 'Baixar meus dados' })).toBeVisible();
+  await desviar(cliente, {});
+
   await page.getByLabel('Motivo (opcional)').fill('Pediu uma pausa');
   await page.getByRole('button', { name: 'Suspender acesso' }).click();
   await expect(page.getByRole('button', { name: 'Reativar acesso' })).toBeVisible();
@@ -71,7 +95,17 @@ test('o administrador acompanha, muda o plano, suspende e reativa um cliente', a
   await page.getByRole('button', { name: 'Reativar acesso' }).click();
   await expect(page.getByRole('button', { name: 'Suspender acesso' })).toBeVisible();
   await entrar(cliente);
+  await expect(cliente).toHaveURL('/assinatura');
+
+  // Renovar abre as telas na hora, sem entrar de novo.
+  await cliente.getByRole('radio', { name: /^Dois esportes: / }).check();
+  await cliente.getByRole('button', { name: 'Ir para o pagamento' }).click();
+  await cliente.getByRole('link', { name: 'Pagar', exact: true }).click();
+  await cliente.getByRole('link', { name: 'Voltar ao painel' }).click();
+  await expect(cliente.getByRole('heading', { level: 1 })).toHaveText(/^Sua assinatura vai até/);
+  await cliente.goto('/');
   await expect(cliente).toHaveURL('/');
+  await expect(cliente.getByRole('heading', { level: 1 })).toHaveText(TELAS[0].titulo);
 
   // A administradora é a última a sair. O cliente apaga só o que é dele.
   const apagar = async (de: Page) => {

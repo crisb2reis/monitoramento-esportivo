@@ -20,7 +20,7 @@ O painel segue o tema claro ou escuro do seu aparelho. Para fixar um deles, use 
 
 Quem instala o painel é o administrador e tem o botão **Clientes** no topo. Ali ele busca as contas, vê o plano e a última entrada de cada uma, muda o plano e o prazo e suspende ou reativa o acesso. Os treinos e os dados de saúde dos clientes não aparecem.
 
-Qualquer conta Google nova cria a própria conta e começa 7 dias grátis. Um plano vencido aparece como vencido, mas ainda não bloqueia o acesso.
+Qualquer conta Google nova cria a própria conta e começa 7 dias grátis. Com o plano vencido, cancelado ou pendente, as telas de dados fecham e a pessoa vai para **Assinatura**, onde pode renovar. Os dados continuam guardados, e ela ainda pode baixá-los ou apagá-los em **Garmin**. Com a cobrança desligada, só o administrador muda o prazo. A conta dele e as contas sem plano não são bloqueadas.
 
 ## Uso dos dados do Garmin
 

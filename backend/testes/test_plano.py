@@ -1,6 +1,6 @@
-"""O limite do plano de um esporte. Os dados são os fictícios, que têm corrida e pedal."""
+"""O bloqueio do plano vencido e o limite do plano de um esporte. Os dados fictícios têm corrida e pedal."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from garmin_falso import CORRIDA, PEDAL, treino_fit
@@ -9,11 +9,13 @@ from test_sincronizacao import conta, rodar  # noqa: F401
 
 from app import datas
 from app.banco import identificar
+from app.main import app
 from app.modelos import Assinatura, Atividade, Meta, Prova, TreinoPlanejado
 
 HOJE = date(2026, 12, 28)
 OUTRO = {"corrida": "pedal", "pedal": "corrida"}
 ENVIO = "/api/atividades/arquivo"
+ONTEM = HOJE - timedelta(days=1)
 
 
 @pytest.fixture(autouse=True)
@@ -151,10 +153,70 @@ def test_cadastro_do_outro_esporte_e_recusado_com_explicacao(api, sessao, esport
     assert api.post(ENVIO, content=arquivos[esporte]).status_code == 201
 
 
-@pytest.mark.parametrize("campos", [{"situacao": "cancelada"}, {"valida_ate": date(2026, 1, 1)}])
-def test_plano_cancelado_ou_vencido_mantem_o_limite(api, cadastros, campos):
-    assinar(cadastros, "um_esporte", "corrida", **campos)
-    assert modalidades(api.get("/api/atividades?limite=5000").json()) == {"corrida"}
+# O que continua aberto com o plano vencido. Uma rota nova fora desta lista precisa do bloqueio.
+ABERTAS = (
+    "/saude",
+    "/api/conta",
+    "/api/eu",
+    "/api/sessoes",
+    "/api/google/",
+    "/api/admin/",
+    "/api/assinatura",
+    "/api/pagamentos",
+    "/api/garmin",
+    "/api/sincronizacao",
+    "/api/dados",
+)
+
+
+def test_vencido_nao_alcanca_nenhuma_rota_de_dados(api, com_dados):
+    assinar(com_dados, "teste", valida_ate=ONTEM)
+    rotas = [
+        (metodo.upper(), caminho)
+        for caminho, metodos in app.openapi()["paths"].items()
+        for metodo in metodos
+        if not caminho.startswith(ABERTAS)
+    ]
+    assert {"/api/hoje", "/api/situacao", "/api/metas", "/api/planilha", ENVIO} <= {c for _, c in rotas}
+    for metodo, caminho in rotas:
+        r = api.request(metodo, caminho.replace("{id}", "1"))
+        assert r.status_code == 402, (metodo, caminho)
+
+
+@pytest.mark.parametrize(
+    ("campos", "fechada"),
+    [
+        ({"valida_ate": ONTEM}, True),
+        ({"valida_ate": HOJE}, False),
+        ({"valida_ate": None}, False),
+        ({"situacao": "cancelada", "valida_ate": HOJE}, True),
+        ({"situacao": "pendente", "valida_ate": None}, True),
+    ],
+)
+@pytest.mark.parametrize("plano", ["teste", "dois_esportes"])
+def test_so_o_plano_em_dia_abre_as_telas(api, com_dados, plano, campos, fechada):
+    assinar(com_dados, plano, **campos)
+    assert api.get("/api/hoje").status_code == (402 if fechada else 200)
+    assert api.get("/api/assinatura").json()["bloqueada"] is fechada
+
+
+def test_conta_sem_plano_nao_e_bloqueada(api, com_dados):
+    assinar(com_dados, None)
+    assert api.get("/api/hoje").status_code == 200
+    assert api.get("/api/assinatura").json()["bloqueada"] is False
+
+
+def test_vencido_baixa_e_apaga_os_dados_e_renovar_devolve_tudo(api, com_dados):
+    antes = api.get("/api/atividades").json()
+    assinar(com_dados, "dois_esportes", valida_ate=ONTEM)
+    assert api.get("/api/eu").status_code == 200
+    assert api.get("/api/garmin").status_code == 200
+    assert api.get("/api/dados").status_code == 200
+    assinar(com_dados, "dois_esportes", valida_ate=HOJE + timedelta(days=30))
+    assert api.get("/api/atividades").json() == antes
+    assinar(com_dados, "dois_esportes", valida_ate=ONTEM)
+    r = api.request("DELETE", "/api/dados", json={"confirmacao": "APAGAR TUDO"})
+    assert r.status_code == 204
 
 
 @pytest.mark.parametrize("esporte", OUTRO)
@@ -186,8 +248,9 @@ def test_treino_escondido_e_exportado_e_nao_pode_ser_excluido(api, sessao):
     assert all(tabelas[t]["linhas"] for t in ("atividades", "voltas", "melhores_marcas"))
 
 
-def test_a_sincronizacao_guarda_tambem_o_outro_esporte(conta, sessao):  # noqa: F811
+@pytest.mark.parametrize("ate", [HOJE, ONTEM])
+def test_a_sincronizacao_guarda_o_outro_esporte_e_continua_com_o_plano_vencido(conta, sessao, ate):  # noqa: F811
     # O Garmin de mentira só tem corridas.
-    assinar(sessao, "um_esporte", "pedal")
+    assinar(sessao, "um_esporte", "pedal", valida_ate=ate)
     rodar(sessao)
     assert set(sessao.scalars(select(Atividade.modalidade))) == {"corrida"}

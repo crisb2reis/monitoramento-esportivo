@@ -11,20 +11,42 @@ type Rota = keyof paths & `/api/${string}`;
 type Resposta<R extends Rota> = paths[R] extends { get: { responses: { 200: { content: { 'application/json': infer T } } } } } ? T : never;
 type Parametros = Record<string, string | number | undefined>;
 
+/** O plano venceu, e o backend não entrega os dados. */
+class PlanoVencido extends Error {}
+
 /** Consulta o backend a partir do servidor. O navegador nunca fala direto com ele. */
-async function consultar<R extends Rota>(rota: R, parametros: Parametros = {}, id?: number): Promise<Resposta<R>> {
+async function pedir<R extends Rota>(rota: R, parametros: Parametros = {}, id?: number): Promise<Resposta<R>> {
   const url = new URL(id === undefined ? rota : rota.replace('{id}', String(id)), BACKEND);
   for (const [nome, valor] of Object.entries(parametros)) {
     if (valor !== undefined) url.searchParams.set(nome, String(valor));
   }
   const r = await fetch(url, { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
   if (r.status === 401) redirect('/entrar');
+  if (r.status === 402) throw new PlanoVencido();
   // 404: não existe. 422: endereço com valor inválido. Os dois levam à página "não encontrado".
   // 403: só o administrador vê. Para os outros, a tela não existe.
   if (r.status === 403 || r.status === 404 || r.status === 422) notFound();
   if (!r.ok) throw new Error(`O backend respondeu ${r.status} em ${rota}`);
   return r.json();
 }
+
+/** Como pedir, mas leva quem está com o plano vencido à tela em que dá para renovar. */
+async function consultar<R extends Rota>(rota: R, parametros: Parametros = {}, id?: number): Promise<Resposta<R>> {
+  try {
+    return await pedir(rota, parametros, id);
+  } catch (erro) {
+    if (erro instanceof PlanoVencido) redirect('/assinatura');
+    throw erro;
+  }
+}
+
+/** Vazia com o plano vencido. cache() evita repetir a consulta dentro da mesma página. */
+const situacaoSeAberta = cache(() =>
+  pedir('/api/situacao').catch((erro) => {
+    if (erro instanceof PlanoVencido) return null;
+    throw erro;
+  }),
+);
 
 const autorizacao = async (): Promise<Record<string, string>> => {
   const token = await lerToken();
@@ -34,7 +56,7 @@ const autorizacao = async (): Promise<Record<string, string>> => {
 /** Se há uma sessão valendo, e não só um cookie guardado. Não muda de tela. */
 export async function sessaoAberta(): Promise<boolean> {
   if (!(await lerToken())) return false;
-  const r = await fetch(new URL('/api/situacao', BACKEND), { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
+  const r = await fetch(new URL('/api/eu', BACKEND), { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
   return r.ok;
 }
 
@@ -67,8 +89,9 @@ export const baixarDados = async () =>
 export const api = {
   conta: () => consultar('/api/conta'),
   eu: cache(() => consultar('/api/eu')),
-  // cache() evita repetir a consulta dentro da mesma página.
-  situacao: cache(() => consultar('/api/situacao')),
+  situacao: async () => (await situacaoSeAberta()) ?? redirect('/assinatura'),
+  /** Para o topo, que também aparece nas telas abertas a quem está com o plano vencido. */
+  situacaoSeAberta,
   garmin: cache(() => consultar('/api/garmin')),
   sincronizacao: cache(() => consultar('/api/sincronizacao')),
   assinatura: () => consultar('/api/assinatura'),

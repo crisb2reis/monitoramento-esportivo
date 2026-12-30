@@ -1,5 +1,6 @@
 """Backup e restauração completos, em um banco separado que é criado e apagado aqui."""
 
+import base64
 import json
 import logging
 import os
@@ -116,7 +117,10 @@ def test_restauracao_completa_em_banco_vazio(cheio, tmp_path):
 def test_o_arquivo_nao_mostra_nada_sem_a_chave(cheio, tmp_path, monkeypatch, capsys):
     arquivo = copia.fazer_agora(tmp_path)
     bruto = arquivo.read_bytes()
-    assert b"Atleta" not in bruto and b"Prova" not in bruto and b"PK" not in bruto[:4]
+    # Textos longos: "Prova" sozinha aparece por acaso, de vez em quando, nos 580 mil caracteres cifrados.
+    # O nome da tabela fica à vista em um pacote que não foi cifrado.
+    for lido in (bruto, base64.urlsafe_b64decode(bruto)):
+        assert b"Prova inventada" not in lido and b"treinos_planejados" not in lido and lido[:2] != b"PK"
     esvaziar(cheio)
     monkeypatch.setattr(config, "chave_de_cifragem", SecretStr("A" * 43 + "="))
     assert copia.principal(["restaurar", str(arquivo)]) == 1

@@ -20,6 +20,7 @@ from .banco import Sessao, conta_atual, identificar
 from .config import config
 from .esquemas import Modalidade
 from .modelos import Assinatura, Pagamento, Usuario
+from .plano import bloqueada, em_dia
 
 Plano = Literal["um_esporte", "dois_esportes", "dois_esportes_anual"]
 
@@ -78,6 +79,8 @@ class SituacaoDaAssinatura(BaseModel):
     plano: Literal["teste", "um_esporte", "dois_esportes", "dois_esportes_anual"] | None
     modalidade: Modalidade | None
     ativa: bool
+    # As telas de dados só voltam com a renovação
+    bloqueada: bool
     # Último dia de uso. Vazio: sem prazo.
     valida_ate: date | None
     pagamentos: list[PagamentoFeito]
@@ -119,10 +122,6 @@ def travar_assinatura(s: Session, usuario_id: int) -> tuple[bool, Row | None]:
     return existe, a
 
 
-def em_dia(a) -> bool:
-    return a is not None and a.situacao == "ativa" and (a.valida_ate is None or a.valida_ate >= datas.hoje())
-
-
 @rotas.get("/assinatura")
 def situacao(s: Sessao) -> SituacaoDaAssinatura:
     a = ler_assinatura(s, conta_atual(s))
@@ -133,6 +132,7 @@ def situacao(s: Sessao) -> SituacaoDaAssinatura:
         plano=a.plano if a else None,
         modalidade=a.modalidade if a else None,
         ativa=em_dia(a),
+        bloqueada=bloqueada(s),
         valida_ate=a.valida_ate if a else None,
         pagamentos=[
             PagamentoFeito(
