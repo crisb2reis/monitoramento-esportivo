@@ -34,6 +34,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+test('os planos mostram o teste grátis e os preços, sem prometer uma compra que ainda não existe', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/entrar');
+  await page.getByRole('link', { name: 'Planos', exact: true }).click();
+  const planos = page.locator('#planos');
+  await expect(planos.getByRole('heading', { level: 2 })).toBeInViewport();
+  await expect(planos.getByRole('heading', { level: 3 })).toHaveText(['Teste', 'Um esporte', 'Dois esportes', 'Dois esportes, anual']);
+  await expect(planos.locator('.preco')).toHaveText(['Grátis por 7 dias', 'R$ 19,90 por mês', 'R$ 24,90 por mês', 'R$ 199,90 por ano']);
+  await expect(planos.getByText('As assinaturas ainda não abriram.')).toBeVisible();
+  await expect(planos.getByRole('button')).toHaveCount(0);
+  await expect(planos.getByRole('link')).toHaveAttribute('href', '#instalar');
+});
+
 test('sem mouse, o primeiro Tab leva direto ao formulário', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'O Safari só passa pelos links com Option + Tab.');
   await page.goto('/entrar');

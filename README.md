@@ -231,6 +231,7 @@ O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-espo
 | 30 | [#62 RNF10: Usuário próprio da API no banco](https://github.com/crisb2reis/monitoramento-esportivo/issues/62) | [#5](https://github.com/crisb2reis/monitoramento-esportivo/issues/5), [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17) |
 | 31 | [#64 RNF11: Limite de senhas erradas por conta](https://github.com/crisb2reis/monitoramento-esportivo/issues/64) | [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), [#62](https://github.com/crisb2reis/monitoramento-esportivo/issues/62) |
 | 32 | [#66 RF21: Entrar com a conta Google](https://github.com/crisb2reis/monitoramento-esportivo/issues/66) | [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2), [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), [#64](https://github.com/crisb2reis/monitoramento-esportivo/issues/64) |
+| 33 | [#69 RF22: Tela de entrada: planos de assinatura](https://github.com/crisb2reis/monitoramento-esportivo/issues/69) | [#50](https://github.com/crisb2reis/monitoramento-esportivo/issues/50) |
 
 ## Como trabalhar em cada tarefa
 

@@ -6,8 +6,9 @@ import { entrar } from '../../lib/acoes.ts';
 import { api } from '../../lib/api.ts';
 import { endereco, parametro, type Busca } from '../../lib/endereco.ts';
 import { escala } from '../../lib/escala.ts';
-import { duracao, esforco, horas, plural, ritmo, watts } from '../../lib/formato.ts';
+import { duracao, esforco, horas, plural, reais, ritmo, watts } from '../../lib/formato.ts';
 import { textoDoAviso } from '../../lib/google.ts';
+import { DIAS_DE_TESTE, economia, PLANOS } from '../../lib/planos.ts';
 import { Legenda, Minis, Numero } from '../../ui/Basicos.tsx';
 import { EntrarComGoogle } from '../../ui/EntrarComGoogle.tsx';
 import { FormularioDeAcesso } from '../../ui/FormularioDeAcesso.tsx';
@@ -165,6 +166,35 @@ function NoAno() {
   );
 }
 
+function Planos() {
+  return (
+    <section className="planos" id="planos">
+      <div className="faixa momento">
+        <div className="chamada">
+          <h2>Planos</h2>
+          <p>Comece com {DIAS_DE_TESTE} dias grátis e depois escolha um plano. O que muda entre eles é o número de esportes e a forma de pagar.</p>
+        </div>
+        <p><strong>As assinaturas ainda não abriram.</strong> Por enquanto, dá para usar o painel <a href="#instalar">instalando no seu computador</a>.</p>
+        <ul className="precos">
+          <li>
+            <h3>Teste</h3>
+            <p className="preco"><strong>Grátis</strong> <span>por {DIAS_DE_TESTE} dias</span></p>
+            <p>Para conhecer o painel antes de escolher um plano.</p>
+          </li>
+          {PLANOS.map((plano) => (
+            <li key={plano.codigo}>
+              <h3>{plano.nome}</h3>
+              <p className="preco"><strong>{reais(plano.centavos)}</strong> <span>por {plano.periodo}</span></p>
+              <p>{plano.esportes === 1 ? 'Corrida ou pedal: você escolhe qual acompanhar.' : 'Corrida e pedal, somados no mesmo painel.'}</p>
+              {economia(plano) && <p className="economia">{economia(plano)} a menos que 12 meses do plano mensal.</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function Instalar() {
   return (
     <section className="instalar" id="instalar">
@@ -195,7 +225,7 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
       <a className="pular" href="#entrar">Ir para a entrada</a>
       <header className="faixa barra">
         <p className="marca">Monitoramento esportivo</p>
-        <a className="botao contorno" href="#instalar">Instalar</a>
+        <a className="botao contorno" href="#planos">Planos</a>
       </header>
       <main>
         <div className="abertura">
@@ -226,10 +256,11 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
         <NoTreino />
         <NaSemana />
         <NoAno />
+        <Planos />
         <Instalar />
       </main>
       <footer className="rodape">
-        <p className="faixa">Projeto pessoal e não comercial. Não é um produto da Garmin nem tem o apoio dela.</p>
+        <p className="faixa">Não é um produto da Garmin nem tem o apoio dela.</p>
       </footer>
     </div>
   );

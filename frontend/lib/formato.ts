@@ -25,6 +25,9 @@ export const porcento = (n: number) => `${inteiro(n)}%`;
 export const centimetros = (mm: number) => `${decimal(mm / 10)} cm`;
 export const milissegundos = (n: number) => `${inteiro(n)} ms`;
 export const horas = (minutos: number) => `${inteiro(minutos / 60)} h`;
+const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+/** 1990 → "R$ 19,90" */
+export const reais = (centavos: number) => moeda.format(centavos / 100);
 /** Distância de um trecho, sem casa decimal quando é redonda: "5 km" ou "0,5 km" */
 export const trecho = (n: number) => (Number.isInteger(n) ? `${inteiro(n)} km` : km(n));
 /** plural(1, 'treino') → "1 treino" */
