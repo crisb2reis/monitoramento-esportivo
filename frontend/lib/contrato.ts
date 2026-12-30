@@ -24,6 +24,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Minha Conta */
+        get: operations["minha_conta_api_eu_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sessoes": {
         parameters: {
             query?: never;
@@ -89,10 +106,85 @@ export interface paths {
         put?: never;
         /**
          * Entrar
-         * @description Entra, liga a conta que ainda usa senha ou cria a primeira conta do painel.
+         * @description Entra, liga a conta que ainda usa senha ou cria uma conta nova.
          */
         post: operations["entrar_api_google_entrada_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clientes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar */
+        get: operations["listar_api_admin_clientes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clientes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ver */
+        get: operations["ver_api_admin_clientes__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clientes/{id}/assinatura": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mudar Assinatura */
+        put: operations["mudar_assinatura_api_admin_clientes__id__assinatura_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clientes/{id}/suspensao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspender
+         * @description Encerra as sessões abertas e impede novas. Os dados do cliente continuam guardados.
+         */
+        post: operations["suspender_api_admin_clientes__id__suspensao_post"];
+        /**
+         * Reativar
+         * @description O cliente volta a entrar. O plano fica como estava.
+         */
+        delete: operations["reativar_api_admin_clientes__id__suspensao_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -569,6 +661,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Acao */
+        Acao: {
+            /**
+             * Em
+             * Format: date
+             */
+            em: string;
+            /**
+             * Acao
+             * @enum {string}
+             */
+            acao: "plano" | "suspensao" | "reativacao";
+            /** Detalhe */
+            detalhe: string | null;
+            /** Por */
+            por: string | null;
+        };
         /** Acesso */
         Acesso: {
             /** Token */
@@ -619,6 +728,52 @@ export interface components {
             curta: number | null;
             /** Longa */
             longa: number | null;
+        };
+        /** Cliente */
+        Cliente: {
+            /** Id */
+            id: number;
+            /** Email */
+            email: string | null;
+            /** Admin */
+            admin: boolean;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "ativo" | "teste" | "pendente" | "vencido" | "cancelado" | "suspenso" | "sem_plano";
+            /** Plano */
+            plano: ("teste" | "um_esporte" | "dois_esportes" | "dois_esportes_anual") | null;
+            /** Modalidade */
+            modalidade: ("corrida" | "pedal") | null;
+            /** Situacao */
+            situacao: ("ativa" | "pendente" | "cancelada") | null;
+            /** Valida Ate */
+            valida_ate: string | null;
+            /**
+             * Criado Em
+             * Format: date
+             */
+            criado_em: string;
+            /** Ultima Entrada Em */
+            ultima_entrada_em: string | null;
+            /** Suspensa Em */
+            suspensa_em: string | null;
+        };
+        /** Clientes */
+        Clientes: {
+            /** Por Estado */
+            por_estado: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+            /** Pagina */
+            pagina: number;
+            /** Paginas */
+            paginas: number;
+            /** Clientes */
+            clientes: components["schemas"]["Cliente"][];
         };
         /** Comparacao */
         Comparacao: {
@@ -916,6 +1071,12 @@ export interface components {
             /** Minutos */
             minutos: number;
         };
+        /** Ficha */
+        Ficha: {
+            cliente: components["schemas"]["Cliente"];
+            /** Acoes */
+            acoes: components["schemas"]["Acao"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1145,6 +1306,13 @@ export interface components {
             /** Tss */
             tss: number | null;
         };
+        /** MinhaConta */
+        MinhaConta: {
+            /** Admin */
+            admin: boolean;
+            /** Com Senha */
+            com_senha: boolean;
+        };
         /** Noite */
         Noite: {
             /** Sono Min */
@@ -1165,6 +1333,21 @@ export interface components {
             fases: components["schemas"]["Fase"][];
             /** Fases Em Ordem */
             fases_em_ordem: boolean;
+        };
+        /** NovaAssinatura */
+        NovaAssinatura: {
+            /** Plano */
+            plano: ("teste" | "um_esporte" | "dois_esportes" | "dois_esportes_anual") | null;
+            /** Modalidade */
+            modalidade?: ("corrida" | "pedal") | null;
+            /**
+             * Situacao
+             * @default ativa
+             * @enum {string}
+             */
+            situacao: "ativa" | "pendente" | "cancelada";
+            /** Valida Ate */
+            valida_ate?: string | null;
         };
         /** NovaChave */
         NovaChave: {
@@ -1375,6 +1558,8 @@ export interface components {
             configurada: boolean;
             /** Com Senha */
             com_senha: boolean;
+            /** Cadastro Aberto */
+            cadastro_aberto: boolean;
             /** Google */
             google: boolean;
         };
@@ -1409,6 +1594,14 @@ export interface components {
             dias_restantes: number | null;
             /** Tem Dados */
             tem_dados: boolean;
+        };
+        /** Suspensao */
+        Suspensao: {
+            /**
+             * Motivo
+             * @default
+             */
+            motivo: string;
         };
         /** Treino */
         Treino: {
@@ -1530,6 +1723,26 @@ export interface operations {
             };
         };
     };
+    minha_conta_api_eu_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinhaConta"];
+                };
+            };
+        };
+    };
     entrar_api_sessoes_post: {
         parameters: {
             query?: never;
@@ -1621,6 +1834,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Acesso"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_api_admin_clientes_get: {
+        parameters: {
+            query?: {
+                busca?: string;
+                estado?: ("ativo" | "teste" | "pendente" | "vencido" | "cancelado" | "suspenso" | "sem_plano") | null;
+                plano?: ("teste" | "um_esporte" | "dois_esportes" | "dois_esportes_anual") | null;
+                pagina?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Clientes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_api_admin_clientes__id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ficha"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mudar_assinatura_api_admin_clientes__id__assinatura_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaAssinatura"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ficha"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suspender_api_admin_clientes__id__suspensao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Suspensao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ficha"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reativar_api_admin_clientes__id__suspensao_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ficha"];
                 };
             };
             /** @description Validation Error */

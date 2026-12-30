@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -94,6 +94,12 @@ def exportar(s: Instante, da_entrada: Sessao) -> DadosExportados:
 def apagar_tudo(s: Sessao, _: Confirmacao) -> Response:
     """Apaga a conta e tudo o que é dela, sem tocar nas outras. As cópias de backup não mudam."""
     eu = conta_atual(s)
+    # Sem administrador, ninguém mais cuidaria dos clientes. As outras contas só aparecem sem a identificação.
+    identificar(s, None)
+    admin = s.scalar(select(Usuario.admin).where(Usuario.id == eu))
+    if admin and s.scalar(select(Usuario.id).where(Usuario.id != eu).limit(1)) is not None:
+        raise HTTPException(409, "O painel ainda tem clientes. A conta do administrador é a última a sair")
+    identificar(s, eu)
     nome = s.scalar(select(Usuario.nome).where(Usuario.id == eu))
     if nome is not None:
         conta.esquecer_tentativas(s, nome)
