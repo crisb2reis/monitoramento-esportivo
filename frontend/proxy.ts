@@ -3,7 +3,7 @@ import { cabecalhos, recusar } from './lib/protecao.ts';
 
 /** Roda antes de cada página e ação. As regras ficam em lib/protecao.ts. */
 export function proxy(pedido: NextRequest) {
-  const recusa = recusar(pedido.method, pedido.headers);
+  const recusa = recusar(pedido.method, pedido.headers, pedido.nextUrl.pathname);
   if (recusa) return new NextResponse(recusa, { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
   const nonce = btoa(crypto.randomUUID());

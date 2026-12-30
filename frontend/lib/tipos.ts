@@ -18,3 +18,4 @@ export type Importados = E['Importados'];
 export type Recordes = E['Recordes'];
 export type TipoDeTreino = NonNullable<Detalhe['tipo']>;
 export type NomeFase = E['Fase']['fase'];
+export type Assinatura = E['SituacaoDaAssinatura'];

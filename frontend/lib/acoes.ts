@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { api, enviar, enviarArquivo } from './api.ts';
 import type { components } from './contrato';
 import { lerNumero, lerTempo, recusarArquivo } from './entrada.ts';
+import { OPCOES } from './planos.ts';
 import { apagarToken, guardarToken } from './sessao.ts';
 import { guardarTema } from './temaSalvo.ts';
 import { lerOpcao } from './tema.ts';
@@ -282,6 +283,34 @@ export async function importarPlanilha(treinos: LeituraDaPlanilha['treinos'], su
   const r = await pedirPlanilha<Importados>('/api/planilha/importar', { treinos, substituir });
   revalidatePath('/planilha');
   return r;
+}
+
+/** Cria a cobrança e leva a pessoa ao Mercado Pago. Só volta quando dá errado. */
+export async function pagar(_: Retorno, dados: FormData): Promise<Retorno> {
+  const opcao = OPCOES.find((o) => o.valor === texto(dados, 'opcao'));
+  if (!opcao) return { erro: 'Escolha um plano.', certo: '' };
+  let r: Response;
+  try {
+    r = await enviar('POST', '/api/pagamentos', { plano: opcao.codigo, modalidade: opcao.valor.split(':')[1] ?? null });
+  } catch {
+    return { erro: SEM_RESPOSTA, certo: '' };
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (!r.ok) {
+    const { detail } = await r.json().catch(() => ({}));
+    return { erro: typeof detail === 'string' ? `${detail}. Nada foi cobrado.` : SEM_RESPOSTA, certo: '' };
+  }
+  const { endereco }: components['schemas']['Endereco'] = await r.json();
+  redirect(endereco);
+}
+
+/** Pergunta ao Mercado Pago pelos pagamentos em aberto. Devolve se ele respondeu. */
+export async function conferirPagamentos(): Promise<boolean> {
+  try {
+    return (await enviar('POST', '/api/pagamentos/conferir', undefined, 20_000)).ok;
+  } catch {
+    return false;
+  }
 }
 
 /** Apaga tudo, inclusive a conta. O painel volta à configuração inicial. */

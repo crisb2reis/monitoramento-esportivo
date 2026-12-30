@@ -23,7 +23,7 @@ class Config(BaseSettings):
     # Publicados em https://accounts.google.com/.well-known/openid-configuration. Só os testes trocam.
     google_url_de_entrada: str = "https://accounts.google.com/o/oauth2/v2/auth"
     google_url_do_token: str = "https://oauth2.googleapis.com/token"
-    # Conta do Mercado Pago que recebe as assinaturas. Vazio: a cobrança fica desligada. Veja docs/pagamentos.md
+    # Conta do Mercado Pago que recebe as assinaturas. Vazio desliga a cobrança. Veja docs/pagamentos.md
     mercado_pago_access_token: SecretStr = SecretStr("")
     # Confere se um aviso de pagamento veio mesmo do Mercado Pago
     mercado_pago_assinatura_secreta: SecretStr = SecretStr("")

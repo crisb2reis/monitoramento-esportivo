@@ -16,3 +16,15 @@ export function economia(plano: Plano): string | null {
   const mensal = PLANOS.find((p) => p.periodo === 'mês' && p.esportes === plano.esportes);
   return plano.periodo === 'ano' && mensal ? reais(12 * mensal.centavos - plano.centavos) : null;
 }
+
+/** O que dá para comprar. No plano de um esporte, cada esporte é uma escolha. */
+export const OPCOES = PLANOS.flatMap((p) =>
+  p.esportes === 1
+    ? (['corrida', 'pedal'] as const).map((m) => ({ ...p, valor: `${p.codigo}:${m}`, nome: `${p.nome}, ${m}` }))
+    : [{ ...p, valor: p.codigo }]);
+
+/** "um_esporte" e "corrida" → "Um esporte, corrida" */
+export function nomeDoPlano(codigo: string, modalidade: string | null): string {
+  const nome = codigo === 'teste' ? 'Teste grátis' : PLANOS.find((p) => p.codigo === codigo)?.nome ?? codigo;
+  return modalidade ? `${nome}, ${modalidade}` : nome;
+}

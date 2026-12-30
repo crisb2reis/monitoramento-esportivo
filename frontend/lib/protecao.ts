@@ -6,11 +6,14 @@ const ehLocal = (endereco: string) => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$
 /** O proxy na frente do painel informa se o pedido chegou por HTTPS. */
 export const veioPorHttps = (h: Cabecalhos) => h.get('x-forwarded-proto')?.split(',')[0].trim() === 'https';
 
+/** Chamada pelo Mercado Pago, e não por uma página. O backend confere a assinatura de cada aviso. */
+const ROTA_DOS_AVISOS = '/avisos/mercado-pago';
+
 /** Motivo para recusar o pedido, ou null quando ele pode seguir. */
-export function recusar(metodo: string, h: Cabecalhos): string | null {
+export function recusar(metodo: string, h: Cabecalhos, rota = ''): string | null {
   const endereco = enderecoPedido(h);
   if (!ehLocal(endereco) && !veioPorHttps(h)) return 'Fora deste computador, o painel só abre por HTTPS.';
-  if (metodo !== 'GET' && metodo !== 'HEAD') {
+  if (metodo !== 'GET' && metodo !== 'HEAD' && rota !== ROTA_DOS_AVISOS) {
     // Uma ação só pode partir das páginas do próprio painel.
     const origem = h.get('origin');
     if (!origem || !URL.canParse(origem) || new URL(origem).host !== endereco) return 'Pedido vindo de outro site.';

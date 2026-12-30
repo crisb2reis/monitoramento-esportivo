@@ -31,6 +31,7 @@ from app.modelos import (
     Base,
     ConexaoGarmin,
     Meta,
+    Pagamento,
     PorConta,
     Progresso,
     Prova,
@@ -83,6 +84,9 @@ def encher(conta: int, nome: str) -> None:
                 TreinoPlanejado(data=dia, modalidade="corrida", nome=nome),
                 ConexaoGarmin(chave_cifrada=cofre.cifrar(CHAVE), vence_em=dia),
                 Sincronizacao(terminada_em=datetime.now(UTC), resultado="falha", mensagem=nome),
+                Pagamento(
+                    referencia=nome, plano="dois_esportes", centavos=2490, ordem=f"ORD-{nome}", endereco=nome
+                ),
                 Progresso(tipo="atividades", de=date(2026, 1, 1), ate=dia, recusas=2),
             ]
         )
@@ -366,7 +370,8 @@ def test_a_migracao_entrega_tudo_a_conta_que_ja_existia(ana):
         with motor.begin() as c:
             depois = {t: len(linhas) for t, linhas in guardado(1).items()}
             c.execute(text("DELETE FROM usuario WHERE id = 1"))
-    assert depois == {t: len(linhas) for t, linhas in antes.items()}
+    # Os pagamentos não existiam na versão anterior.
+    assert depois | {"pagamentos": 1} == {t: len(linhas) for t, linhas in antes.items()}
 
 
 def test_a_versao_anterior_recusa_mais_de_uma_conta(ana, bia):

@@ -20,7 +20,7 @@ interface Props {
 
 export async function Moldura({ titulo, sub, faixa, children }: Props) {
   // Cada parte do topo aparece sozinha: se uma consulta falhar, as outras e a tela continuam.
-  const [s, garmin, sincronizacao] = await Promise.all([tentar(api.situacao()), tentar(api.garmin()), tentar(api.sincronizacao())]);
+  const [s, garmin, sincronizacao, assinatura] = await Promise.all([tentar(api.situacao()), tentar(api.garmin()), tentar(api.sincronizacao()), tentar(api.assinatura())]);
   const tema = await lerTema();
   const aviso = garmin && avisoDoGarmin(garmin);
   return (
@@ -41,6 +41,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
               {!s && <span className="aviso">Origem dos dados não confirmada</span>}
               {s?.ultimo_dia && <span className="aviso">{s.origem === 'ficticio' ? 'Dados fictícios' : `Dados até ${diaMes(s.ultimo_dia)}`}</span>}
               <EscolhaDoTema salvo={tema} acao={mudarTema} />
+              {assinatura?.cobranca && <Ir className="botao" href="/assinatura">Assinatura</Ir>}
               <Ir className="botao" href="/garmin">Garmin</Ir>
               <form action={sair}>
                 <button type="submit" className="botao">Sair</button>

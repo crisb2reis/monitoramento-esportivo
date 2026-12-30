@@ -9,6 +9,7 @@ const FRONTEND = 3100;
 const GARMIN = 8101;
 const DESVIO = 8102;
 const GOOGLE = 8103;
+const MERCADO = 8104;
 // Chave de cifragem descartável, no formato do Fernet.
 const CIFRAGEM = randomBytes(32).toString('base64').replaceAll('+', '-').replaceAll('/', '_');
 // Este banco é apagado e recriado a cada execução.
@@ -33,6 +34,9 @@ const DO_GOOGLE = {
   ENDERECO_DO_PAINEL: `http://localhost:${FRONTEND}`,
 };
 
+const TOKEN = 'token-do-mercado-pago';
+const DO_MERCADO = { MERCADO_PAGO_ACCESS_TOKEN: TOKEN, MERCADO_PAGO_ASSINATURA_SECRETA: 'segredo-dos-avisos', MERCADO_PAGO_URL: `http://127.0.0.1:${MERCADO}` };
+
 // NAVEGADOR=firefox ou NAVEGADOR=webkit, o motor do Safari. O Edge usa o mesmo motor do Chrome.
 const NAVEGADORES = { chrome: { ...devices['Desktop Chrome'], channel: 'chrome' }, firefox: devices['Desktop Firefox'], webkit: devices['Desktop Safari'] };
 const navegador = NAVEGADORES[(process.env.NAVEGADOR ?? 'chrome') as keyof typeof NAVEGADORES];
@@ -46,11 +50,11 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${FRONTEND}`, locale: 'pt-BR', trace: 'retain-on-failure' },
   projects: [
     { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts', use: navegador },
-    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'envio.spec.ts', 'ligar.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
+    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'assinatura.spec.ts', 'envio.spec.ts', 'ligar.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
     // Fusos distantes no celular e no servidor: as datas das telas não podem mudar.
     { name: 'celular', testMatch: ['telas.spec.ts', 'acessibilidade.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
     // Depois das telas, que esperam Metas e Planilha ainda sem cadastro.
-    { name: 'metas', testMatch: ['metas.spec.ts', 'planilha.spec.ts'], dependencies: ['computador', 'celular'], use: { ...navegador, storageState: sessao } },
+    { name: 'metas', testMatch: ['metas.spec.ts', 'planilha.spec.ts', 'assinatura.spec.ts'], dependencies: ['computador', 'celular'], use: { ...navegador, storageState: sessao } },
     // Este sincroniza e muda o banco que os outros leem. No fim, apaga a conta.
     { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['metas'], use: { ...navegador, storageState: sessao } },
     // Começa do painel vazio que o anterior deixa.
@@ -61,10 +65,11 @@ export default defineConfig({
   webServer: [
     { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },
     { command: 'node testes/telas/google-falso.mjs', env: { PORT: String(GOOGLE), CLIENTE, SEGREDO }, port: GOOGLE },
+    { command: 'node testes/telas/mercado-pago-falso.mjs', env: { PORT: String(MERCADO), TOKEN, PAINEL: `http://localhost:${FRONTEND}` }, port: MERCADO },
     {
       command: `DATABASE_URL=$BANCO uv run sh -c "alembic downgrade base && alembic upgrade head && python -m app.acesso" && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
       cwd: '../backend',
-      env: { ...AMBIENTE, ...DO_GOOGLE, BANCO, POSTGRES_PASSWORD_API: SENHA_DA_API },
+      env: { ...AMBIENTE, ...DO_GOOGLE, ...DO_MERCADO, BANCO, POSTGRES_PASSWORD_API: SENHA_DA_API },
       url: `http://localhost:${BACKEND}/saude`,
     },
     { command: 'node testes/telas/desvio.mjs', env: { PORT: String(DESVIO), BACKEND_URL: `http://localhost:${BACKEND}` }, port: DESVIO },

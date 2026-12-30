@@ -285,6 +285,7 @@ tr.escolhida { background: var(--painel); }
 .acesso legend { font-weight: 600; margin-bottom: 8px; }
 .acesso .opcao { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; }
 .acesso .opcao input { flex: none; width: 20px; min-height: 24px; margin: 0; }
+.botoes { display: flex; flex-wrap: wrap; gap: 10px; }
 .botao.perigo { background: var(--perigo); border-color: var(--perigo); color: #fff; }
 .certo { color: var(--certo); font-weight: 600; }
 .certo:empty { display: none; }
