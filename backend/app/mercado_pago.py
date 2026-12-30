@@ -32,6 +32,10 @@ class SemResposta(Exception):
     """O Mercado Pago não respondeu, recusou o pedido ou respondeu algo inesperado."""
 
 
+class OrdemSumida(SemResposta):
+    """O Mercado Pago respondeu que a ordem não existe."""
+
+
 @dataclass(frozen=True)
 class Ordem:
     referencia: str
@@ -57,6 +61,8 @@ def _pedir(metodo: str, caminho: str, corpo: dict | None = None, chave: str | No
     except requests.RequestException as erro:
         registro.warning("O Mercado Pago não respondeu (%s)", type(erro).__name__)
         raise SemResposta from None
+    if r.status_code == 404:
+        raise OrdemSumida
     if not isinstance(dados, dict):
         registro.warning("O Mercado Pago respondeu %s", r.status_code)
         raise SemResposta

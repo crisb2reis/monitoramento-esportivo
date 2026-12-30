@@ -88,7 +88,7 @@ export function ApagarTudo({ acao }: { acao: Acao }) {
     <details className="dobra">
       <summary>Apagar tudo e recomeçar</summary>
       <form ref={formulario} action={enviar} className="acesso">
-        <p>Apaga os dados importados, as provas, as metas, a chave do Garmin e a sua conta. Não pode ser desfeito.</p>
+        <p>Apaga os dados importados, as provas, as metas, a chave do Garmin e a sua conta, com a assinatura, se houver. Não pode ser desfeito.</p>
         <p>As cópias de backup são arquivos na pasta <code>copias</code> e continuam lá até você apagar.</p>
         <label>
           Para confirmar, escreva APAGAR TUDO

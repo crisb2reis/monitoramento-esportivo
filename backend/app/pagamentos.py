@@ -11,7 +11,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import Row, and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -19,7 +19,7 @@ from . import conta, datas, mercado_pago
 from .banco import Sessao, conta_atual, identificar
 from .config import config
 from .esquemas import Modalidade
-from .modelos import Assinatura, Pagamento
+from .modelos import Assinatura, Pagamento, Usuario
 
 Plano = Literal["um_esporte", "dois_esportes", "dois_esportes_anual"]
 
@@ -32,9 +32,11 @@ PLANOS: dict[str, tuple[int, int, str]] = {
 }
 # O endereço de pagamento vale 24 horas. Perto do fim, é melhor criar outro.
 REAPROVEITAR_POR = timedelta(hours=20)
-# Cada consulta pode demorar. Os pendentes mais antigos ficam para o aviso.
+# Cada consulta pode demorar. Os mais antigos ficam para o aviso.
 CONFERIR_NO_MAXIMO = 3
+CONFERIR_CANCELADO_POR = timedelta(hours=25)
 MOSTRAR_NO_MAXIMO = 24
+UM_DIA = timedelta(days=1)
 
 DESLIGADA = HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "A cobrança não está ligada neste painel")
 FORA_DO_AR = HTTPException(status.HTTP_502_BAD_GATEWAY, "O Mercado Pago não respondeu")
@@ -103,14 +105,18 @@ def ler_assinatura(s: Session, usuario_id: int):
     return s.execute(select(t).where(t.c.usuario_id == usuario_id)).one_or_none()
 
 
-def travar_assinatura(s: Session, usuario_id: int):
-    """O administrador também pode estar mudando o plano agora. Dentro da conta, o banco só deixa ler."""
-    s.flush()
+def travar_assinatura(s: Session, usuario_id: int) -> tuple[bool, Row | None]:
+    """Diz se a conta ainda existe e qual é a assinatura dela, que ninguém mais muda até o fim da transação.
+
+    A conta é bloqueada primeiro, como no painel administrativo e em "Apagar tudo": na mesma ordem, um
+    espera o outro. Dentro da conta, o banco só deixa ler a assinatura.
+    """
     identificar(s, None)
-    t = Assinatura.__table__
-    a = s.execute(select(t).where(t.c.usuario_id == usuario_id).with_for_update()).one_or_none()
+    conta_dela = select(Usuario.id).where(Usuario.id == usuario_id).with_for_update(key_share=True)
+    existe = s.scalar(conta_dela) is not None
+    a = ler_assinatura(s, usuario_id)
     identificar(s, usuario_id)
-    return a
+    return existe, a
 
 
 def em_dia(a) -> bool:
@@ -199,19 +205,24 @@ def conferir_pendentes(s: Sessao) -> Response:
     """Para a volta ao painel: funciona também onde o aviso do Mercado Pago não chega."""
     if not config.cobranca_ligada:
         raise DESLIGADA
+    # Um cartão recusado pode ser acertado na mesma página, enquanto ela vale.
+    recente = Pagamento.criado_em > datetime.now(UTC) - CONFERIR_CANCELADO_POR
     ordens = s.scalars(
         select(Pagamento.ordem)
-        .where(Pagamento.situacao == "pendente")
-        .order_by(Pagamento.criado_em.desc())
+        .where(or_(Pagamento.situacao == "pendente", and_(Pagamento.situacao == "cancelado", recente)))
+        .order_by(Pagamento.situacao == "cancelado", Pagamento.criado_em.desc())
         .limit(CONFERIR_NO_MAXIMO)
     ).all()
     eu = conta_atual(s)
     s.commit()
-    try:
-        for ordem in ordens:
-            atualizar(s, eu, ordem)
-    except mercado_pago.SemResposta:
-        raise FORA_DO_AR from None
+    falhou = False
+    for ordem in ordens:
+        try:
+            atualizar(s, eu, ordem, sumida="cancelado")
+        except mercado_pago.SemResposta:
+            falhou = True
+    if falhou:
+        raise FORA_DO_AR
     return Response(status_code=204)
 
 
@@ -225,8 +236,12 @@ def receber_aviso(s: Sessao, aviso: Aviso) -> Response:
     t = Pagamento.__table__
     dona = s.scalar(select(t.c.usuario_id).where(t.c.ordem == aviso.ordem))
     s.commit()
-    # Uma ordem desconhecida é de outro sistema da mesma conta, ou de alguém que apagou a conta do painel.
-    if dona is not None:
+    if dona is None:
+        # De outro sistema da mesma conta do Mercado Pago, ou de quem apagou a conta do painel.
+        mercado_pago.registro.warning(
+            "Aviso da ordem %r, que não está no painel. Se ela foi paga, confira no Mercado Pago", aviso.ordem
+        )
+    else:
         try:
             atualizar(s, dona, aviso.ordem)
         except mercado_pago.SemResposta:
@@ -235,57 +250,78 @@ def receber_aviso(s: Sessao, aviso: Aviso) -> Response:
     return Response(status_code=204)
 
 
-def atualizar(s: Session, usuario_id: int, ordem: str) -> None:
-    """Consulta a ordem e aplica a mudança uma única vez, mesmo com dois avisos ao mesmo tempo."""
-    lida = mercado_pago.ler_ordem(ordem)
-    identificar(s, usuario_id)
-    # Um pagamento por vez em cada conta: dois períodos comprados juntos precisam se somar.
-    s.execute(select(func.pg_advisory_xact_lock(func.hashtext("pagamentos"), usuario_id)))
-    p = s.scalar(select(Pagamento).where(Pagamento.ordem == ordem).execution_options(populate_existing=True))
+def atualizar(s: Session, usuario_id: int, ordem: str, sumida: str | None = None) -> None:
+    """Consulta a ordem e aplica a mudança uma única vez, mesmo com dois avisos ao mesmo tempo.
+
+    "sumida" é a situação de uma ordem que o Mercado Pago diz não existir, como as de teste depois de
+    trocar o token. Sem ela, isso conta como falta de resposta.
+    """
+    try:
+        lida = mercado_pago.ler_ordem(ordem)
+    except mercado_pago.OrdemSumida:
+        if sumida is None:
+            raise
+        lida = None
+    existe, a = travar_assinatura(s, usuario_id)
+    p = s.scalar(select(Pagamento).where(Pagamento.ordem == ordem)) if existe else None
     if p is not None:
-        if (lida.referencia, lida.centavos) != (p.referencia, p.centavos):
+        nova = lida.situacao if lida else sumida
+        if lida and (lida.referencia, lida.centavos) != (p.referencia, p.centavos):
             mercado_pago.registro.error("Uma ordem do Mercado Pago não combina com o pagamento guardado")
-        elif lida.situacao == "pago" and p.situacao in ("pendente", "cancelado"):
-            pagar(s, p)
-        elif lida.situacao == "estornado" and p.situacao != "estornado":
-            estornar(s, p)
-        elif lida.situacao == "cancelado" and p.situacao == "pendente":
+        elif nova == "pago" and p.situacao in ("pendente", "cancelado"):
+            pagar(s, p, a)
+        elif nova == "estornado" and p.situacao != "estornado":
+            estornar(s, p, a)
+        elif nova == "cancelado" and p.situacao == "pendente":
             p.situacao = "cancelado"
     s.commit()
 
 
-def pagar(s: Session, p: Pagamento) -> None:
-    a = travar_assinatura(s, p.usuario_id)
+def pagar(s: Session, p: Pagamento, a: Row | None) -> None:
+    valendo = em_dia(a)
     # Pagar antes do fim não perde os dias que faltam.
-    comeco = a.valida_ate + timedelta(days=1) if em_dia(a) and a.valida_ate else datas.hoje()
+    comeco = a.valida_ate + timedelta(days=1) if valendo and a.valida_ate else datas.hoje()
     p.situacao, p.pago_em = "pago", datetime.now(UTC)
     p.vale_de, p.vale_ate = comeco, fim_do_periodo(comeco, PLANOS[p.plano][1])
-    # Liberada pelo dono sem prazo depois de a cobrança começar: o pagamento não encurta isso.
-    sem_prazo = em_dia(a) and a.valida_ate is None
-    gravar_assinatura(s, p.usuario_id, p.plano, p.modalidade, "ativa", None if sem_prazo else p.vale_ate)
+    if not valendo:
+        gravar_assinatura(s, p.usuario_id, p.plano, p.modalidade, "ativa", p.vale_ate)
+        return
+    p.plano_antes, p.modalidade_antes = a.plano, a.modalidade
+    if a.valida_ate is None:
+        # O administrador liberou sem prazo depois de a cobrança ser criada. Nada a somar.
+        return
+    # Uma cobrança antiga, paga depois de mudar para dois esportes, soma os dias sem tirar um esporte.
+    fica = p.plano == "um_esporte" and a.plano.startswith("dois_esportes")
+    plano, modalidade = (a.plano, a.modalidade) if fica else (p.plano, p.modalidade)
+    gravar_assinatura(s, p.usuario_id, plano, modalidade, "ativa", p.vale_ate)
 
 
-def estornar(s: Session, p: Pagamento) -> None:
+def estornar(s: Session, p: Pagamento, a: Row | None) -> None:
+    """Tira só os dias que ainda faltavam do período devolvido. O que veio de outro lugar continua."""
     valia = p.situacao == "pago"
     p.situacao = "estornado"
-    a = travar_assinatura(s, p.usuario_id)
-    if not valia or a is None or a.valida_ate is None:
+    hoje = datas.hoje()
+    if not valia or a is None or a.valida_ate is None or p.vale_ate < hoje:
         return
-    outro = s.scalar(
+    dias = p.vale_ate - max(p.vale_de, hoje) + timedelta(days=1)
+    fim = a.valida_ate - dias
+    depois = s.scalars(
         select(Pagamento)
-        .where(Pagamento.situacao == "pago", Pagamento.vale_ate >= datas.hoje())
-        .order_by(Pagamento.vale_ate.desc())
-        .limit(1)
-    )
-    if outro is None:
-        gravar_assinatura(s, p.usuario_id, a.plano, a.modalidade, "cancelada", a.valida_ate)
-        return
-    # Resta outro período pago. Saem só os dias do que foi devolvido.
-    if outro.vale_ate > p.vale_ate:
-        dias = p.vale_ate - max(p.vale_de, datas.hoje()) + timedelta(days=1)
-        if dias > timedelta(0):
-            outro.vale_de, outro.vale_ate = outro.vale_de - dias, outro.vale_ate - dias
-    gravar_assinatura(s, p.usuario_id, outro.plano, outro.modalidade, a.situacao, outro.vale_ate)
+        .where(Pagamento.situacao == "pago", Pagamento.vale_de > p.vale_ate)
+        .order_by(Pagamento.vale_de)
+    ).all()
+    for outro in depois:
+        outro.vale_de, outro.vale_ate = outro.vale_de - dias, outro.vale_ate - dias
+    plano, modalidade = a.plano, a.modalidade
+    if depois:
+        depois[0].plano_antes, depois[0].modalidade_antes = p.plano_antes, p.modalidade_antes
+    elif p.plano_antes and (a.plano, a.modalidade) == (p.plano, p.modalidade):
+        # Era o último período. Se ninguém mudou o plano desde então, volta o que valia antes dele.
+        plano, modalidade = p.plano_antes, p.modalidade_antes
+    if fim < hoje:
+        gravar_assinatura(s, p.usuario_id, a.plano, a.modalidade, "cancelada", max(fim, hoje - UM_DIA))
+    else:
+        gravar_assinatura(s, p.usuario_id, plano, modalidade, a.situacao, fim)
 
 
 def gravar_assinatura(

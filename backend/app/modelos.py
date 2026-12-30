@@ -460,6 +460,9 @@ class Pagamento(PorConta, Base):
     # Primeiro e último dia que este pagamento cobre
     vale_de: Mapped[date | None]
     vale_ate: Mapped[date | None]
+    # O plano que estava valendo quando este foi pago. Volta se este for devolvido.
+    plano_antes: Mapped[str | None]
+    modalidade_antes: Mapped[str | None]
 
 
 class SessaoDeAcesso(Base):

@@ -29,7 +29,7 @@ function titulo(a: Assinatura): string {
 export default async function TelaDaAssinatura() {
   let a = await api.assinatura();
   // Na volta do pagamento, o aviso do Mercado Pago pode ainda não ter chegado.
-  const conferido = a.cobranca && a.pagamentos.some((p) => p.situacao === 'pendente') ? await conferirPagamentos() : true;
+  const conferido = a.cobranca && a.pagamentos.some((p) => p.situacao === 'pendente' || p.situacao === 'cancelado') ? await conferirPagamentos() : true;
   if (a.pagamentos.length) a = await api.assinatura();
   const aberto = a.pagamentos.find((p) => p.endereco);
   return (
@@ -60,29 +60,29 @@ export default async function TelaDaAssinatura() {
             <EscolhaDoPlano acao={pagar} />
           </Secao>
         )}
-        {a.pagamentos.length > 0 && (
-          <Secao titulo="Pagamentos">
-            <Rolagem nome="Pagamentos">
-              <table>
-                <thead>
-                  <tr><th scope="col">Dia</th><th scope="col">Plano</th><th scope="col">Valor</th><th scope="col">Situação</th><th scope="col">Vale até</th></tr>
-                </thead>
-                <tbody>
-                  {a.pagamentos.map((p, i) => (
-                    <tr key={i}>
-                      <td>{diaMesAno(p.dia)}</td>
-                      <td>{nomeDoPlano(p.plano, p.modalidade)}</td>
-                      <td>{reais(p.centavos)}</td>
-                      <td>{NOME_DA_SITUACAO[p.situacao]}</td>
-                      <td>{p.vale_ate ? diaMesAno(p.vale_ate) : SEM_DADO}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Rolagem>
-          </Secao>
-        )}
       </div>
+      {a.pagamentos.length > 0 && (
+        <Secao titulo="Pagamentos">
+          <Rolagem nome="Pagamentos">
+            <table>
+              <thead>
+                <tr><th scope="col">Dia</th><th scope="col">Plano</th><th scope="col">Valor</th><th scope="col">Situação</th><th scope="col">Vale até</th></tr>
+              </thead>
+              <tbody>
+                {a.pagamentos.map((p, i) => (
+                  <tr key={i}>
+                    <td>{diaMesAno(p.dia)}</td>
+                    <td>{nomeDoPlano(p.plano, p.modalidade)}</td>
+                    <td>{reais(p.centavos)}</td>
+                    <td>{NOME_DA_SITUACAO[p.situacao]}</td>
+                    <td>{p.vale_ate ? diaMesAno(p.vale_ate) : SEM_DADO}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Rolagem>
+        </Secao>
+      )}
     </Moldura>
   );
 }

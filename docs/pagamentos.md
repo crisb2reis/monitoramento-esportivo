@@ -34,7 +34,8 @@ Regras:
 - Pagar antes do fim soma os dias que faltam, inclusive os do teste grátis.
 - Quem está em dia com dois esportes só pode comprar o plano de um depois que o atual terminar.
 - Boleto, cartão de débito e parcelamento ficam de fora.
-- Uma devolução total ou uma contestação do cartão encerra o período pago. Uma devolução parcial não muda nada. As devoluções são feitas no site do Mercado Pago.
+- Uma devolução total ou uma contestação do cartão tira os dias que faltavam daquele pagamento. O teste grátis, outros pagamentos e o que o administrador liberou continuam. Uma devolução parcial não muda nada. As devoluções são feitas no site do Mercado Pago.
+- Quem apaga a própria conta perde a assinatura. Se pagar depois, com a página de pagamento ainda aberta, só fica um aviso nos registros do backend, com o número da ordem, para o dono devolver o dinheiro.
 - Os preços estão em `backend/app/pagamentos.py` e `frontend/lib/planos.ts`. Um teste falha se forem diferentes.
 
 **Ainda não existe:** bloquear quem está vencido e limitar o plano de um esporte a esse esporte. A assinatura fica registrada, mas as telas continuam iguais para todos.

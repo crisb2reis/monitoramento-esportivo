@@ -324,6 +324,105 @@ def test_devolucao_nao_tira_o_plano_sem_prazo(api, sessao, mercado):
     assert ver(api)["ativa"]
 
 
+def test_devolver_um_periodo_vencido_nao_tira_o_que_o_administrador_deu(api, sessao, mercado, monkeypatch):
+    velho = comprar(api, mercado)
+    monkeypatch.setattr(datas, "hoje", lambda: HOJE + timedelta(days=60))
+    dar_plano(sessao, "dois_esportes", HOJE + timedelta(days=300))
+    avisar(api, mercado, velho, "refunded")
+    a = ver(api)
+    assert (a["ativa"], a["valida_ate"]) == (True, str(HOJE + timedelta(days=300)))
+
+
+def test_devolver_mantem_os_dias_a_mais_do_administrador(api, sessao, mercado):
+    ordem = comprar(api, mercado)
+    dar_plano(sessao, "dois_esportes", date(2027, 1, 29) + timedelta(days=100))
+    avisar(api, mercado, ordem, "refunded")
+    assert (ver(api)["ativa"], ver(api)["valida_ate"]) == (True, str(HOJE + timedelta(days=99)))
+
+
+def test_devolver_volta_para_o_teste_gratis(api, sessao, mercado):
+    fim = HOJE + timedelta(days=7)
+    dar_plano(sessao, "teste", fim)
+    ordem = comprar(api, mercado, CORRIDA)
+    avisar(api, mercado, ordem, "refunded")
+    a = ver(api)
+    assert (a["ativa"], a["plano"], a["modalidade"], a["valida_ate"]) == (True, "teste", None, str(fim))
+
+
+@pytest.mark.parametrize("devolvidos", [(0, 2), (2, 0), (1, 2), (2, 1), (1, 0), (0, 1)])
+def test_devolver_dois_de_tres_deixa_so_o_que_foi_pago(api, sessao, mercado, devolvidos):
+    fim = HOJE + timedelta(days=3)
+    dar_plano(sessao, "teste", fim)
+    planos = [CORRIDA, DOIS, ANUAL]
+    ordens = [comprar(api, mercado, p) for p in planos]
+    for i in devolvidos:
+        avisar(api, mercado, ordens[i], "refunded")
+    [resta] = {0, 1, 2} - set(devolvidos)
+    [pago] = [p for p in ver(api)["pagamentos"] if p["situacao"] == "pago"]
+    a = ver(api)
+    assert (a["ativa"], a["plano"], a["valida_ate"]) == (True, planos[resta]["plano"], pago["vale_ate"])
+    # Os 3 dias do teste, mais o período que ficou
+    esperado = fim_do_periodo(fim + timedelta(days=1), 12 if resta == 2 else 1)
+    assert abs(date.fromisoformat(a["valida_ate"]) - esperado) <= timedelta(days=3)
+
+
+@pytest.mark.parametrize("sem_prazo", [False, True])
+def test_cobranca_antiga_de_um_esporte_nao_rebaixa_o_plano(api, sessao, mercado, sem_prazo):
+    antiga = api.post("/api/pagamentos", json=CORRIDA).json()["endereco"].rsplit("/", 1)[1]
+    if sem_prazo:
+        dar_plano(sessao, "dois_esportes_anual", None)
+    else:
+        comprar(api, mercado, ANUAL)
+    avisar(api, mercado, antiga, "processed")
+    a = ver(api)
+    esperado = None if sem_prazo else "2028-01-29"
+    assert (a["plano"], a["modalidade"], a["valida_ate"]) == ("dois_esportes_anual", None, esperado)
+    avisar(api, mercado, antiga, "refunded")
+    assert ver(api)["valida_ate"] == (None if sem_prazo else "2027-12-29")
+
+
+def test_cartao_recusado_e_depois_aceito_aparece_sem_o_aviso(api, mercado):
+    ordem = api.post("/api/pagamentos", json=DOIS).json()["endereco"].rsplit("/", 1)[1]
+    for status, ativa in (("failed", False), ("processed", True)):
+        mercado.mudar(ordem, status)
+        api.post("/api/pagamentos/conferir")
+        assert ver(api)["ativa"] is ativa
+
+
+def test_uma_ordem_com_problema_nao_esconde_a_paga(api, sessao, mercado):
+    paga, estragada, sumida = [
+        api.post("/api/pagamentos", json=p).json()["endereco"].rsplit("/", 1)[1] for p in (DOIS, ANUAL, CORRIDA)
+    ]
+    for minutos, ordem in enumerate((sumida, estragada, paga)):
+        quando = datetime.now(UTC) - timedelta(minutes=minutos)
+        sessao.execute(update(Pagamento).where(Pagamento.ordem == ordem).values(criado_em=quando))
+    sessao.commit()
+    mercado.mudar(paga, "processed")
+    del mercado.ordens[sumida]
+    del mercado.ordens[estragada]["total_amount"]
+    assert api.post("/api/pagamentos/conferir").status_code == 502
+    assert ver(api)["ativa"]
+    assert [p["situacao"] for p in ver(api)["pagamentos"]] == ["cancelado", "pendente", "pago"]
+    # O aviso de uma ordem que sumiu pode ser só um atraso do Mercado Pago: ele tenta de novo.
+    assert api.post("/api/pagamentos/avisos", json=mercado.assinar(sumida)).status_code == 502
+
+
+def test_pagar_depois_de_apagar_a_conta_fica_registrado(ana, como_a_api, mercado, caplog, monkeypatch):  # noqa: F811
+    ordem = ana.post("/api/pagamentos", json=ANUAL).json()["endereco"].rsplit("/", 1)[1]
+    mercado.mudar(ordem, "processed")
+    ler = pagamentos.mercado_pago.ler_ordem
+
+    def apagar_no_meio(numero):
+        assert ana.request("DELETE", "/api/dados", json={"confirmacao": "APAGAR TUDO"}).status_code == 204
+        return ler(numero)
+
+    monkeypatch.setattr(pagamentos.mercado_pago, "ler_ordem", apagar_no_meio)
+    cliente = TestClient(app)
+    for _ in range(2):
+        assert cliente.post("/api/pagamentos/avisos", json=mercado.assinar(ordem)).status_code == 204
+    assert ordem in caplog.text
+
+
 def test_aviso_falso_e_recusado_sem_consultar_nada(api, mercado):
     ordem = api.post("/api/pagamentos", json=DOIS).json()["endereco"].rsplit("/", 1)[1]
     mercado.mudar(ordem, "processed")

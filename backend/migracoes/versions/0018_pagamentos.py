@@ -35,6 +35,8 @@ def upgrade() -> None:
         sa.Column("pago_em", INSTANTE, nullable=True),
         sa.Column("vale_de", sa.Date(), nullable=True),
         sa.Column("vale_ate", sa.Date(), nullable=True),
+        sa.Column("plano_antes", sa.String(), nullable=True),
+        sa.Column("modalidade_antes", sa.String(), nullable=True),
         sa.PrimaryKeyConstraint("referencia"),
         sa.ForeignKeyConstraint(["usuario_id"], ["usuario.id"], ondelete="CASCADE"),
         sa.UniqueConstraint("ordem", name="uq_pagamentos_ordem"),

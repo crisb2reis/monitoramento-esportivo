@@ -16,6 +16,8 @@ PUBLICAS = {
     ("POST", "/api/google/inicio"),
     ("POST", "/api/google/entrada"),
     ("POST", "/api/sessoes"),
+    # Exige a assinatura do Mercado Pago no lugar da sessão. Testada em test_pagamentos.py
+    ("POST", "/api/pagamentos/avisos"),
     ("GET", "/saude"),
 }
 PROTEGIDAS = [
