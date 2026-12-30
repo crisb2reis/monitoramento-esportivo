@@ -15,6 +15,8 @@ NomeFase = Literal["acordado", "rem", "leve", "profundo"]
 class Situacao(BaseModel):
     origem: Origem | None
     ultimo_dia: date | None
+    # O único esporte do plano. Vazio: os dois aparecem
+    esporte: Modalidade | None
 
 
 class Resumo(BaseModel):

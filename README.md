@@ -246,6 +246,7 @@ O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-espo
 | 33 | [#69 RF22: Tela de entrada: planos de assinatura](https://github.com/crisb2reis/monitoramento-esportivo/issues/69) | [#50](https://github.com/crisb2reis/monitoramento-esportivo/issues/50) |
 | 34 | [#71 RF23: Painel administrativo de clientes](https://github.com/crisb2reis/monitoramento-esportivo/issues/71) | [#62](https://github.com/crisb2reis/monitoramento-esportivo/issues/62), [#66](https://github.com/crisb2reis/monitoramento-esportivo/issues/66) |
 | 35 | [#75 RF24: Assinaturas pagas por Pix e cartão](https://github.com/crisb2reis/monitoramento-esportivo/issues/75) | [#69](https://github.com/crisb2reis/monitoramento-esportivo/issues/69), [#71](https://github.com/crisb2reis/monitoramento-esportivo/issues/71) |
+| 36 | [#72 RF25: Limitar o painel aos esportes do plano](https://github.com/crisb2reis/monitoramento-esportivo/issues/72) | [#69](https://github.com/crisb2reis/monitoramento-esportivo/issues/69), [#71](https://github.com/crisb2reis/monitoramento-esportivo/issues/71) |
 
 ## Como trabalhar em cada tarefa
 

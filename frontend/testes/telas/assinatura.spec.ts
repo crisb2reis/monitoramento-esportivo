@@ -14,8 +14,10 @@ test('escolhe o plano, paga no Mercado Pago e volta com a assinatura valendo', a
   await expect(titulo(page)).toHaveText('Escolha um plano para assinar');
   await expect(page.getByRole('radio')).toHaveCount(4);
   await page.setViewportSize({ width: 360, height: 800 });
-  await pagarPlano(page, /^Um esporte, corrida: R\$\s19,90 por mês$/);
-  await expect(titulo(page)).toHaveText('Um esporte, 1 mês: 19.90 (created)');
+  // Dois esportes: com um só, o limite continuaria na conta depois da devolução e mudaria os próximos testes.
+  await expect(page.getByRole('radio', { name: /^Um esporte, corrida: R\$\s19,90 por mês$/ })).toBeVisible();
+  await pagarPlano(page, /^Dois esportes: R\$\s24,90 por mês$/);
+  await expect(titulo(page)).toHaveText('Dois esportes, 1 mês: 24.90 (created)');
 
   // Voltou sem pagar: nada é liberado, e dá para continuar de onde parou.
   await page.getByRole('link', { name: 'Voltar ao painel' }).click();

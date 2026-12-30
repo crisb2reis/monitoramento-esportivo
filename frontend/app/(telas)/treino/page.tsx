@@ -1,19 +1,22 @@
 import type { Metadata } from 'next';
-import { Bloco, FiltroModalidade, Legenda, lerFiltro, Numero, Secao } from '../../../ui/Basicos.tsx';
+import { Bloco, FiltroModalidade, Legenda, lerFiltro, NOME, Numero, Secao } from '../../../ui/Basicos.tsx';
 import { BarrasH, Colunas, Linhas } from '../../../ui/Graficos.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { ZONAS } from '../../../ui/zonas.ts';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { parametro, type Busca } from '../../../lib/endereco.ts';
+import { esportesDoPlano } from '../../../lib/plano.ts';
 import { escala } from '../../../lib/escala.ts';
 import { decimal, diaMes, duracao, horas, inteiro, km, ou } from '../../../lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Treino' };
 
 export default comDados(async function Treino({ searchParams }: { searchParams: Busca }) {
-  const filtro = lerFiltro(await parametro(searchParams, 'modalidade'));
+  const esportes = await esportesDoPlano();
+  const filtro = lerFiltro(await parametro(searchParams, 'modalidade'), esportes);
   const t = await api.treino();
+  const [temCorrida, temPedal] = [esportes.includes('corrida'), esportes.includes('pedal')];
   const ultima = t.semanas.at(-1)!;
   const agora = t.carga.at(-1)!;
   const media = t.media_anterior_min;
@@ -32,8 +35,8 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
       faixa={
         <>
           <div className="linha" style={{ margin: '26px 0 22px' }}>
-            <FiltroModalidade valor={filtro} rota="/treino" />
-            <Legenda itens={[['var(--pedal-escuro)', 'Pedal, em cima'], ['var(--corrida-escuro)', 'Corrida, embaixo']]} />
+            <FiltroModalidade valor={filtro} rota="/treino" esportes={esportes} />
+            {esportes.length > 1 && <Legenda itens={[['var(--pedal-escuro)', 'Pedal, em cima'], ['var(--corrida-escuro)', 'Corrida, embaixo']]} />}
           </div>
           <Bloco>
             {() => <Colunas
@@ -45,7 +48,7 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
               largura="min(44px, 72%)"
               rotulos={[`semana de ${diaMes(t.semanas[0].inicio)}`, `semana de ${diaMes(ultima.inicio)}`]}
               colunas={t.semanas.map((s) => ({
-                dica: `${diaMes(s.inicio)} a ${diaMes(s.fim)}\nCorrida: ${duracao(s.corrida.minutos)}, ${km(s.corrida.km)}\nPedal: ${duracao(s.pedal.minutos)}, ${km(s.pedal.km)}`,
+                dica: [`${diaMes(s.inicio)} a ${diaMes(s.fim)}`, ...esportes.map((e) => `${NOME[e]}: ${duracao(s[e].minutos)}, ${km(s[e].km)}`)].join('\n'),
                 partes: [
                   { valor: filtro === 'pedal' ? 0 : s.corrida.minutos, cor: 'var(--corrida-escuro)' },
                   { valor: filtro === 'corrida' ? 0 : s.pedal.minutos, cor: 'var(--pedal-escuro)' },
@@ -53,10 +56,10 @@ export default comDados(async function Treino({ searchParams }: { searchParams: 
               }))}
             />}
           </Bloco>
-          <p className="aviso" style={{ marginTop: 10 }}>A semana em andamento não entra. O filtro muda só este gráfico.</p>
+          <p className="aviso" style={{ marginTop: 10 }}>A semana em andamento não entra.{esportes.length > 1 && ' O filtro muda só este gráfico.'}</p>
           <div className="numeros">
-            <Numero rotulo="Corrida" valor={decimal(ultima.corrida.km)} unidade="km" obs={duracao(ultima.corrida.minutos)} />
-            <Numero rotulo="Pedal" valor={decimal(ultima.pedal.km)} unidade="km" obs={duracao(ultima.pedal.minutos)} />
+            {temCorrida && <Numero rotulo="Corrida" valor={decimal(ultima.corrida.km)} unidade="km" obs={duracao(ultima.corrida.minutos)} />}
+            {temPedal && <Numero rotulo="Pedal" valor={decimal(ultima.pedal.km)} unidade="km" obs={duracao(ultima.pedal.minutos)} />}
             <Numero rotulo="Atividades" valor={inteiro(ultima.quantidade)} obs="na última semana completa" />
             <Numero rotulo="Média anterior" valor={ou(media, (m) => duracao(m).replace(' min', ''))} unidade={media === null ? undefined : 'min'} obs={media === null ? 'precisa de 4 semanas antes desta' : 'nas 4 semanas antes desta'} />
           </div>

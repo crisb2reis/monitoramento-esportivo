@@ -43,6 +43,8 @@ from app import acesso, banco  # noqa: E402
 from app.banco import abrir_instante, abrir_sessao, identificar, motor  # noqa: E402
 from app.config import config  # noqa: E402
 from app.conta import cifra  # noqa: E402
+from app.ficticios import carregar as exemplos  # noqa: E402
+from app.ficticios import medidas  # noqa: E402
 from app.ficticios.carregar import carregar  # noqa: E402
 from app.main import app  # noqa: E402
 from app.modelos import Usuario  # noqa: E402
@@ -52,6 +54,24 @@ SENHA = "senha-de-teste-123"
 # os testes tirariam o acesso de um painel que use o mesmo servidor.
 SENHA_DO_BANCO = config.postgres_password_api.get_secret_value() or motor.url.password
 SENHA_CIFRADA = cifra.hash(SENHA)
+
+
+def fazer_uma_vez(modulo, nome: str) -> None:
+    """Guarda o resultado de cada treino de exemplo, que é sempre o mesmo. Repetir as contas em cada teste
+    levava a maior parte do tempo de carregar os dados."""
+    original, feitos = getattr(modulo, nome), {}
+
+    def guardada(treino, *resto):
+        chave = treino if isinstance(treino, str) else treino["id"]
+        if chave not in feitos:
+            feitos[chave] = original(treino, *resto)
+        return feitos[chave]
+
+    setattr(modulo, nome, guardada)
+
+
+for modulo, nome in ((exemplos, "percurso"), (medidas, "colunas"), (medidas, "voltas")):
+    fazer_uma_vez(modulo, nome)
 
 assert motor.url.database and motor.url.database.endswith("_teste"), "Use um banco terminado em _teste"
 

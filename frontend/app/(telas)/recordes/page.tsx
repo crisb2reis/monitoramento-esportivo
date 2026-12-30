@@ -6,6 +6,7 @@ import { Rolagem } from '../../../ui/Rolagem.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
+import { esportesDoPlano } from '../../../lib/plano.ts';
 import { escala } from '../../../lib/escala.ts';
 import { comSinal, diaMes, esforco, listar, ou, SEM_DADO, tempo, trecho, watts } from '../../../lib/formato.ts';
 import type { Recordes } from '../../../lib/tipos.ts';
@@ -107,15 +108,15 @@ function Potencia({ potencia }: Recordes) {
 }
 
 export default comDados(async function Recordes() {
-  const r = await api.recordes();
+  const [r, esportes] = await Promise.all([api.recordes(), esportesDoPlano()]);
   return (
     <Moldura titulo={titulo(r)} sub="Calculados pelo painel com os seus treinos. Podem ser diferentes dos recordes do Garmin Connect.">
-      <Secao titulo={`Corrida em ${r.ano}`} nota="Melhor tempo em qualquer trecho contínuo de um treino. Pausas contam no tempo">
+      {esportes.includes('corrida') && <Secao titulo={`Corrida em ${r.ano}`} nota="Melhor tempo em qualquer trecho contínuo de um treino. Pausas contam no tempo">
         {() => Corrida(r)}
-      </Secao>
-      <Secao titulo="Curva de potência no pedal" nota="Maior média de potência que você segurou em cada duração">
+      </Secao>}
+      {esportes.includes('pedal') && <Secao titulo="Curva de potência no pedal" nota="Maior média de potência que você segurou em cada duração">
         {() => Potencia(r)}
-      </Secao>
+      </Secao>}
     </Moldura>
   );
 });

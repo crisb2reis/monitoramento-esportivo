@@ -13,6 +13,7 @@ from . import (
     metas,
     pagamentos,
     planilha,
+    plano,
     sincronizacao,
 )
 from .banco import Sessao
@@ -23,15 +24,16 @@ app.include_router(conta.rotas)
 app.include_router(google.rotas)
 # Cada rota daqui exige a conta do administrador, por conta.exigir_admin.
 app.include_router(clientes.rotas)
-# Toda rota de dados exige sessão. Rotas novas em rotas.py já nascem protegidas.
-app.include_router(rotas, dependencies=[Depends(conta.exigir_token)])
+# Toda rota de dados exige sessão. Rotas novas em rotas.py já nascem protegidas e limitadas ao plano.
+DO_PLANO = [Depends(conta.exigir_token), Depends(plano.limitar_ao_plano)]
+app.include_router(rotas, dependencies=DO_PLANO)
 app.include_router(chave.rotas, dependencies=[Depends(conta.exigir_token)])
 app.include_router(dados.rotas, dependencies=[Depends(conta.exigir_token)])
 app.include_router(envio.rotas, dependencies=[Depends(conta.exigir_token)])
-app.include_router(metas.rotas, dependencies=[Depends(conta.exigir_token)])
+app.include_router(metas.rotas, dependencies=DO_PLANO)
 app.include_router(pagamentos.rotas)
 app.include_router(pagamentos.rotas_do_aviso)
-app.include_router(planilha.rotas, dependencies=[Depends(conta.exigir_token)])
+app.include_router(planilha.rotas, dependencies=DO_PLANO)
 app.include_router(sincronizacao.rotas, dependencies=[Depends(conta.exigir_token)])
 
 

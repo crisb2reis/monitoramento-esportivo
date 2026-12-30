@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { enviarTreino } from '../lib/acoes.ts';
 import { api } from '../lib/api.ts';
 import type { Busca } from '../lib/endereco.ts';
+import { esportesDoPlano } from '../lib/plano.ts';
 import { tentar } from '../lib/tentar.ts';
 import { Secao } from './Basicos.tsx';
 import { EnviarTreino } from './EnviarTreino.tsx';
@@ -12,13 +13,23 @@ interface Props {
   searchParams: Busca;
 }
 
-const Envio = () => (
+const Envio = async () => (
   <Secao titulo="Ou envie um treino" nota="Não precisa de chave. Sono e recuperação só chegam pelo Garmin.">
-    <EnviarTreino acao={enviarTreino} ficticios={false} />
+    <EnviarTreino acao={enviarTreino} ficticios={false} esportes={await esportesDoPlano()} />
   </Secao>
 );
 
 async function SemDados() {
+  const [esporte, outro] = await esportesDoPlano();
+  if (!outro) {
+    // Pode haver treinos do outro esporte guardados, então não dá para dizer que o painel está vazio.
+    return (
+      <Moldura titulo={`Ainda não há treinos de ${esporte}`} sub="As telas aparecem quando chegar o primeiro treino do seu plano ou uma noite de sono.">
+        <p><Ir className="botao cheio" href="/garmin">Ver a conexão com o Garmin</Ir></p>
+        <Envio />
+      </Moldura>
+    );
+  }
   const garmin = await api.garmin();
   if (garmin.estado === 'vencida' || garmin.estado === 'recusada' || garmin.estado === 'ilegivel') {
     return (

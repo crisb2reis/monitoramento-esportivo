@@ -277,13 +277,17 @@ def test_so_com_atividades_as_telas_abrem(api, com_dados):
     for tabela in (Noite, Hrv, ResumoDiario):
         com_dados.execute(delete(tabela))
     ultima = com_dados.scalar(select(func.max(Atividade.data_local)))
-    assert api.get("/api/situacao").json() == {"origem": "ficticio", "ultimo_dia": f"{ultima}"}
+    assert api.get("/api/situacao").json() == {
+        "origem": "ficticio",
+        "ultimo_dia": f"{ultima}",
+        "esporte": None,
+    }
     for rota in ("hoje", "treino", "evolucao", "atividades", "calendario", "comparar"):
         assert api.get(f"/api/{rota}").status_code == 200, rota
 
 
 def test_banco_vazio(api):
-    assert api.get("/api/situacao").json() == {"origem": None, "ultimo_dia": None}
+    assert api.get("/api/situacao").json() == {"origem": None, "ultimo_dia": None, "esporte": None}
     assert api.get("/api/hoje").status_code == 404
 
 

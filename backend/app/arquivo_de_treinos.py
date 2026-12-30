@@ -248,13 +248,13 @@ def ler_modalidade(v: object) -> str:
     return achada
 
 
-def deduzir_modalidade(textos: list[str]) -> str:
-    """Sem a coluna, vale o que o treino diz. Outro esporte não pode entrar como corrida."""
+def deduzir_modalidade(textos: list[str], padrao: str) -> str:
+    """Sem a coluna, vale o que o treino diz. Outro esporte não pode entrar como corrida nem pedal."""
     texto = " ".join(textos)
     achada = modalidade_no_texto(texto)
     if achada is None and set(re.findall(r"[a-z]+", texto)) & OUTROS_ESPORTES:
         raise ValueError(MODALIDADE)
-    return achada or "corrida"
+    return achada or padrao
 
 
 def ler_quantia(texto: str) -> float:
@@ -328,7 +328,8 @@ def ler_duracao(v: object, unidade: str) -> int | None:
     return round(min(numero * SEGUNDOS[unidade], 1e9)) or None
 
 
-def ler(conteudo: bytes) -> Lido:
+def ler(conteudo: bytes, esporte: str | None = None) -> Lido:
+    """Com um esporte só no plano, ele vale para o treino que não diz nenhum. Sem isso, vale a corrida."""
     abas = abas_do(conteudo)
     achadas = [(aba, *achado) for aba in abas if (achado := achar_cabecalho(aba))]
     if not achadas and any(map(em_grade, abas)):
@@ -349,7 +350,11 @@ def ler(conteudo: bytes) -> Lido:
     if fora := [a.nome for a in abas if a.linhas and all(a is not lida for lida, *_ in achadas)]:
         avisos.append(f"Abas não lidas, por falta de cabeçalho: {', '.join(fora)}")
     if any("modalidade" not in c.colunas for *_, c in achadas):
-        avisos.append("Sem a coluna Modalidade, só entra como pedal o treino que diz pedal, bike ou ciclismo")
+        avisos.append(
+            f"Sem a coluna Modalidade, o treino que não diz o esporte entra como {esporte}"
+            if esporte
+            else "Sem a coluna Modalidade, só entra como pedal o treino que diz pedal, bike ou ciclismo"
+        )
     if sobras := list(dict.fromkeys(s for *_, c in achadas for s in c.sobras)):
         avisos.append(f"Colunas não usadas: {', '.join(sobras)}")
     linhas, descansos, repetidas = [], 0, 0
@@ -359,7 +364,7 @@ def ler(conteudo: bytes) -> Lido:
         # Um resumo costuma repetir os treinos das outras abas.
         antes = [x.campos for x in linhas if not x.erros]
         for numero, celulas in aba.linhas[inicio + 1 :]:
-            lida = ler_linha(cabecalho, celulas, cortada=not aba.nome)
+            lida = ler_linha(cabecalho, celulas, cortada=not aba.nome, padrao=esporte or "corrida")
             if lida is None:
                 descansos += 1
             elif lida and not lida[1] and lida[0] in antes:
@@ -374,7 +379,7 @@ def ler(conteudo: bytes) -> Lido:
 
 
 def ler_linha(
-    cabecalho: Cabecalho, celulas: list, cortada: bool
+    cabecalho: Cabecalho, celulas: list, cortada: bool, padrao: str
 ) -> tuple[dict, list[str]] | tuple[()] | None:
     """Os campos e os erros. Nada quando a linha é de descanso, e () quando não tem nenhum dado."""
     colunas = cabecalho.colunas
@@ -405,7 +410,9 @@ def ler_linha(
         "modalidade": lambda: (
             ler_modalidade(celula("modalidade"))
             if "modalidade" in colunas
-            else deduzir_modalidade([simples(celulas[i]) for i in cabecalho.do_nome if i < len(celulas)])
+            else deduzir_modalidade(
+                [simples(celulas[i]) for i in cabecalho.do_nome if i < len(celulas)], padrao
+            )
         ),
         "distancia_m": lambda: ler_distancia(celula("distancia"), colunas.get("distancia", (0, ""))[1]),
         "duracao_s": lambda: ler_duracao(celula("duracao"), colunas.get("duracao", (0, ""))[1]),
