@@ -33,10 +33,12 @@ test('o administrador acompanha, muda o plano, suspende e reativa um cliente', a
   await expect(page.getByRole('row', { name: 'sub-de-outra-pessoa' })).toContainText('Administrador');
   await semFalhasNosDoisTemas(page);
 
-  await page.getByLabel('Plano').selectOption('Dois esportes');
+  await page.getByRole('combobox', { name: 'Plano' }).selectOption('Dois esportes');
   await page.getByRole('button', { name: 'Filtrar' }).click();
   await expect(page.getByText('Nenhuma conta com esses filtros.')).toBeVisible();
   await page.getByRole('link', { name: 'Limpar' }).click();
+  await expect(page).toHaveURL('/clientes');
+  await expect(page.getByRole('row')).toHaveCount(3);
   await page.getByLabel('E-mail ou número').fill('ATLETA');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: '1 conta encontrada' })).toBeVisible();
@@ -47,14 +49,14 @@ test('o administrador acompanha, muda o plano, suspende e reativa um cliente', a
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(CLIENTE);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await semFalhasNosDoisTemas(page);
-  await page.getByLabel('Plano').selectOption('Um esporte');
-  await page.getByLabel('Esporte', { exact: true }).selectOption('Pedal');
+  await page.getByRole('combobox', { name: 'Plano' }).selectOption('Um esporte');
+  await page.getByRole('combobox', { name: 'Esporte' }).selectOption('Pedal');
   await page.getByLabel('Válido até').fill('2020-01-31');
   await page.getByRole('button', { name: 'Salvar plano' }).click();
   await expect(page.locator('.historico li')).toHaveCount(1);
   await expect(page.locator('.historico')).toContainText('Para: Um esporte (pedal), ativa, até 31/01/2020');
   await expect(page.locator('.minis')).toContainText('Vencido');
-  await expect(page.getByLabel('Esporte', { exact: true })).toHaveValue('pedal');
+  await expect(page.getByRole('combobox', { name: 'Esporte' })).toHaveValue('pedal');
 
   await page.getByLabel('Motivo (opcional)').fill('Pediu uma pausa');
   await page.getByRole('button', { name: 'Suspender acesso' }).click();
@@ -70,5 +72,19 @@ test('o administrador acompanha, muda o plano, suspende e reativa um cliente', a
   await expect(page.getByRole('button', { name: 'Suspender acesso' })).toBeVisible();
   await entrar(cliente);
   await expect(cliente).toHaveURL('/');
+
+  // A administradora é a última a sair. O cliente apaga só o que é dele.
+  const apagar = async (de: Page) => {
+    await de.goto('/garmin');
+    await de.getByText('Apagar tudo e recomeçar').click();
+    await de.getByLabel('Para confirmar, escreva APAGAR TUDO').fill('APAGAR TUDO');
+    await de.getByRole('button', { name: 'Apagar tudo' }).click();
+  };
+  await apagar(page);
+  await expect(page.getByText('O painel ainda tem clientes')).toBeVisible();
+  await apagar(cliente);
+  await expect(cliente).toHaveURL('/entrar');
+  await page.goto('/clientes');
+  await expect(page.getByRole('row')).toHaveCount(2);
   await outro.close();
 });

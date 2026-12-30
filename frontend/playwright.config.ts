@@ -22,6 +22,8 @@ const DO_ENV = existsSync('../.env') ? parseEnv(readFileSync('../.env', 'utf8'))
 const SENHA_DA_API = process.env.POSTGRES_PASSWORD_API || DO_ENV || decodeURIComponent(new URL(BANCO).password);
 const BANCO_DA_API = BANCO.replace(/\/\/[^@]*@/, `//painel_api:${encodeURIComponent(SENHA_DA_API)}@`);
 const AMBIENTE = { DATABASE_URL: BANCO_DA_API, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` };
+// Desfazer as migrações só funciona com até uma conta, e uma execução interrompida pode deixar duas.
+const LIMPAR = "from sqlalchemy import inspect, text; from app.banco import motor; c = motor.connect(); inspect(c).has_table('usuario') and c.execute(text('DELETE FROM usuario')); c.commit()";
 // Um cliente inventado, para o do seu .env não ser usado.
 const CLIENTE = 'cliente-de-teste';
 const SEGREDO = 'segredo-de-teste';
@@ -64,9 +66,9 @@ export default defineConfig({
     { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },
     { command: 'node testes/telas/google-falso.mjs', env: { PORT: String(GOOGLE), CLIENTE, SEGREDO }, port: GOOGLE },
     {
-      command: `DATABASE_URL=$BANCO uv run sh -c "alembic downgrade base && alembic upgrade head && python -m app.acesso" && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
+      command: `DATABASE_URL=$BANCO uv run sh -c "python -c \\"$LIMPAR\\" && alembic downgrade base && alembic upgrade head && python -m app.acesso" && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
       cwd: '../backend',
-      env: { ...AMBIENTE, ...DO_GOOGLE, BANCO, POSTGRES_PASSWORD_API: SENHA_DA_API },
+      env: { ...AMBIENTE, ...DO_GOOGLE, BANCO, LIMPAR, POSTGRES_PASSWORD_API: SENHA_DA_API },
       url: `http://localhost:${BACKEND}/saude`,
     },
     { command: 'node testes/telas/desvio.mjs', env: { PORT: String(DESVIO), BACKEND_URL: `http://localhost:${BACKEND}` }, port: DESVIO },
