@@ -172,8 +172,9 @@ function Planos() {
       <div className="faixa momento">
         <div className="chamada">
           <h2>Planos</h2>
-          <p>Comece com {DIAS_DE_TESTE} dias grátis e depois escolha um plano. Todas as telas entram em qualquer um deles: o que muda é o número de esportes.</p>
+          <p>Comece com {DIAS_DE_TESTE} dias grátis e depois escolha um plano. O que muda entre eles é o número de esportes e a forma de pagar.</p>
         </div>
+        <p><strong>As assinaturas ainda não abriram.</strong> Por enquanto, dá para usar o painel <a href="#instalar">instalando no seu computador</a>.</p>
         <ul className="precos">
           <li>
             <h3>Teste</h3>
@@ -189,7 +190,6 @@ function Planos() {
             </li>
           ))}
         </ul>
-        <p className="em-breve"><strong>As assinaturas ainda não abriram.</strong> Por enquanto, dá para usar o painel <a href="#instalar">instalando no seu computador</a>.</p>
       </div>
     </section>
   );

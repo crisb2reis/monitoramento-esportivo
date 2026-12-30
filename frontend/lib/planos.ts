@@ -4,7 +4,7 @@ export const DIAS_DE_TESTE = 7;
 
 export type Plano = { codigo: string; nome: string; centavos: number; periodo: 'mês' | 'ano'; esportes: 1 | 2 };
 
-/** Os planos à venda. O código de cada um é o mesmo no backend. */
+/** Os planos de assinatura. O código de cada um é o mesmo no backend. */
 export const PLANOS: Plano[] = [
   { codigo: 'um_esporte', nome: 'Um esporte', centavos: 1990, periodo: 'mês', esportes: 1 },
   { codigo: 'dois_esportes', nome: 'Dois esportes', centavos: 2490, periodo: 'mês', esportes: 2 },
