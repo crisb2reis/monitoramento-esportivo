@@ -46,7 +46,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${FRONTEND}`, locale: 'pt-BR', trace: 'retain-on-failure' },
   projects: [
     { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts', use: navegador },
-    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'envio.spec.ts', 'ligar.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
+    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'envio.spec.ts', 'ligar.spec.ts', 'clientes.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
     // Fusos distantes no celular e no servidor: as datas das telas não podem mudar.
     { name: 'celular', testMatch: ['telas.spec.ts', 'acessibilidade.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
     // Depois das telas, que esperam Metas e Planilha ainda sem cadastro.
@@ -55,8 +55,10 @@ export default defineConfig({
     { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['metas'], use: { ...navegador, storageState: sessao } },
     // Começa do painel vazio que o anterior deixa.
     { name: 'envio', testMatch: 'envio.spec.ts', dependencies: ['garmin'], use: navegador },
-    // Por último: volta a conta para a senha e muda a conta Google dela.
+    // Volta a conta para a senha e muda a conta Google dela.
     { name: 'ligar', testMatch: 'ligar.spec.ts', dependencies: ['envio'], use: navegador },
+    // Por último: cria uma segunda conta. A administradora é a que o anterior deixa, "Outra pessoa".
+    { name: 'clientes', testMatch: 'clientes.spec.ts', dependencies: ['ligar'], use: navegador },
   ],
   webServer: [
     { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },

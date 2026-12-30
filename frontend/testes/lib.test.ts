@@ -107,6 +107,7 @@ test('o modelo da planilha começa na próxima semana e abre no Excel em portugu
 
 test('entrada com o Google: cada falha tem o seu aviso, e o endereço não escreve na tela', () => {
   assert.match(textoDoAviso(avisoDaResposta(403)), /outra conta Google/);
+  assert.match(textoDoAviso(avisoDaResposta(423)), /suspenso/);
   assert.match(textoDoAviso(avisoDaResposta(503)), /configuração/);
   assert.match(textoDoAviso(avisoDaResposta(500)), /não respondeu/);
   for (const codigo of [undefined, '', 'inventado', 'toString']) assert.equal(textoDoAviso(codigo), '');

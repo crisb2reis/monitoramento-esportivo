@@ -1,0 +1,74 @@
+import { expect, test, type Page } from '@playwright/test';
+import { entrar, semFalhasDeAcesso } from './comum.ts';
+
+const CLIENTE = 'sub-do-atleta@exemplo.invalid';
+const linha = (page: Page) => page.getByRole('row', { name: CLIENTE });
+
+async function semFalhasNosDoisTemas(page: Page) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await semFalhasDeAcesso(page);
+  }
+}
+
+test('o administrador acompanha, muda o plano, suspende e reativa um cliente', async ({ page, browser }) => {
+  // Uma conta Google nova cria a própria conta, e não vê a administração.
+  const outro = await browser.newContext();
+  const cliente = await outro.newPage();
+  await entrar(cliente);
+  await expect(cliente).toHaveURL('/');
+  await expect(cliente.getByRole('link', { name: 'Garmin', exact: true })).toBeVisible();
+  await expect(cliente.getByRole('link', { name: 'Clientes' })).toHaveCount(0);
+  for (const rota of ['/clientes', '/clientes/1']) {
+    await cliente.goto(rota);
+    await expect(cliente.getByText(CLIENTE)).toHaveCount(0);
+    await expect(cliente.getByRole('heading', { name: 'Clientes' })).toHaveCount(0);
+  }
+
+  await entrar(page, 'Outra pessoa');
+  await page.getByRole('link', { name: 'Clientes' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Clientes');
+  await expect(page.getByRole('row')).toHaveCount(3);
+  await expect(linha(page)).toContainText('Em teste');
+  await expect(page.getByRole('row', { name: 'sub-de-outra-pessoa' })).toContainText('Administrador');
+  await semFalhasNosDoisTemas(page);
+
+  await page.getByLabel('Plano').selectOption('Dois esportes');
+  await page.getByRole('button', { name: 'Filtrar' }).click();
+  await expect(page.getByText('Nenhuma conta com esses filtros.')).toBeVisible();
+  await page.getByRole('link', { name: 'Limpar' }).click();
+  await page.getByLabel('E-mail ou número').fill('ATLETA');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: '1 conta encontrada' })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await linha(page).getByRole('link').click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(CLIENTE);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await semFalhasNosDoisTemas(page);
+  await page.getByLabel('Plano').selectOption('Um esporte');
+  await page.getByLabel('Esporte', { exact: true }).selectOption('Pedal');
+  await page.getByLabel('Válido até').fill('2020-01-31');
+  await page.getByRole('button', { name: 'Salvar plano' }).click();
+  await expect(page.locator('.historico li')).toHaveCount(1);
+  await expect(page.locator('.historico')).toContainText('Para: Um esporte (pedal), ativa, até 31/01/2020');
+  await expect(page.locator('.minis')).toContainText('Vencido');
+  await expect(page.getByLabel('Esporte', { exact: true })).toHaveValue('pedal');
+
+  await page.getByLabel('Motivo (opcional)').fill('Pediu uma pausa');
+  await page.getByRole('button', { name: 'Suspender acesso' }).click();
+  await expect(page.getByRole('button', { name: 'Reativar acesso' })).toBeVisible();
+  await expect(page.locator('.historico')).toContainText('Pediu uma pausa');
+  // Quem estava dentro sai, e não entra de novo.
+  await cliente.goto('/metas');
+  await expect(cliente).toHaveURL('/entrar');
+  await entrar(cliente);
+  await expect(cliente.getByText('O acesso desta conta está suspenso.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Reativar acesso' }).click();
+  await expect(page.getByRole('button', { name: 'Suspender acesso' })).toBeVisible();
+  await entrar(cliente);
+  await expect(cliente).toHaveURL('/');
+  await outro.close();
+});

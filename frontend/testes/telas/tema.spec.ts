@@ -108,7 +108,7 @@ test.describe('no tema escuro', () => {
     await page.context().clearCookies();
     await page.goto('/entrar?aviso=outra');
     await fundo(page).toHaveCSS('background-color', FUNDO.escuro);
-    await expect(page.getByText('Este painel é de outra conta Google.')).toBeVisible();
+    await expect(page.getByText('Esta conta do painel já está ligada a outra conta Google.')).toBeVisible();
     await semFalhasDeAcesso(page);
   });
 

@@ -174,12 +174,13 @@ function Planos() {
           <h2>Planos</h2>
           <p>Comece com {DIAS_DE_TESTE} dias grátis e depois escolha um plano. O que muda entre eles é o número de esportes e a forma de pagar.</p>
         </div>
-        <p><strong>As assinaturas ainda não abriram.</strong> Por enquanto, dá para usar o painel <a href="#instalar">instalando no seu computador</a>.</p>
+        <p><strong>As assinaturas pagas ainda não abriram</strong>, mas o teste grátis já está valendo.</p>
         <ul className="precos">
           <li>
             <h3>Teste</h3>
             <p className="preco"><strong>Grátis</strong> <span>por {DIAS_DE_TESTE} dias</span></p>
             <p>Para conhecer o painel antes de escolher um plano.</p>
+            <a className="botao cheio" href="#entrar">Começar o teste grátis</a>
           </li>
           {PLANOS.map((plano) => (
             <li key={plano.codigo}>
@@ -195,22 +196,22 @@ function Planos() {
   );
 }
 
-function Instalar() {
+function Comecar() {
   return (
-    <section className="instalar" id="instalar">
+    <section className="instalar" id="comecar">
       <div className="faixa">
         <div className="chamada">
-          <h2>Monte o seu</h2>
-          <p>Cada pessoa instala o próprio painel, no próprio computador. Seus treinos ficam no seu banco de dados, sem anúncios nem rastreamento, e você pode baixar ou apagar tudo quando quiser.</p>
+          <h2>Comece agora</h2>
+          <p>Os seus treinos ficam separados dos de outras contas, sem anúncios nem rastreamento, e você pode baixar ou apagar tudo quando quiser.</p>
         </div>
         <ol className="etapas">
-          <li><h3>Instale</h3><p>Crie um cliente de login no Google, como explica o README. Com o Docker, um comando põe o painel no ar.</p></li>
-          <li><h3>Entre com o Google</h3><p>A primeira conta a entrar é a dona do painel. Ele começa com dados de exemplo, para você conhecer todas as telas.</p></li>
-          <li><h3>Conecte o relógio</h3><p>Crie a chave de cifragem, como explica o README, e cadastre a sua chave pessoal do Garmin. O histórico de até 12 meses chega sozinho.</p></li>
+          <li><h3>Entre com o Google</h3><p>A conta é criada na hora, com {DIAS_DE_TESTE} dias grátis e sem pedir cartão.</p></li>
+          <li><h3>Conheça as telas</h3><p>O painel pode começar com dados de exemplo, que dão lugar aos seus.</p></li>
+          <li><h3>Traga os seus treinos</h3><p>Envie o arquivo .fit de um treino ou conecte o seu relógio Garmin.</p></li>
         </ol>
         <div className="convites">
-          <a className="botao destaque" href={`${REPOSITORIO}#como-rodar`}>Ver como instalar</a>
-          <a className="botao contorno" href="#entrar">Já tenho o meu: entrar</a>
+          <a className="botao destaque" href="#entrar">Criar a minha conta</a>
+          <a className="botao contorno" href={`${REPOSITORIO}#como-rodar`}>Ver como instalar no seu computador</a>
         </div>
       </div>
     </section>
@@ -239,14 +240,24 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
             </div>
             <section className="painel" id="entrar" tabIndex={-1} aria-labelledby="titulo-entrar">
               <h2 id="titulo-entrar">Entrar no painel</h2>
-              {conta.com_senha ? (
+              {conta.com_senha && !conta.cadastro_aberto ? (
                 <>
                   <p>{conta.google ? 'O painel agora usa a conta Google. Entre com a senha uma última vez para ligar a sua.' : 'O painel agora usa a conta Google, mas ela ainda não foi configurada aqui. Por enquanto, entre com a senha.'}</p>
                   <p role="alert" className="erro">{textoDoAviso(aviso)}</p>
                   <FormularioDeAcesso acao={entrar} />
                 </>
               ) : (
-                <EntrarComGoogle configurado={conta.google} aviso={textoDoAviso(aviso)} />
+                <>
+                  <p>Primeira vez aqui? A conta é criada na hora, com {DIAS_DE_TESTE} dias grátis.</p>
+                  <EntrarComGoogle configurado={conta.google} aviso={textoDoAviso(aviso)} />
+                  <p className="nota">O painel guarda o seu e-mail para identificar a conta. Quem administra vê o e-mail e o plano na lista de clientes, e não os treinos.</p>
+                  {conta.com_senha && (
+                    <details className="dobra">
+                      <summary>Entrar com usuário e senha</summary>
+                      <FormularioDeAcesso acao={entrar} />
+                    </details>
+                  )}
+                </>
               )}
             </section>
           </div>
@@ -257,7 +268,7 @@ export default async function Entrar({ searchParams }: { searchParams: Busca }) 
         <NaSemana />
         <NoAno />
         <Planos />
-        <Instalar />
+        <Comecar />
       </main>
       <footer className="rodape">
         <p className="faixa">Não é um produto da Garmin nem tem o apoio dela.</p>
