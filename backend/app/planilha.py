@@ -245,7 +245,7 @@ def ler_arquivo(
 ) -> Leitura:
     """Mostra o que seria importado. Não grava nada."""
     try:
-        lido = arquivo_de_treinos.ler(conteudo)
+        lido = arquivo_de_treinos.ler(conteudo, s.info.get("esporte"))
     except arquivo_de_treinos.ArquivoRecusado as erro:
         raise HTTPException(422, str(erro)) from None
     treinos, recusadas = [], []

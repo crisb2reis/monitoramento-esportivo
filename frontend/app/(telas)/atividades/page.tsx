@@ -165,7 +165,7 @@ export default comDados(async function Atividades({ searchParams }: { searchPara
           {/* A chave fecha o formulário depois de um envio. */}
           <details key={enviado ? escolhido : 'enviar'} className="dobra">
             <summary>Enviar arquivo .FIT</summary>
-            <EnviarTreino acao={enviarTreino} ficticios={situacao?.origem === 'ficticio'} />
+            <EnviarTreino acao={enviarTreino} ficticios={situacao?.origem === 'ficticio'} esportes={esportes} />
           </details>
           {lista.itens.length === 0 && <p>Nenhum treino encontrado.</p>}
           <Rolagem nome="Lista de atividades">

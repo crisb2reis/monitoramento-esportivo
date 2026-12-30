@@ -17,7 +17,7 @@ from .banco import Sessao, conta_atual
 from .config import config
 from .gravacao import gravar, tirar_ficticios, travar_atividades
 from .modelos import Atividade, Marca, Usuario, Volta
-from .plano import esporte_do_plano, recusa
+from .plano import esporte_do_plano, limitar_ao_plano, recusa
 from .rotas import MAIOR_INTEIRO, Id
 
 if TYPE_CHECKING:
@@ -229,7 +229,8 @@ def enviar_arquivo(s: Sessao, conteudo: Annotated[bytes, Depends(corpo)]) -> Env
     return Enviada(id=id_)
 
 
-@rotas.delete("/{id}", status_code=204)
+# O envio alcança os dois esportes, para tirar todos os dados de exemplo. Excluir, só o que a tela mostra.
+@rotas.delete("/{id}", status_code=204, dependencies=[Depends(limitar_ao_plano)])
 def excluir_enviada(s: Sessao, id: Id) -> Response:
     """Só os treinos enviados. Os do Garmin voltariam na próxima sincronização."""
     # A sincronização pode estar assumindo este treino agora.

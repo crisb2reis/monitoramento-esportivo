@@ -24,6 +24,8 @@ const Pontos = ({ nivel }: { nivel: number }) => <span className="pontos" aria-h
 
 export default comDados(async function Calendario({ searchParams }: { searchParams: Busca }) {
   const [c, esportes] = await Promise.all([api.calendario(await parametro(searchParams, 'mes')), esportesDoPlano()]);
+  // No plano de um esporte, o dia pode ter tido um treino do outro.
+  const sem = esportes.length > 1 ? 'sem treino' : `sem ${esportes[0]}`;
   const pedido = await parametro(searchParams, 'dia');
   const passados = c.dias.filter((d) => !d.futuro);
   const sel = passados.find((d) => d.data === pedido) ?? passados.findLast((d) => d.treinos.length) ?? passados.at(-1) ?? c.dias[0];
@@ -35,7 +37,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
 
   return (
     <Moldura
-      titulo={`${nomeDoMes(c.mes)}: ${plural(c.total_treinos, 'treino')}, ${duracao(c.total_min)} e ${plural(c.dias_sem_treino, 'dia')} sem treino`}
+      titulo={`${nomeDoMes(c.mes)}: ${plural(c.total_treinos, 'treino')}, ${duracao(c.total_min)} e ${plural(c.dias_sem_treino, 'dia')} ${sem}`}
       sub="Escolha um dia para ver o treino, o sono e o HRV daquela data."
       faixa={
         <div className="linha" style={{ marginTop: 26 }}>
@@ -61,7 +63,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
                 return <div key={d.data} className="dia futuro" style={coluna}>{Number(d.data.slice(8))}</div>;
               }
               const nivel = NIVEIS[d.nivel];
-              const situacao = d.treinos.length ? (d.carga === null ? 'carga sem dado' : nivel.nome) : d.antes_dos_dados ? 'sem dados' : 'sem treino';
+              const situacao = d.treinos.length ? (d.carga === null ? 'carga sem dado' : nivel.nome) : d.antes_dos_dados ? 'sem dados' : sem;
               return (
                 <Ir
                   key={d.data}
@@ -109,7 +111,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
             {maiuscula(nomeDoDia(sel.data))}, {diaMes(sel.data)}
           </h2>
           <Fonte />
-          {sel.treinos.length === 0 && <p>{sel.antes_dos_dados ? 'As atividades deste dia não foram importadas.' : 'Dia sem treino.'}</p>}
+          {sel.treinos.length === 0 && <p>{sel.antes_dos_dados ? 'As atividades deste dia não foram importadas.' : `Dia ${sem}.`}</p>}
           {sel.treinos.map((a) => (
             <div className="item" key={a.id}>
               <Sinal de={a.modalidade} />

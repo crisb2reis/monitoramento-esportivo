@@ -269,7 +269,9 @@ async function pedirPlanilha<T>(rota: string, corpo: object | Uint8Array<ArrayBu
   if (r.ok) return { erro: '', valor: await r.json() };
   // O backend explica por que recusou o arquivo.
   const { detail } = await r.json().catch(() => ({}));
-  return falhou(typeof detail === 'string' ? `${detail}.` : 'Não deu para importar. Confira o arquivo e tente de novo.');
+  // Um texto, ou um motivo por campo. O plano pode ter mudado depois da prévia.
+  const motivo = typeof detail === 'string' ? detail : detail?.modalidade;
+  return falhou(typeof motivo === 'string' ? `${motivo}.` : 'Não deu para importar. Confira o arquivo e tente de novo.');
 }
 
 /** Lê o arquivo e devolve a prévia. Nada é gravado. */

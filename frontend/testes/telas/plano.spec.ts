@@ -17,6 +17,8 @@ test('com só a corrida no plano, as telas avisam e escondem o pedal', async ({ 
     await expect(page.getByRole('navigation', { name: 'Modalidade' })).toHaveCount(0);
     await semFalhasDeAcesso(page);
   }
+  await page.goto('/calendario');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/ sem corrida$/);
   await page.goto('/treino?modalidade=pedal');
   const numeros = page.locator('.numeros .rotulo');
   await expect(numeros).toHaveText(['Corrida', 'Atividades', 'Média anterior']);
@@ -45,6 +47,15 @@ test('com só o pedal no plano, as partes de corrida saem das telas', async ({ p
   await expect(page.getByLabel('O que acompanhar').getByRole('option')).toHaveText(['Distância no pedal', 'Noites bem dormidas']);
   await page.goto('/planilha');
   await expect(page.getByLabel('Modalidade').getByRole('option')).toHaveText(['Pedal']);
+});
+
+test('sem nenhum dado do esporte do plano, a tela não diz que o painel está vazio', async ({ page }) => {
+  await desviar(page, { '/api/situacao': { corpo: { esporte: 'pedal', ultimo_dia: null, origem: null } } });
+  await page.goto('/treino');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ainda não há treinos de pedal');
+  await expect(page.getByText('Um treino de pedal por vez')).toBeVisible();
+  await expect(page.getByText('O painel ainda não tem nenhum dado seu')).toHaveCount(0);
+  await semFalhasDeAcesso(page);
 });
 
 test('sem limite no plano, nada muda', async ({ page }) => {
