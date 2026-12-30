@@ -62,7 +62,8 @@ class GoogleFalso:
             "exp": int(time.time()) + 3600,
             "nonce": ida["nonce"],
             "sub": ida["sub"],
-            "email": "atleta@exemplo.invalid",
+            "email": f"{ida['sub']}@exemplo.invalid",
+            "email_verified": True,
         } | self.mudar
         token = montar_token({k: v for k, v in dados.items() if v is not None})
         return 200, json.dumps({"id_token": token, "access_token": "token-de-acesso"})

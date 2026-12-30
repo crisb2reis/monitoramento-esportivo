@@ -27,6 +27,32 @@
         }
       }
     },
+    "/api/eu": {
+      "get": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Minha Conta",
+        "operationId": "minha_conta_api_eu_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinhaConta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/sessoes": {
       "post": {
         "tags": [
@@ -115,7 +141,7 @@
           "conta"
         ],
         "summary": "Entrar",
-        "description": "Entra, liga a conta que ainda usa senha ou cria a primeira conta do painel.",
+        "description": "Entra, liga a conta que ainda usa senha ou cria uma conta nova.",
         "operationId": "entrar_api_google_entrada_post",
         "requestBody": {
           "content": {
@@ -154,6 +180,330 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/admin/clientes": {
+      "get": {
+        "tags": [
+          "administração"
+        ],
+        "summary": "Listar",
+        "operationId": "listar_api_admin_clientes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Busca"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ativo",
+                    "teste",
+                    "pendente",
+                    "vencido",
+                    "cancelado",
+                    "suspenso",
+                    "sem_plano"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "name": "plano",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "teste",
+                    "um_esporte",
+                    "dois_esportes",
+                    "dois_esportes_anual"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plano"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Pagina"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Clientes"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/clientes/{id}": {
+      "get": {
+        "tags": [
+          "administração"
+        ],
+        "summary": "Ver",
+        "operationId": "ver_api_admin_clientes__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ficha"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/clientes/{id}/assinatura": {
+      "put": {
+        "tags": [
+          "administração"
+        ],
+        "summary": "Mudar Assinatura",
+        "operationId": "mudar_assinatura_api_admin_clientes__id__assinatura_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaAssinatura"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ficha"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/clientes/{id}/suspensao": {
+      "post": {
+        "tags": [
+          "administração"
+        ],
+        "summary": "Suspender",
+        "description": "Encerra as sessões abertas e impede novas. Os dados do cliente continuam guardados.",
+        "operationId": "suspender_api_admin_clientes__id__suspensao_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Suspensao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ficha"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "administração"
+        ],
+        "summary": "Reativar",
+        "description": "O cliente volta a entrar. O plano fica como estava.",
+        "operationId": "reativar_api_admin_clientes__id__suspensao_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ficha"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/situacao": {
@@ -1508,6 +1858,54 @@
   },
   "components": {
     "schemas": {
+      "Acao": {
+        "properties": {
+          "em": {
+            "type": "string",
+            "format": "date",
+            "title": "Em"
+          },
+          "acao": {
+            "type": "string",
+            "enum": [
+              "plano",
+              "suspensao",
+              "reativacao"
+            ],
+            "title": "Acao"
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhe"
+          },
+          "por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Por"
+          }
+        },
+        "type": "object",
+        "required": [
+          "em",
+          "acao",
+          "detalhe",
+          "por"
+        ],
+        "title": "Acao"
+      },
       "Acesso": {
         "properties": {
           "token": {
@@ -1640,6 +2038,196 @@
           "longa"
         ],
         "title": "CargaDoDia"
+      },
+      "Cliente": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "admin": {
+            "type": "boolean",
+            "title": "Admin"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ativo",
+              "teste",
+              "pendente",
+              "vencido",
+              "cancelado",
+              "suspenso",
+              "sem_plano"
+            ],
+            "title": "Estado"
+          },
+          "plano": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "teste",
+                  "um_esporte",
+                  "dois_esportes",
+                  "dois_esportes_anual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plano"
+          },
+          "modalidade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "corrida",
+                  "pedal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modalidade"
+          },
+          "situacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ativa",
+                  "pendente",
+                  "cancelada"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Situacao"
+          },
+          "valida_ate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valida Ate"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date",
+            "title": "Criado Em"
+          },
+          "ultima_entrada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima Entrada Em"
+          },
+          "suspensa_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspensa Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "admin",
+          "estado",
+          "plano",
+          "modalidade",
+          "situacao",
+          "valida_ate",
+          "criado_em",
+          "ultima_entrada_em",
+          "suspensa_em"
+        ],
+        "title": "Cliente"
+      },
+      "Clientes": {
+        "properties": {
+          "por_estado": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "ativo",
+                "teste",
+                "pendente",
+                "vencido",
+                "cancelado",
+                "suspenso",
+                "sem_plano"
+              ]
+            },
+            "type": "object",
+            "title": "Por Estado"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "pagina": {
+            "type": "integer",
+            "title": "Pagina"
+          },
+          "paginas": {
+            "type": "integer",
+            "title": "Paginas"
+          },
+          "clientes": {
+            "items": {
+              "$ref": "#/components/schemas/Cliente"
+            },
+            "type": "array",
+            "title": "Clientes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "por_estado",
+          "total",
+          "pagina",
+          "paginas",
+          "clientes"
+        ],
+        "title": "Clientes"
       },
       "Comparacao": {
         "properties": {
@@ -2600,6 +3188,26 @@
         ],
         "title": "Fase"
       },
+      "Ficha": {
+        "properties": {
+          "cliente": {
+            "$ref": "#/components/schemas/Cliente"
+          },
+          "acoes": {
+            "items": {
+              "$ref": "#/components/schemas/Acao"
+            },
+            "type": "array",
+            "title": "Acoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cliente",
+          "acoes"
+        ],
+        "title": "Ficha"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3405,6 +4013,24 @@
         "title": "Metricas",
         "description": "O resumo gravado pelo relógio. Vazio no que ele não mediu."
       },
+      "MinhaConta": {
+        "properties": {
+          "admin": {
+            "type": "boolean",
+            "title": "Admin"
+          },
+          "com_senha": {
+            "type": "boolean",
+            "title": "Com Senha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "admin",
+          "com_senha"
+        ],
+        "title": "MinhaConta"
+      },
       "Noite": {
         "properties": {
           "sono_min": {
@@ -3509,6 +4135,69 @@
           "fases_em_ordem"
         ],
         "title": "Noite"
+      },
+      "NovaAssinatura": {
+        "properties": {
+          "plano": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "teste",
+                  "um_esporte",
+                  "dois_esportes",
+                  "dois_esportes_anual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plano"
+          },
+          "modalidade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "corrida",
+                  "pedal"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modalidade"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "ativa",
+              "pendente",
+              "cancelada"
+            ],
+            "title": "Situacao",
+            "default": "ativa"
+          },
+          "valida_ate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valida Ate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plano"
+        ],
+        "title": "NovaAssinatura"
       },
       "NovaChave": {
         "properties": {
@@ -4166,6 +4855,10 @@
             "type": "boolean",
             "title": "Com Senha"
           },
+          "cadastro_aberto": {
+            "type": "boolean",
+            "title": "Cadastro Aberto"
+          },
           "google": {
             "type": "boolean",
             "title": "Google"
@@ -4175,6 +4868,7 @@
         "required": [
           "configurada",
           "com_senha",
+          "cadastro_aberto",
           "google"
         ],
         "title": "SituacaoDaConta"
@@ -4314,6 +5008,18 @@
           "tem_dados"
         ],
         "title": "SituacaoDoGarmin"
+      },
+      "Suspensao": {
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Motivo",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Suspensao"
       },
       "Treino": {
         "properties": {

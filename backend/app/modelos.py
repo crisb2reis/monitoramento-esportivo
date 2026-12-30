@@ -14,6 +14,7 @@ from sqlalchemy import (
     Index,
     String,
     UniqueConstraint,
+    false,
     func,
     text,
 )
@@ -357,7 +358,65 @@ class Usuario(Base):
     google_sub: Mapped[str | None]
     nome: Mapped[str | None]
     senha_hash: Mapped[str | None]
+    # O da última entrada com o Google. Serve para o administrador reconhecer a conta, nunca para entrar.
+    email: Mapped[str | None]
+    # Quem instalou o painel. Só a criação da conta preenche, e o banco recusa mudar depois pela API.
+    admin: Mapped[bool] = mapped_column(server_default=false())
+    # O administrador suspendeu o acesso. Os dados continuam guardados.
+    suspensa_em: Mapped[Instante | None]
+    ultima_entrada_em: Mapped[Instante | None]
     criado_em: Mapped[Instante] = mapped_column(server_default=func.now())
+
+
+class Assinatura(Base):
+    """O plano de uma conta. Sem linha, a conta não tem plano. Vencida é calculada, não gravada.
+
+    Não é PorConta: o painel administrativo e a cobrança a leem sem identificar a conta. Depois de
+    identificada, a conta só lê a própria linha, pela regra do PostgreSQL.
+    """
+
+    __tablename__ = "assinaturas"
+    __table_args__ = (
+        CheckConstraint(
+            "plano IN ('teste', 'um_esporte', 'dois_esportes', 'dois_esportes_anual')",
+            name="ck_assinaturas_plano",
+        ),
+        CheckConstraint("modalidade IN ('corrida', 'pedal')", name="ck_assinaturas_modalidade"),
+        CheckConstraint(
+            "(plano = 'um_esporte') = (modalidade IS NOT NULL)", name="ck_assinaturas_um_esporte"
+        ),
+        CheckConstraint("situacao IN ('ativa', 'pendente', 'cancelada')", name="ck_assinaturas_situacao"),
+    )
+
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuario.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    plano: Mapped[str]
+    # Só no plano de um esporte
+    modalidade: Mapped[str | None]
+    # Pendente: falta o pagamento
+    situacao: Mapped[str] = mapped_column(server_default="ativa")
+    # Último dia de uso, incluído. Vazia: sem prazo
+    valida_ate: Mapped[date | None]
+    criada_em: Mapped[Instante] = mapped_column(server_default=func.now())
+    atualizada_em: Mapped[Instante] = mapped_column(server_default=func.now())
+
+
+class AcaoDaAdministracao(Base):
+    """O que o administrador fez em uma conta. Sai junto com ela."""
+
+    __tablename__ = "acoes_da_administracao"
+    __table_args__ = (
+        CheckConstraint("acao IN ('plano', 'suspensao', 'reativacao')", name="ck_acoes_acao"),
+        Index("ix_acoes_cliente", "cliente_id", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("usuario.id", ondelete="CASCADE"))
+    admin_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id", ondelete="SET NULL"))
+    em: Mapped[Instante] = mapped_column(server_default=func.now())
+    acao: Mapped[str]
+    detalhe: Mapped[str | None]
 
 
 class Pagamento(PorConta, Base):

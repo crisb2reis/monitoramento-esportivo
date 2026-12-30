@@ -463,9 +463,9 @@ def verificar(s: Session, agora: bool = False) -> str | None:
 
 
 def contas() -> list[int]:
-    """Todas as contas, com ou sem chave. Saber quem tem uma já exige identificar a conta."""
+    """As contas sem suspensão, com ou sem chave. Saber quem tem uma já exige identificar a conta."""
     with Session(motor) as s:
-        return list(s.scalars(select(Usuario.id).order_by(Usuario.id)))
+        return list(s.scalars(select(Usuario.id).where(Usuario.suspensa_em.is_(None)).order_by(Usuario.id)))
 
 
 def verificar_todas(avisadas: set[int], agora: bool = False) -> list[str | None]:

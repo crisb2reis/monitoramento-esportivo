@@ -11,10 +11,10 @@ from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AfterValidator, BaseModel, SecretStr, StringConstraints
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from .banco import Sessao, identificar
+from .banco import Sessao, conta_atual, identificar
 from .config import config
 from .modelos import SessaoDeAcesso, TentativaDeEntrada, Usuario
 
@@ -49,9 +49,24 @@ def resumir_nome(nome: str) -> str:
 Credencial = Annotated[HTTPAuthorizationCredentials | None, Depends(cabecalho)]
 
 
+SEM_SESSAO = HTTPException(
+    status.HTTP_401_UNAUTHORIZED, "Entre para continuar", headers={"WWW-Authenticate": "Bearer"}
+)
+SUSPENSA = HTTPException(status.HTTP_423_LOCKED, "O acesso desta conta está suspenso")
+
+
 def sessao_valida(s: Session, credencial: HTTPAuthorizationCredentials | None) -> SessaoDeAcesso | None:
-    sessao = s.get(SessaoDeAcesso, resumir(credencial.credentials)) if credencial else None
-    return sessao if sessao and sessao.expira_em > datetime.now(UTC) else None
+    if credencial is None:
+        return None
+    return s.scalar(
+        select(SessaoDeAcesso)
+        .join(Usuario, Usuario.id == SessaoDeAcesso.usuario_id)
+        .where(
+            SessaoDeAcesso.token_hash == resumir(credencial.credentials),
+            SessaoDeAcesso.expira_em > datetime.now(UTC),
+            Usuario.suspensa_em.is_(None),
+        )
+    )
 
 
 def exigir_token(s: Sessao, credencial: Credencial) -> str:
@@ -60,9 +75,17 @@ def exigir_token(s: Sessao, credencial: Credencial) -> str:
         token_hash = sessao.token_hash
         identificar(s, sessao.usuario_id)
         return token_hash
-    raise HTTPException(
-        status.HTTP_401_UNAUTHORIZED, "Entre para continuar", headers={"WWW-Authenticate": "Bearer"}
-    )
+    raise SEM_SESSAO
+
+
+def exigir_admin(s: Sessao, credencial: Credencial) -> int:
+    """Devolve o número da conta do administrador, sem identificá-la: ele lida com as contas de todos."""
+    sessao = sessao_valida(s, credencial)
+    if sessao is None:
+        raise SEM_SESSAO
+    if not s.scalar(select(Usuario.admin).where(Usuario.id == sessao.usuario_id)):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Só o administrador pode ver os clientes")
+    return sessao.usuario_id
 
 
 def conferir_texto(valor: str | SecretStr) -> str | SecretStr:
@@ -85,8 +108,16 @@ class SituacaoDaConta(BaseModel):
     configurada: bool
     # Alguma conta ainda entra com senha e precisa ser ligada ao Google
     com_senha: bool
+    # Uma conta Google nova pode criar a própria conta
+    cadastro_aberto: bool
     # O painel tem o cliente do Google nas variáveis de ambiente
     google: bool
+
+
+class MinhaConta(BaseModel):
+    admin: bool
+    # Ainda entra com senha e precisa ser ligada ao Google
+    com_senha: bool
 
 
 class Acesso(BaseModel):
@@ -94,8 +125,13 @@ class Acesso(BaseModel):
     expira_em: datetime
 
 
-def abrir_acesso(s: Session, usuario_id: int) -> Acesso:
+def abrir_acesso(s: Session, usuario_id: int, email: str | None = None) -> Acesso:
     agora = datetime.now(UTC)
+    # O UPDATE espera uma suspensão em andamento e então não acha mais a conta.
+    novos = {"ultima_entrada_em": agora} | ({"email": email} if email else {})
+    conta = update(Usuario).where(Usuario.id == usuario_id, Usuario.suspensa_em.is_(None))
+    if not s.execute(conta.values(**novos)).rowcount:
+        raise SUSPENSA
     s.execute(delete(SessaoDeAcesso).where(SessaoDeAcesso.expira_em <= agora))
     acesso = Acesso(token=secrets.token_urlsafe(32), expira_em=agora + DURACAO)
     s.add(SessaoDeAcesso(token_hash=resumir(acesso.token), usuario_id=usuario_id, expira_em=acesso.expira_em))
@@ -144,12 +180,24 @@ rotas = APIRouter(prefix="/api", tags=["conta"])
 @rotas.get("/conta")
 def situacao_da_conta(s: Sessao) -> SituacaoDaConta:
     """O que a tela de entrada precisa mostrar."""
-    com_senha = s.scalar(select(Usuario.id).where(Usuario.google_sub.is_(None)).limit(1))
+    com_senha = s.scalar(select(Usuario.id).where(Usuario.google_sub.is_(None)).limit(1)) is not None
+    com_google = s.scalar(select(Usuario.id).where(Usuario.google_sub.is_not(None)).limit(1)) is not None
     return SituacaoDaConta(
-        configurada=s.scalar(select(Usuario.id).limit(1)) is not None,
-        com_senha=com_senha is not None,
+        configurada=com_senha or com_google,
+        com_senha=com_senha,
+        cadastro_aberto=com_google or not com_senha,
         google=config.google_configurado,
     )
+
+
+@rotas.get("/eu", dependencies=[Depends(exigir_token)])
+def minha_conta(s: Sessao) -> MinhaConta:
+    usuario = s.execute(
+        select(Usuario.admin, Usuario.google_sub).where(Usuario.id == conta_atual(s))
+    ).one_or_none()
+    if usuario is None:  # Apagada agora, em outra janela
+        raise SEM_SESSAO
+    return MinhaConta(admin=usuario.admin, com_senha=usuario.google_sub is None)
 
 
 @rotas.post("/sessoes", status_code=status.HTTP_201_CREATED)

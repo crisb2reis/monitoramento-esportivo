@@ -18,10 +18,10 @@ from sqlalchemy.orm import Session
 from . import conta, datas, mercado_pago
 from .banco import Sessao, conta_atual, identificar
 from .config import config
+from .esquemas import Modalidade
 from .modelos import Assinatura, Pagamento
 
 Plano = Literal["um_esporte", "dois_esportes", "dois_esportes_anual"]
-Modalidade = Literal["corrida", "pedal"]
 
 # Preço em centavos, meses e nome na página de pagamento. A página de entrada repete os preços em
 # frontend/lib/planos.ts, e um teste confere se são iguais.
@@ -101,6 +101,16 @@ def ler_assinatura(s: Session, usuario_id: int):
     # Pela tabela, e não pela classe: o aviso lê sem conta identificada.
     t = Assinatura.__table__
     return s.execute(select(t).where(t.c.usuario_id == usuario_id)).one_or_none()
+
+
+def travar_assinatura(s: Session, usuario_id: int):
+    """O administrador também pode estar mudando o plano agora. Dentro da conta, o banco só deixa ler."""
+    s.flush()
+    identificar(s, None)
+    t = Assinatura.__table__
+    a = s.execute(select(t).where(t.c.usuario_id == usuario_id).with_for_update()).one_or_none()
+    identificar(s, usuario_id)
+    return a
 
 
 def em_dia(a) -> bool:
@@ -231,9 +241,7 @@ def atualizar(s: Session, usuario_id: int, ordem: str) -> None:
     identificar(s, usuario_id)
     # Um pagamento por vez em cada conta: dois períodos comprados juntos precisam se somar.
     s.execute(select(func.pg_advisory_xact_lock(func.hashtext("pagamentos"), usuario_id)))
-    p = s.scalar(
-        select(Pagamento).where(Pagamento.ordem == ordem).execution_options(populate_existing=True)
-    )
+    p = s.scalar(select(Pagamento).where(Pagamento.ordem == ordem).execution_options(populate_existing=True))
     if p is not None:
         if (lida.referencia, lida.centavos) != (p.referencia, p.centavos):
             mercado_pago.registro.error("Uma ordem do Mercado Pago não combina com o pagamento guardado")
@@ -247,24 +255,20 @@ def atualizar(s: Session, usuario_id: int, ordem: str) -> None:
 
 
 def pagar(s: Session, p: Pagamento) -> None:
-    hoje = datas.hoje()
-    a = ler_assinatura(s, p.usuario_id)
+    a = travar_assinatura(s, p.usuario_id)
     # Pagar antes do fim não perde os dias que faltam.
-    comeco = a.valida_ate + timedelta(days=1) if em_dia(a) and a.valida_ate else hoje
+    comeco = a.valida_ate + timedelta(days=1) if em_dia(a) and a.valida_ate else datas.hoje()
     p.situacao, p.pago_em = "pago", datetime.now(UTC)
     p.vale_de, p.vale_ate = comeco, fim_do_periodo(comeco, PLANOS[p.plano][1])
     # Liberada pelo dono sem prazo depois de a cobrança começar: o pagamento não encurta isso.
     sem_prazo = em_dia(a) and a.valida_ate is None
-    gravar_assinatura(
-        s, p.usuario_id, p.plano, p.modalidade, "ativa", None if sem_prazo else p.vale_ate
-    )
+    gravar_assinatura(s, p.usuario_id, p.plano, p.modalidade, "ativa", None if sem_prazo else p.vale_ate)
 
 
 def estornar(s: Session, p: Pagamento) -> None:
     valia = p.situacao == "pago"
     p.situacao = "estornado"
-    s.flush()
-    a = ler_assinatura(s, p.usuario_id)
+    a = travar_assinatura(s, p.usuario_id)
     if not valia or a is None or a.valida_ate is None:
         return
     outro = s.scalar(
@@ -287,7 +291,7 @@ def estornar(s: Session, p: Pagamento) -> None:
 def gravar_assinatura(
     s: Session, usuario_id: int, plano: str, modalidade: str | None, nova: str, valida_ate: date | None
 ) -> None:
-    """Dentro da conta, o banco só deixa ler a assinatura. Quem grava é a API, sem conta identificada."""
+    """Quem grava é a API, sem conta identificada."""
     s.flush()
     identificar(s, None)
     valores = {"plano": plano, "modalidade": modalidade, "situacao": nova, "valida_ate": valida_ate}
