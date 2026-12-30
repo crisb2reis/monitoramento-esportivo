@@ -38,7 +38,7 @@ Regras:
 - Quem apaga a própria conta perde a assinatura. Se pagar depois, com a página de pagamento ainda aberta, só fica um aviso nos registros do backend, com o número da ordem, para o dono devolver o dinheiro.
 - Os preços estão em `backend/app/pagamentos.py` e `frontend/lib/planos.ts`. Um teste falha se forem diferentes.
 
-**Ainda não existe:** bloquear quem está vencido e limitar o plano de um esporte a esse esporte. A assinatura fica registrada, mas as telas continuam iguais para todos.
+**Ainda não existe:** bloquear quem está vencido. O limite do plano de um esporte é a [issue #72](https://github.com/crisb2reis/monitoramento-esportivo/issues/72).
 
 ## Testar sem dinheiro
 
