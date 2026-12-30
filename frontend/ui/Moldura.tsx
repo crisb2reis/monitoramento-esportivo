@@ -59,6 +59,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
           <h1 id="titulo" tabIndex={-1}>{titulo}</h1>
           <Fonte />
           <p className="sub">{sub}</p>
+          {s?.esporte && <p className="aviso">{s.esporte === 'corrida' ? 'O seu plano mostra só a corrida. Os treinos de pedal continuam guardados.' : 'O seu plano mostra só o pedal. Os treinos de corrida continuam guardados.'}</p>}
           {faixa}
         </div>
       </header>

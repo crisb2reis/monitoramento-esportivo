@@ -7,6 +7,7 @@ import { api } from '../../../lib/api.ts';
 import { diaDaSemana } from '../../../lib/datas.ts';
 import { endereco, parametro, type Busca } from '../../../lib/endereco.ts';
 import { bpm, diaMes, duracao, inteiro, km, maiuscula, mesLongo, nomeDoDia, nomesDosDias, ou, plural, milissegundos, SEM_DADO } from '../../../lib/formato.ts';
+import { esportesDoPlano } from '../../../lib/plano.ts';
 import { Ir } from '../../../ui/Ir.tsx';
 
 export const metadata: Metadata = { title: 'Calendário' };
@@ -22,7 +23,7 @@ const NIVEIS = [
 const Pontos = ({ nivel }: { nivel: number }) => <span className="pontos" aria-hidden="true">{'•'.repeat(nivel)}</span>;
 
 export default comDados(async function Calendario({ searchParams }: { searchParams: Busca }) {
-  const c = await api.calendario(await parametro(searchParams, 'mes'));
+  const [c, esportes] = await Promise.all([api.calendario(await parametro(searchParams, 'mes')), esportesDoPlano()]);
   const pedido = await parametro(searchParams, 'dia');
   const passados = c.dias.filter((d) => !d.futuro);
   const sel = passados.find((d) => d.data === pedido) ?? passados.findLast((d) => d.treinos.length) ?? passados.at(-1) ?? c.dias[0];
@@ -92,7 +93,7 @@ export default comDados(async function Calendario({ searchParams }: { searchPara
               );
             })}
           </div>
-          <Legenda itens={[[COR.corrida, 'Corrida, em km'], [COR.pedal, 'Pedal, em km', 'pedal']]} />
+          <Legenda itens={esportes.map((e) => [COR[e], `${NOME[e]}, em km`, e === 'pedal' ? e : undefined])} />
           <div className="legenda">
             {NIVEIS.slice(1).map((n, i) => (
               <span key={n.nome}>

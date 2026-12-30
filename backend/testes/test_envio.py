@@ -142,7 +142,11 @@ def test_arquivo_recusado_explica_e_nao_muda_nada(api, com_dados, conteudo, codi
 def test_o_primeiro_envio_tira_os_dados_ficticios(api, com_dados):
     assert api.post(ROTA, content=treino_fit()).status_code == 201
     assert (quantas(com_dados), quantas(com_dados, Noite)) == (1, 0)
-    assert api.get("/api/situacao").json() == {"origem": "arquivo", "ultimo_dia": "2026-12-28"}
+    assert api.get("/api/situacao").json() == {
+        "origem": "arquivo",
+        "ultimo_dia": "2026-12-28",
+        "esporte": None,
+    }
 
 
 def test_o_mesmo_treino_nao_entra_duas_vezes(api, sessao):

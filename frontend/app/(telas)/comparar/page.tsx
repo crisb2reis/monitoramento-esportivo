@@ -8,6 +8,7 @@ import { Moldura } from '../../../ui/Moldura.tsx';
 import { comDados } from '../../../ui/Tela.tsx';
 import { api } from '../../../lib/api.ts';
 import { parametro, type Busca } from '../../../lib/endereco.ts';
+import { esportesDoPlano } from '../../../lib/plano.ts';
 import { escala } from '../../../lib/escala.ts';
 import { bpm, comSinal, diaMes, duracao, inteiro, km, metros, ou, porcento, ritmo, ritmoPorKm, segundosPorKm } from '../../../lib/formato.ts';
 import type { Detalhe } from '../../../lib/tipos.ts';
@@ -39,6 +40,13 @@ const LINHAS: { nome: string; valor: (t: Detalhe) => number | null; formatar: (v
 ];
 
 export default comDados(async function Comparar({ searchParams }: { searchParams: Busca }) {
+  if (!(await esportesDoPlano()).includes('corrida')) {
+    return (
+      <Moldura titulo="Comparar" sub="Esta tela compara dois longões de corrida.">
+        <p>A corrida não faz parte do seu plano. Os seus pedais estão em <Ir href="/atividades">Atividades</Ir>.</p>
+      </Moldura>
+    );
+  }
   const { a, b, opcoes } = await api.comparar(await parametro(searchParams, 'a'), await parametro(searchParams, 'b'));
   if (!a || !b) {
     return (

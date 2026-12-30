@@ -103,6 +103,10 @@ test('o modelo da planilha começa na próxima semana e abre no Excel em portugu
   assert.equal(linhas[0], '\uFEFFData;Modalidade;Treino;Distância (km);Duração;Observações');
   assert.equal(linhas[1], '05/01/2027;corrida;Rodagem leve;8;50 min;Ritmo de conversa');
   for (const l of linhas.slice(0, -1)) assert.equal(l.split(';').length, 6, l);
+  // No plano de um esporte, o modelo não traz linhas que a importação recusaria.
+  const soPedal = modeloDaPlanilha('2026-12-30', ['pedal']);
+  assert.match(soPedal, /;pedal;/);
+  assert.doesNotMatch(soPedal, /;corrida;/);
 });
 
 test('entrada com o Google: cada falha tem o seu aviso, e o endereço não escreve na tela', () => {

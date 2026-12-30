@@ -2,6 +2,7 @@
 
 import { useActionState, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { RetornoDoCadastro } from '../lib/acoes.ts';
+import type { Modalidade } from '../lib/tipos.ts';
 import { useFocoAoSair, useFocoNaVolta } from './foco.ts';
 
 export type Salvar = (dados: FormData) => Promise<RetornoDoCadastro>;
@@ -80,14 +81,14 @@ export function FormularioDaProva({ salvar, iniciais, botao }: { salvar: Salvar;
   );
 }
 
-const MEDIDAS = [['distancia_corrida', 'Distância na corrida'], ['distancia_pedal', 'Distância no pedal'], ['noites_de_sono', 'Noites bem dormidas']];
+const MEDIDAS: [string, string][] = [['distancia_corrida', 'Distância na corrida'], ['distancia_pedal', 'Distância no pedal'], ['noites_de_sono', 'Noites bem dormidas']];
 
-function CamposDaMeta({ v, erros, anos }: { v: Valores; erros: Record<string, string>; anos: number[] }) {
+function CamposDaMeta({ v, erros, anos, esportes }: { v: Valores; erros: Record<string, string>; anos: number[]; esportes: Modalidade[] }) {
   const [medida, setMedida] = useState(v.medida);
   const sono = medida === 'noites_de_sono';
   return (
     <>
-      <Escolha rotulo="O que acompanhar" name="medida" inicial={v.medida} erro={erros.medida} opcoes={MEDIDAS} aoMudar={setMedida} />
+      <Escolha rotulo="O que acompanhar" name="medida" inicial={v.medida} erro={erros.medida} opcoes={MEDIDAS.filter(([m]) => m === 'noites_de_sono' || esportes.some((e) => m === `distancia_${e}`))} aoMudar={setMedida} />
       <Escolha rotulo="Ano" name="ano" inicial={v.ano} erro={erros.ano} opcoes={anos.map((a) => [String(a), String(a)])} />
       <Campo rotulo={sono ? 'Quantas noites no ano' : 'Distância no ano, em km'} name="alvo" inputMode={sono ? 'numeric' : 'decimal'} defaultValue={v.alvo} erro={erros.alvo} autoComplete="off" />
       {sono && <Campo rotulo="Mínimo de sono por noite, em horas" name="sono_minimo" inputMode="decimal" defaultValue={v.sono_minimo} erro={erros.sono_minimo} ajuda="Só contam as noites com pelo menos esse tempo" autoComplete="off" />}
@@ -95,10 +96,10 @@ function CamposDaMeta({ v, erros, anos }: { v: Valores; erros: Record<string, st
   );
 }
 
-export function FormularioDaMeta({ salvar, iniciais, anos, botao }: { salvar: Salvar; iniciais: Valores; anos: number[]; botao: string }) {
+export function FormularioDaMeta({ salvar, iniciais, anos, botao, esportes }: { salvar: Salvar; iniciais: Valores; anos: number[]; botao: string; esportes: Modalidade[] }) {
   return (
     <Formulario salvar={salvar} iniciais={iniciais} botao={botao}>
-      {(v, erros) => <CamposDaMeta v={v} erros={erros} anos={anos} />}
+      {(v, erros) => <CamposDaMeta v={v} erros={erros} anos={anos} esportes={esportes} />}
     </Formulario>
   );
 }

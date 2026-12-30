@@ -71,10 +71,12 @@ export function Secao({ titulo, nota, children }: { titulo: string; nota?: strin
 }
 
 export type Filtro = 'tudo' | Modalidade;
-export const lerFiltro = (v?: string): Filtro => (v === 'corrida' || v === 'pedal' ? v : 'tudo');
+/** Com um esporte só no plano, não há o que filtrar. */
+export const lerFiltro = (v: string | undefined, esportes: Modalidade[]): Filtro => (esportes.length > 1 && (v === 'corrida' || v === 'pedal') ? v : 'tudo');
 
 /** Botões que mudam o endereço, para o filtro sobreviver a recarregar e compartilhar. */
-export function FiltroModalidade({ valor, rota }: { valor: Filtro; rota: string }) {
+export function FiltroModalidade({ valor, rota, esportes }: { valor: Filtro; rota: string; esportes: Modalidade[] }) {
+  if (esportes.length === 1) return null;
   const opcoes: [Filtro, string][] = [['tudo', 'Tudo'], ['corrida', 'Corrida'], ['pedal', 'Pedal']];
   return (
     <nav className="filtro" aria-label="Modalidade">

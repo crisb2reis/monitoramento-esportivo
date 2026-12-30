@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from . import calculos, datas
 from .banco import Sessao
 from .modelos import Atividade, Marca, Meta, Noite, Prova
+from .plano import recusa
 
 DEZ_KM = 10_000
 SEMANAS_DE_LONGOES = 8
@@ -214,7 +215,7 @@ def texto_aceito(texto: str) -> bool:
     return not controle and any(c.isprintable() for c in texto)
 
 
-def conferir_prova(d: DadosDaProva, data_salva: date | None = None) -> None:
+def conferir_prova(s: Session, d: DadosDaProva, data_salva: date | None = None) -> None:
     hoje = datas.hoje()
     nome = d.nome.strip()
     # Ritmo de 1:40 a 60:00 por km, sem dividir, para um número enorme não estourar.
@@ -230,7 +231,8 @@ def conferir_prova(d: DadosDaProva, data_salva: date | None = None) -> None:
     elif d.data > hoje + timedelta(days=5 * 366):
         data = "A data precisa ser nos próximos 5 anos"
     recusar(
-        nome=None if texto_aceito(nome) and len(nome) <= 80 else "Escreva um nome de até 80 letras",
+        nome=recusa(s.info.get("esporte"), "corrida")
+        or (None if texto_aceito(nome) and len(nome) <= 80 else "Escreva um nome de até 80 letras"),
         data=data,
         distancia=None if 100 <= d.distancia_m <= 500_000 else "A distância precisa estar entre 0,1 e 500 km",
         tempo=tempo,
@@ -238,7 +240,7 @@ def conferir_prova(d: DadosDaProva, data_salva: date | None = None) -> None:
     d.nome = nome
 
 
-def conferir_meta(d: DadosDaMeta, ano_salvo: int | None = None) -> None:
+def conferir_meta(s: Session, d: DadosDaMeta, ano_salvo: int | None = None) -> None:
     ano, sono = datas.hoje().year, d.medida == "noites_de_sono"
     minimo = d.sono_minimo_s
     if sono:
@@ -246,6 +248,7 @@ def conferir_meta(d: DadosDaMeta, ano_salvo: int | None = None) -> None:
     else:
         alvo = None if 1000 <= d.alvo <= 100_000_000 else "A distância precisa estar entre 1 e 100.000 km"
     recusar(
+        medida=None if sono else recusa(s.info.get("esporte"), d.medida.removeprefix("distancia_")),
         ano=None if d.ano in (ano, ano + 1, ano_salvo) else f"Escolha {ano} ou {ano + 1}",
         alvo=alvo,
         sono_minimo="Informe de 1 a 14 horas de sono"
@@ -278,14 +281,14 @@ def achar(s: Session, tabela: type, id_: int) -> Prova | Meta:
 
 @rotas.post("/provas", status_code=204)
 def criar_prova(s: Sessao, dados: DadosDaProva) -> None:
-    conferir_prova(dados)
+    conferir_prova(s, dados)
     guardar(s, Prova(), dados)
 
 
 @rotas.put("/provas/{id}", status_code=204)
 def editar_prova(s: Sessao, id: Id, dados: DadosDaProva) -> None:
     prova = achar(s, Prova, id)
-    conferir_prova(dados, prova.data)
+    conferir_prova(s, dados, prova.data)
     guardar(s, prova, dados)
 
 
@@ -297,14 +300,14 @@ def excluir_prova(s: Sessao, id: Id) -> None:
 
 @rotas.post("/anuais", status_code=204)
 def criar_meta(s: Sessao, dados: DadosDaMeta) -> None:
-    conferir_meta(dados)
+    conferir_meta(s, dados)
     guardar(s, Meta(), dados)
 
 
 @rotas.put("/anuais/{id}", status_code=204)
 def editar_meta(s: Sessao, id: Id, dados: DadosDaMeta) -> None:
     meta = achar(s, Meta, id)
-    conferir_meta(dados, meta.ano)
+    conferir_meta(s, dados, meta.ano)
     guardar(s, meta, dados)
 
 

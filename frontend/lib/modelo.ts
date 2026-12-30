@@ -1,4 +1,5 @@
 import { diaDaSemana, somarDias } from './datas.ts';
+import type { Modalidade } from './tipos.ts';
 
 const EXEMPLOS: [dia: number, linha: string][] = [
   [1, 'corrida;Rodagem leve;8;50 min;Ritmo de conversa'],
@@ -9,8 +10,9 @@ const EXEMPLOS: [dia: number, linha: string][] = [
 ];
 
 /** O começo com \uFEFF e o ponto e vírgula fazem o Excel em português abrir com acentos e colunas certas. */
-export function modeloDaPlanilha(hoje: string): string {
+export function modeloDaPlanilha(hoje: string, esportes: Modalidade[] = ['corrida', 'pedal']): string {
   const segunda = somarDias(hoje, 7 - diaDaSemana(hoje));
-  const linhas = EXEMPLOS.map(([dia, resto]) => `${somarDias(segunda, dia).split('-').reverse().join('/')};${resto}`);
+  const doPlano = EXEMPLOS.filter(([, resto]) => ['descanso', ...esportes].some((e) => resto.startsWith(e)));
+  const linhas = doPlano.map(([dia, resto]) => `${somarDias(segunda, dia).split('-').reverse().join('/')};${resto}`);
   return `\uFEFF${['Data;Modalidade;Treino;Distância (km);Duração;Observações', ...linhas].join('\r\n')}\r\n`;
 }

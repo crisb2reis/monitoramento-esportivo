@@ -14,6 +14,7 @@ from .banco import Sessao, conta_atual
 from .esquemas import Modalidade
 from .metas import Id, achar, recusar, texto_aceito
 from .modelos import Atividade, Progresso, TreinoPlanejado
+from .plano import recusa
 from .rotas import MAIS_ANTIGA, ultima_data
 
 MAXIMO_DE_SEMANAS = 52
@@ -179,7 +180,7 @@ def planilha(
 # Cadastro
 
 
-def ajustar(d: DadosDoTreino) -> dict[str, str]:
+def ajustar(s: Session, d: DadosDoTreino) -> dict[str, str]:
     """Limpa os textos e devolve o erro de cada campo."""
     hoje = datas.hoje()
     # Uma célula pode ter quebras de linha e tabulações.
@@ -187,6 +188,8 @@ def ajustar(d: DadosDoTreino) -> dict[str, str]:
     d.observacoes = "\n".join(" ".join(p.split()) for p in (d.observacoes or "").splitlines()).strip() or None
     obs = d.observacoes
     erros = {}
+    if motivo := recusa(s.info.get("esporte"), d.modalidade):
+        erros["modalidade"] = motivo
     if not hoje - timedelta(days=366) <= d.data <= hoje + timedelta(days=2 * 366):
         erros["data"] = "A data precisa estar entre 1 ano atrás e 2 anos à frente"
     if not texto_aceito(d.nome) or len(d.nome) > 80:
@@ -202,7 +205,7 @@ def ajustar(d: DadosDoTreino) -> dict[str, str]:
 
 @rotas.post("/treinos", status_code=204)
 def criar(s: Sessao, dados: NovoTreino) -> None:
-    erros = ajustar(dados)
+    erros = ajustar(s, dados)
     if not 1 <= dados.semanas <= MAXIMO_DE_SEMANAS:
         erros["semanas"] = f"Escolha de 1 a {MAXIMO_DE_SEMANAS} semanas"
     recusar(**erros)
@@ -214,7 +217,7 @@ def criar(s: Sessao, dados: NovoTreino) -> None:
 @rotas.put("/treinos/{id}", status_code=204)
 def editar(s: Sessao, id: Id, dados: DadosDoTreino) -> None:
     treino = achar(s, TreinoPlanejado, id)
-    recusar(**ajustar(dados))
+    recusar(**ajustar(s, dados))
     for campo, valor in dados.model_dump().items():
         setattr(treino, campo, valor)
     s.commit()
@@ -237,7 +240,9 @@ def excluir_tudo(s: Sessao) -> None:
 
 
 @rotas.post("/leitura")
-def ler_arquivo(conteudo: Annotated[bytes, Body(media_type="application/octet-stream")] = b"") -> Leitura:
+def ler_arquivo(
+    s: Sessao, conteudo: Annotated[bytes, Body(media_type="application/octet-stream")] = b""
+) -> Leitura:
     """Mostra o que seria importado. Não grava nada."""
     try:
         lido = arquivo_de_treinos.ler(conteudo)
@@ -247,7 +252,7 @@ def ler_arquivo(conteudo: Annotated[bytes, Body(media_type="application/octet-st
     for aba, numero, campos, erros in lido.linhas:
         if not erros:
             treino = DadosDoTreino(**campos)
-            erros = list(ajustar(treino).values())
+            erros = list(ajustar(s, treino).values())
         if erros:
             recusadas.append(LinhaRecusada(aba=aba, linha=numero, motivo=". ".join(erros)))
         else:
@@ -265,7 +270,7 @@ def conteudo_do(t: DadosDoTreino | TreinoPlanejado) -> tuple:
 def importar(s: Sessao, dados: Importacao) -> Importados:
     """Recebe os treinos já conferidos na prévia e confere de novo."""
     for t in dados.treinos:
-        recusar(**ajustar(t))
+        recusar(**ajustar(s, t))
     de, ate = min(t.data for t in dados.treinos), max(t.data for t in dados.treinos)
     periodo = TreinoPlanejado.data.between(de, ate)
     if dados.substituir:
