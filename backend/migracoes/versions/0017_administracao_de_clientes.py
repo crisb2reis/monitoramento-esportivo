@@ -87,6 +87,14 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    """Perde os planos, os e-mails e o histórico. Recusa com alguém suspenso, que voltaria a entrar."""
+    op.execute("""
+        DO $$ BEGIN
+            IF EXISTS (SELECT FROM usuario WHERE suspensa_em IS NOT NULL) THEN
+                RAISE EXCEPTION 'A versão anterior não conhece a suspensão. Reative ou apague as contas';
+            END IF;
+        END $$
+    """)
     op.drop_table("acoes_da_administracao")
     op.drop_table("assinaturas")
     op.execute(f"REVOKE UPDATE ({DA_ADMINISTRACAO}) ON usuario FROM {USUARIO_DA_API}")

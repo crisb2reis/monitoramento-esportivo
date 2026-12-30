@@ -28,7 +28,7 @@ Se compartilhar o arquivo ou uma imagem das telas, mantenha a indicação "Fonte
 
 - **Um treino enviado por arquivo:** abra o treino em **Atividades** e clique em **Excluir**.
 - **Todos os dados importados:** em **Garmin**, desconecte e escolha apagar. Os treinos enviados por arquivo também saem. A planilha de treino, as provas e as metas ficam.
-- **Tudo:** em **Garmin**, "Apagar tudo e recomeçar" pede para escrever "APAGAR TUDO" e apaga tudo o que é seu, inclusive a conta. As outras contas não mudam. A do administrador só pode ser apagada quando não houver mais clientes, e então o painel volta à configuração inicial.
+- **Tudo:** em **Garmin**, "Apagar tudo e recomeçar" pede para escrever "APAGAR TUDO" e apaga tudo o que é seu, inclusive a conta. As outras contas não mudam. A do administrador só pode ser apagada depois que cada cliente apagar a própria; um cliente suspenso precisa ser reativado para isso. Então o painel volta à configuração inicial. Para descartar o painel inteiro, com todas as contas, use `docker compose down -v`.
 
 Os dados saem do banco na hora. **As cópias de backup não mudam:** os arquivos da pasta `copias` continuam lá, cifrados, até você apagar. Com o painel vazio, nenhuma cópia nova é feita, então as antigas também não saem sozinhas. Se ainda houver outras contas, as cópias diárias antigas são trocadas pelas novas. Apague a pasta e o que tiver copiado para outros lugares.
 

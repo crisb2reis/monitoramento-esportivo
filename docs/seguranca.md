@@ -36,7 +36,7 @@
 
 ## Contas que ainda usam senha
 
-São as criadas antes da entrada com o Google e as que passaram pelo `app.redefinir_senha`. A senha é apagada quando a conta é ligada. Até lá, 10 senhas erradas bloqueiam o usuário digitado por até 15 minutos, exista ele ou não, sem atrapalhar os outros. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. O limite do painel todo não tem comando para desfazer: espere até 15 minutos sem novas tentativas. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`.
+São as criadas antes da entrada com o Google e as que passaram pelo `app.redefinir_senha`. A senha é apagada quando a conta é ligada. Até lá, 10 senhas erradas bloqueiam o usuário digitado por até 15 minutos, exista ele ou não, sem atrapalhar os outros. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. O limite do painel todo não tem comando para desfazer: espere até 15 minutos sem novas tentativas. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`, com o nome dela no fim se houver mais de uma.
 
 Um backup feito antes de ligar a conta ainda tem o resumo da senha antiga. Se ele for restaurado, a senha volta a valer até você ligar a conta de novo.
 

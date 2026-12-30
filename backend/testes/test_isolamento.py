@@ -436,10 +436,9 @@ def test_ligar_ao_google_e_recuperar_como_a_api(ana, bia, como_a_api, google):
     assert ana.get("/api/hoje").status_code == 401
     ana.headers["Authorization"] = f"Bearer {ligada.json()['token']}"
     assert ana.get("/api/hoje").status_code == 200
-    # Dentro da conta da Bia, a conta Google da Ana abre a da Ana, e não muda de dona.
-    r = entrar_com_google(bia, google, "sub-da-ana")
+    # Ao ligar a conta da Bia, a conta Google da Ana é recusada, e não leva a Bia para a conta da Ana.
+    assert entrar_com_google(bia, google, "sub-da-ana").status_code == 409
     assert bia.get("/api/hoje").status_code == 200
-    ana.headers["Authorization"] = f"Bearer {r.json()['token']}"
     assert ana.get("/api/metas").json() != bia.get("/api/metas").json()
     with Session(como_a_api) as s:
         assert redefinir(s, "outra-senha-456", f"conta-{ANA}") == f"conta-{ANA}"

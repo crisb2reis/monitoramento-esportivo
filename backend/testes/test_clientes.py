@@ -1,20 +1,26 @@
 """O painel administrativo, com a API entrando no banco com o usuário dela, sem poder de administrador."""
 
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
+from garmin_falso import CHAVE
 from google_falso import entrar_com_google
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from app import datas
+from app import banco, cofre, datas
 from app.banco import identificar, motor
-from app.conta import resumir
+from app.conta import abrir_acesso, resumir
 from app.garmin import sincronizar
-from app.modelos import Assinatura, SessaoDeAcesso, Usuario
+from app.main import app
+from app.modelos import Assinatura, ConexaoGarmin, Hrv, SessaoDeAcesso, Usuario
+from app.redefinir_senha import redefinir
 
 CLIENTES = "/api/admin/clientes"
 
@@ -316,3 +322,87 @@ def test_a_sincronizacao_pula_as_contas_suspensas(migrado):
     finally:
         with motor.begin() as c:
             c.execute(text("DELETE FROM usuario WHERE id IN (901, 902)"))
+
+
+@pytest.mark.parametrize("quando", ["antes", "no meio"])
+def test_suspender_para_a_sincronizacao_que_ja_comecou(sessao, falso, cofre_aberto, monkeypatch, quando):
+    def suspender():
+        identificar(sessao, None)
+        sessao.execute(text("UPDATE usuario SET suspensa_em = now()"))
+        sessao.commit()
+        identificar(sessao, 1)
+
+    def suspender_no_meio(s, g, de, ate):
+        suspender()
+        return sincronizar.hrv(s, g, de, ate)
+
+    sessao.add(ConexaoGarmin(chave_cifrada=cofre.cifrar(CHAVE), vence_em=datas.hoje()))
+    sessao.commit()
+    if quando == "antes":
+        suspender()
+        assert sincronizar.verificar(sessao, agora=True) is None
+    else:
+        monkeypatch.setattr(sincronizar, "TIPOS", {"hrv": ("HRV", suspender_no_meio)})
+        assert sincronizar.verificar(sessao, agora=True) in ("falha", "parcial")
+    assert not sessao.scalars(select(Hrv)).all()
+
+
+def test_o_cadastro_em_andamento_termina_antes_de_o_administrador_sair(migrado, motor_da_api, monkeypatch):
+    """Sem esperar, sobraria um cliente em um painel sem administrador."""
+    monkeypatch.setattr(banco, "motor", motor_da_api)
+    with Session(motor) as s:
+        s.add(Usuario(id=901, google_sub="dono", admin=True))
+        s.commit()
+        sessao = abrir_acesso(s, 901)
+    cabecalho = {"Authorization": f"Bearer {sessao.token}"}
+    pedido = {"json": {"confirmacao": "APAGAR TUDO"}, "headers": cabecalho}
+    try:
+        with ThreadPoolExecutor(1) as fora, motor.connect() as c:
+            c.execute(text("SELECT pg_advisory_xact_lock(hashtext('criar_conta'))"))
+            c.execute(text("INSERT INTO usuario (id, google_sub) VALUES (902, 'novo')"))
+            resposta = fora.submit(TestClient(app).request, "DELETE", "/api/dados", **pedido)
+            time.sleep(0.5)
+            assert not resposta.done()
+            c.commit()
+            assert resposta.result(10).status_code == 409
+    finally:
+        with motor.begin() as c:
+            c.execute(text("DELETE FROM usuario"))
+
+
+def test_a_volta_da_migracao_recusa_contas_suspensas(migrado):
+    with motor.begin() as c:
+        c.execute(text("INSERT INTO usuario (id, google_sub, suspensa_em) VALUES (901, 'a', now())"))
+    try:
+        with pytest.raises(DBAPIError):
+            command.downgrade(Config("alembic.ini"), "0016")
+    finally:
+        with motor.begin() as c:
+            c.execute(text("DELETE FROM usuario"))
+
+
+def test_recuperar_a_conta_do_administrador_com_clientes(admin, ana, google, sem_conta):
+    identificar(sem_conta, None)
+    with pytest.raises(
+        ValueError, match=r"conta-\d+ \(dono@exemplo.invalid, administrador\), conta-\d+ \(ana@"
+    ):
+        redefinir(sem_conta, "outra-senha-456")
+    nome = redefinir(sem_conta, "outra-senha-456", f"conta-{achar_id(sem_conta, 'dono')}")
+    identificar(sem_conta, None)
+    admin.headers.pop("Authorization")
+    # Clicou no Google antes da senha: nasceu uma conta de cliente.
+    engano = token(entrar_com_google(admin, google, "novo"))
+    entrada = {"usuario": nome, "senha": "outra-senha-456"}
+    com_senha = token(admin.post("/api/sessoes", json=entrada))
+    admin.headers.update(com_senha)
+    r = entrar_com_google(admin, google, "novo")
+    assert (r.status_code, "já é de outra conta" in r.json()["detail"]) == (409, True)
+    # A conta nova sai, e a ligação dá certo.
+    apagar = {"confirmacao": "APAGAR TUDO"}
+    assert admin.request("DELETE", "/api/dados", json=apagar, headers=engano).status_code == 204
+    admin.headers.update(token(entrar_com_google(admin, google, "novo")))
+    assert admin.get("/api/eu").json() == {"admin": True, "com_senha": False}
+
+
+def achar_id(s, sub: str) -> int:
+    return s.scalars(select(Usuario.id).where(Usuario.google_sub == sub)).one()

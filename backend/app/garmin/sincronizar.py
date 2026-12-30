@@ -68,10 +68,10 @@ NAO_GUARDOU = "o painel não conseguiu guardar os dados"
 
 
 class Desconectado(Exception):
-    """A chave foi removida ou trocada no meio da sincronização."""
+    """A chave foi removida ou trocada, ou a conta foi suspensa, no meio da sincronização."""
 
     def __init__(self) -> None:
-        super().__init__("a chave do Garmin mudou durante a sincronização")
+        super().__init__("a chave do Garmin ou o acesso da conta mudou durante a sincronização")
 
 
 # Cada tipo de dado consulta o período e devolve a função que grava e conta os itens. Assim, a espera
@@ -172,6 +172,11 @@ OPCIONAIS = {"vo2"}
 NAO_EXISTE = (400, 403, 404)
 
 
+def suspensa(s: Session) -> bool:
+    consulta = select(Usuario.suspensa_em).where(Usuario.id == conta_atual(s))
+    return s.scalar(consulta) is not None
+
+
 class Execucao:
     """Uma sincronização. Cada período é gravado inteiro, junto com o progresso, ou não é gravado."""
 
@@ -189,9 +194,9 @@ class Execucao:
         return self.s.get(Progresso, (conta_atual(self.s), tipo))
 
     def conferir_chave(self) -> None:
-        """Abre cada gravação. Quem desconectou ou trocou a chave não recebe dados depois disso."""
+        """Abre cada gravação. Quem desconectou, trocou a chave ou foi suspenso não recebe mais dados."""
         atual = self.s.scalar(select(ConexaoGarmin.cadastrada_em).with_for_update(read=True))
-        if atual != self.cadastrada_em:
+        if atual != self.cadastrada_em or suspensa(self.s):
             raise Desconectado
 
     def confirmar(self, itens: int) -> None:
@@ -448,8 +453,8 @@ def verificar(s: Session, agora: bool = False) -> str | None:
     if not (agora or esta_na_hora(s)):
         return None
     with com_a_trava(conta_atual(s)) as minha:
-        # Outro processo pode ter terminado entre a primeira conferência e a trava.
-        if not minha or not (agora or esta_na_hora(s)):
+        # Entre a primeira conferência e a trava, outro processo pode ter terminado, ou a conta sido suspensa.
+        if not minha or suspensa(s) or not (agora or esta_na_hora(s)):
             return None
         chave = chave_salva(s)
         if chave is None:

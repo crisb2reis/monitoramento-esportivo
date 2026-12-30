@@ -45,7 +45,11 @@ No computador do painel, rode:
 docker compose exec backend python -m app.redefinir_senha
 ```
 
-O comando desliga a conta Google, encerra as sessões, pede uma senha provisória e mostra o usuário. Entre com eles e ligue a nova conta Google. Os dados não mudam.
+Com mais de uma conta, o comando lista todas, com o e-mail e qual é a do administrador. Rode de novo com o nome dela no fim, como `conta-1`. **Confira antes:** a senha provisória abre os dados daquela conta.
+
+O comando desliga a conta Google, encerra as sessões, pede uma senha provisória e mostra o usuário. Na página de entrada, use primeiro **Recebeu uma senha provisória?** e só depois ligue a nova conta Google. Os dados não mudam.
+
+Se você clicar antes em **Entrar com o Google**, nasce uma conta nova com ela, e o painel recusa a ligação. Nesse caso, entre nessa conta nova, apague-a em **Garmin**, "Apagar tudo e recomeçar", e volte a entrar com a senha.
 
 ## O que o painel recebe e guarda
 
