@@ -3,13 +3,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from . import chave, conta, dados, envio, google, metas, planilha, sincronizacao
+from . import chave, clientes, conta, dados, envio, google, metas, planilha, sincronizacao
 from .banco import Sessao
 from .rotas import rotas
 
 app = FastAPI(title="Monitoramento esportivo", version="0.1.0")
 app.include_router(conta.rotas)
 app.include_router(google.rotas)
+# Cada rota daqui exige a conta do administrador, por conta.exigir_admin.
+app.include_router(clientes.rotas)
 # Toda rota de dados exige sessão. Rotas novas em rotas.py já nascem protegidas.
 app.include_router(rotas, dependencies=[Depends(conta.exigir_token)])
 app.include_router(chave.rotas, dependencies=[Depends(conta.exigir_token)])

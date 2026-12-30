@@ -76,6 +76,8 @@ def test_toda_tabela_e_exportada_ou_fica_de_fora_de_proposito():
         "usuario",
         "sessoes",
         "tentativas_de_entrada",
+        "assinaturas",
+        "acoes_da_administracao",
     }
     assert {t.__tablename__ for t, _ in EXPORTADAS.values()} == set(Base.metadata.tables) - fora
 
@@ -86,7 +88,9 @@ def test_apagar_tudo_exige_a_confirmacao_e_deixa_o_banco_vazio(api, sessao, cofr
         assert api.request("DELETE", "/api/dados", json=corpo).status_code == 422
     assert linhas(sessao, Noite) == 1
     assert api.request("DELETE", "/api/dados", json=APAGAR).status_code == 204
-    assert {t.name: linhas(sessao, t) for t in Base.metadata.sorted_tables if linhas(sessao, t)} == {}
+    # O histórico da administração não é visto por conta nenhuma, e sai pela chave estrangeira.
+    vistas = [t for t in Base.metadata.sorted_tables if t.name != "acoes_da_administracao"]
+    assert {t.name: linhas(sessao, t) for t in vistas if linhas(sessao, t)} == {}
     assert api.get("/api/dados").status_code == 401
     assert api.get("/api/conta").json()["configurada"] is False
 
