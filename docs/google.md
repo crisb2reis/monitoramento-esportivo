@@ -34,8 +34,8 @@ Fora do seu computador, troque `ENDERECO_DO_PAINEL` pelo endereço com HTTPS, se
 
 ## Primeira entrada
 
-- **Painel novo:** a primeira conta Google que entrar cria a conta do painel. Entre logo depois de instalar. As outras contas são recusadas.
-- **Painel que já tinha usuário e senha:** entre com eles uma última vez e escolha a conta Google. Seus dados continuam. O usuário, a senha e as sessões antigas são apagados. Enquanto o cliente não estiver no `.env`, a senha continua abrindo o painel.
+- **Painel novo:** a primeira conta Google que entrar é a do administrador. Entre logo depois de instalar. As próximas criam contas de cliente, com 7 dias grátis.
+- **Painel que já tinha usuário e senha:** entre com eles uma última vez e escolha a conta Google. Seus dados continuam, e ela é a do administrador. Até lá, contas novas são recusadas. O usuário, a senha e as sessões antigas são apagados. Enquanto o cliente não estiver no `.env`, a senha continua abrindo o painel.
 
 ## Perdi o acesso à conta Google ou quero trocar
 
@@ -45,11 +45,15 @@ No computador do painel, rode:
 docker compose exec backend python -m app.redefinir_senha
 ```
 
-O comando desliga a conta Google, encerra as sessões, pede uma senha provisória e mostra o usuário. Entre com eles e ligue a nova conta Google. Os dados não mudam.
+Com mais de uma conta, o comando lista todas, com o e-mail e qual é a do administrador. Rode de novo com o nome dela no fim, como `conta-1`. **Confira antes:** a senha provisória abre os dados daquela conta.
+
+O comando desliga a conta Google, encerra as sessões, pede uma senha provisória e mostra o usuário. Na página de entrada, use primeiro **Recebeu uma senha provisória?** e só depois ligue a nova conta Google. Os dados não mudam.
+
+Se você clicar antes em **Entrar com o Google**, nasce uma conta nova com ela, e o painel recusa a ligação. Nesse caso, entre nessa conta nova, apague-a em **Garmin**, "Apagar tudo e recomeçar", e volte a entrar com a senha.
 
 ## O que o painel recebe e guarda
 
-O painel pede `openid email`, o mínimo que o Google aceita. Ele guarda só o `sub`, o número que identifica a sua conta Google, e descarta o e-mail e os tokens. O Google fica sabendo que você entrou neste app, mas não recebe nenhum dado de treino ou de saúde.
+O painel pede `openid email`, o mínimo que o Google aceita. Ele guarda o `sub`, o número que identifica a sua conta Google, e o e-mail confirmado, que serve só para o administrador reconhecer a conta. Os tokens são descartados. O Google fica sabendo que você entrou neste app, mas não recebe nenhum dado de treino ou de saúde.
 
 ## O que diz o Google
 

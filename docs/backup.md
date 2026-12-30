@@ -2,7 +2,7 @@
 
 ## O que é guardado
 
-O serviço `copia` grava um arquivo por dia em `copias/`, como `painel-2026-12-29.copia`, e mantém os 14 mais recentes. Mude a quantidade com `GUARDAR_COPIAS` no `.env`. Enquanto o painel só tiver a conta e dados fictícios, nenhuma cópia é feita, para não ocupar o lugar das boas.
+O serviço `copia` grava um arquivo por dia em `copias/`, como `painel-2026-12-29.copia`, e mantém os 14 mais recentes. Mude a quantidade com `GUARDAR_COPIAS` no `.env`. Enquanto o painel só tiver contas novas, em teste e com dados fictícios, nenhuma cópia é feita, para não ocupar o lugar das boas.
 
 - **Entra tudo:** conta, planilha de treino, provas, metas, tipos de treino corrigidos por você, dados importados, progresso da sincronização e a chave do Garmin, que já fica cifrada no banco.
 - **Fica de fora:** sessões abertas e tentativas de entrada. Depois de restaurar, entre de novo com a mesma conta Google. Uma cópia feita antes de ligar a conta ao Google ainda pede o usuário e a senha daquela época.

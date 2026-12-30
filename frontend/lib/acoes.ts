@@ -30,6 +30,7 @@ export async function entrar(_: Estado, dados: FormData): Promise<Estado> {
   }
   if (r.status === 401 || r.status === 422) return { erro: 'Usuário ou senha incorretos.', usuario };
   if (r.status === 429) return { erro: 'Foram muitas tentativas. Espere 15 minutos e tente de novo.', usuario };
+  if (r.status === 423) return { erro: 'O acesso desta conta está suspenso. Fale com o administrador do painel.', usuario };
   if (!r.ok) return { erro: SEM_RESPOSTA, usuario };
   const acesso: Acesso = await r.json();
   await guardarToken(acesso.token, acesso.expira_em);
@@ -284,7 +285,7 @@ export async function importarPlanilha(treinos: LeituraDaPlanilha['treinos'], su
   return r;
 }
 
-/** Apaga tudo, inclusive a conta. O painel volta à configuração inicial. */
+/** Apaga tudo da pessoa, inclusive a conta. Sem nenhuma conta, o painel volta à configuração inicial. */
 export async function apagarTudo(_: Retorno, dados: FormData): Promise<Retorno> {
   const confirmacao = texto(dados, 'confirmacao').trim().toUpperCase();
   if (confirmacao !== 'APAGAR TUDO') return { erro: 'Escreva APAGAR TUDO para confirmar. Nada foi apagado.', certo: '' };
@@ -295,7 +296,44 @@ export async function apagarTudo(_: Retorno, dados: FormData): Promise<Retorno> 
     return { erro: SEM_RESPOSTA, certo: '' };
   }
   if (r.status === 401) redirect('/entrar');
+  if (r.status === 409) return { erro: 'O painel ainda tem clientes, e a conta do administrador é a última a sair. Nada foi apagado.', certo: '' };
   if (!r.ok) return { erro: SEM_RESPOSTA, certo: '' };
   await apagarToken();
   redirect('/configurar');
+}
+
+/** Só o administrador. O backend confere, porque uma ação pode ser chamada por qualquer pessoa que entrou. */
+export async function salvarPlano(id: number, dados: FormData): Promise<RetornoDoCadastro> {
+  const v = digitado(dados, ['plano', 'modalidade', 'situacao', 'valida_ate']);
+  const corpo = { plano: v.plano || null, modalidade: v.plano === 'um_esporte' ? v.modalidade : null, situacao: v.situacao || 'ativa', valida_ate: v.valida_ate || null };
+  const falhou = (erros: Record<string, string>) => ({ erros, valores: v, certo: false });
+  let r: Response;
+  try {
+    r = await enviar('PUT', `/api/admin/clientes/${Number(id)}/assinatura`, corpo);
+  } catch {
+    return falhou({ geral: SEM_RESPOSTA });
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (r.status === 404) return falhou({ geral: 'Esta conta não existe mais.' });
+  if (!r.ok) {
+    const { detail } = await r.json().catch(() => ({}));
+    const porCampo = detail && typeof detail === 'object' && !Array.isArray(detail);
+    return falhou(porCampo ? detail : { geral: 'Não deu para salvar. Confira os campos e tente de novo.' });
+  }
+  revalidatePath('/clientes', 'layout');
+  return { erros: {}, valores: {}, certo: true };
+}
+
+export async function mudarAcesso(id: number, suspender: boolean, _: Retorno, dados: FormData): Promise<Retorno> {
+  const rota = `/api/admin/clientes/${Number(id)}/suspensao`;
+  let r: Response;
+  try {
+    r = suspender ? await enviar('POST', rota, { motivo: texto(dados, 'motivo') }) : await enviar('DELETE', rota);
+  } catch {
+    return { erro: SEM_RESPOSTA, certo: '' };
+  }
+  if (r.status === 401) redirect('/entrar');
+  if (!r.ok) return { erro: 'Não deu para mudar o acesso. Recarregue a página e tente de novo.', certo: '' };
+  revalidatePath('/clientes', 'layout');
+  return { erro: '', certo: '' };
 }

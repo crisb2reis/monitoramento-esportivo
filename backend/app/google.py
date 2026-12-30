@@ -48,6 +48,7 @@ SEM_CONFIGURACAO = HTTPException(
 PEDIDO_INVALIDO = HTTPException(status.HTTP_400_BAD_REQUEST, "A entrada com o Google não foi concluída")
 GOOGLE_FORA_DO_AR = HTTPException(status.HTTP_502_BAD_GATEWAY, "O Google não respondeu")
 OUTRA_CONTA = HTTPException(status.HTTP_403_FORBIDDEN, "Esta conta do painel já usa outra conta Google")
+JA_USADA = HTTPException(status.HTTP_409_CONFLICT, "Esta conta Google já é de outra conta do painel")
 FALTA_LIGAR = HTTPException(status.HTTP_409_CONFLICT, "Entre com a senha para ligar a conta ao Google")
 
 rotas = APIRouter(prefix="/api/google", tags=["conta"])
@@ -176,10 +177,15 @@ def entrar(s: Sessao, resposta: Resposta, credencial: Credencial) -> Acesso:
     sub, email = ler_identidade(token, derivar(pedido, "nonce"))
 
     usuario_id = s.scalar(select(Usuario.id).where(Usuario.google_sub == sub))
+    sessao = sessao_valida(s, credencial)
     if usuario_id is not None:
+        # Quem está ligando uma conta com senha ficaria, sem perceber, dentro da outra.
+        com_senha = select(Usuario.id).where(Usuario.google_sub.is_(None))
+        if sessao and s.scalar(com_senha.where(Usuario.id == sessao.usuario_id)) is not None:
+            raise JA_USADA
         return abrir_acesso(s, usuario_id, email)
     # Quem já entrou com a senha provou que a conta é sua.
-    if sessao := sessao_valida(s, credencial):
+    if sessao:
         return ligar(s, sessao.usuario_id, sub, email)
     return criar(s, sub, email)
 

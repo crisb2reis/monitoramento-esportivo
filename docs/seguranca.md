@@ -4,7 +4,7 @@
 
 | O que | Proteção |
 | --- | --- |
-| Entrada | Pela conta Google. O painel guarda só o identificador dela |
+| Entrada | Pela conta Google. O painel guarda o identificador e o e-mail dela |
 | Senha antiga | Guardada com Argon2id até a conta ser ligada ao Google, e então apagada |
 | Cliente do Google | O segredo fica só no `.env` e só o backend o recebe |
 | Sessão | Cookie que scripts da página não leem. O banco guarda só um resumo do token |
@@ -23,11 +23,20 @@
 - O backend confere emissor, destinatário, validade e `nonce` do token. A assinatura não é conferida, porque o token vem direto do Google por HTTPS, [caso em que o Google dispensa a conferência](https://developers.google.com/identity/openid-connect/openid-connect).
 - A conta é reconhecida pelo `sub`, nunca pelo e-mail.
 - Uma conta Google nunca assume sozinha uma conta que já existe: antes é preciso entrar com a senha dela.
-- Falta limitar as tentativas por endereço de rede, o que depende do proxy da hospedagem.
+- O cadastro é aberto: uma conta Google nova cria a própria conta, com 7 dias de teste. Ele só fica fechado enquanto a única conta do painel ainda usa senha.
+- Falta limitar as tentativas e os cadastros por endereço de rede, o que depende do proxy da hospedagem.
+
+## Administração
+
+- O administrador é a primeira conta do painel. A API não consegue dar esse papel a outra depois: o banco recusa.
+- Cada rota de `/api/admin` confere o papel no backend. Para os outros, a tela Clientes responde que não existe.
+- Essas rotas trabalham sem identificar a conta do cliente, então o banco não as deixa ler treinos, sono nem a chave do Garmin.
+- Uma conta suspensa perde as sessões na hora, não entra de novo e deixa de sincronizar. A do administrador não pode ser suspensa.
+- O plano vencido aparece na lista, mas não bloqueia o acesso sozinho.
 
 ## Contas que ainda usam senha
 
-São as criadas antes da entrada com o Google e as que passaram pelo `app.redefinir_senha`. A senha é apagada quando a conta é ligada. Até lá, 10 senhas erradas bloqueiam o usuário digitado por até 15 minutos, exista ele ou não, sem atrapalhar os outros. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. O limite do painel todo não tem comando para desfazer: espere até 15 minutos sem novas tentativas. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`.
+São as criadas antes da entrada com o Google e as que passaram pelo `app.redefinir_senha`. A senha é apagada quando a conta é ligada. Até lá, 10 senhas erradas bloqueiam o usuário digitado por até 15 minutos, exista ele ou não, sem atrapalhar os outros. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. O limite do painel todo não tem comando para desfazer: espere até 15 minutos sem novas tentativas. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`, com o nome dela no fim se houver mais de uma.
 
 Um backup feito antes de ligar a conta ainda tem o resumo da senha antiga. Se ele for restaurado, a senha volta a valer até você ligar a conta de novo.
 

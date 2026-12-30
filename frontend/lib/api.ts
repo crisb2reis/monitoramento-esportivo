@@ -20,7 +20,8 @@ async function consultar<R extends Rota>(rota: R, parametros: Parametros = {}, i
   const r = await fetch(url, { headers: await autorizacao(), cache: 'no-store', signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
   if (r.status === 401) redirect('/entrar');
   // 404: não existe. 422: endereço com valor inválido. Os dois levam à página "não encontrado".
-  if (r.status === 404 || r.status === 422) notFound();
+  // 403: só o administrador vê. Para os outros, a tela não existe.
+  if (r.status === 403 || r.status === 404 || r.status === 422) notFound();
   if (!r.ok) throw new Error(`O backend respondeu ${r.status} em ${rota}`);
   return r.json();
 }
@@ -65,6 +66,7 @@ export const baixarDados = async () =>
 
 export const api = {
   conta: () => consultar('/api/conta'),
+  eu: cache(() => consultar('/api/eu')),
   // cache() evita repetir a consulta dentro da mesma página.
   situacao: cache(() => consultar('/api/situacao')),
   garmin: cache(() => consultar('/api/garmin')),
@@ -78,5 +80,7 @@ export const api = {
   atividades: (p: { modalidade?: string; limite?: number }) => consultar('/api/atividades', p),
   atividade: (id: number) => consultar('/api/atividades/{id}', {}, id),
   calendario: (mes?: string) => consultar('/api/calendario', { mes }),
+  clientes: (p: { busca?: string; estado?: string; plano?: string; pagina?: number }) => consultar('/api/admin/clientes', p),
+  cliente: (id: number) => consultar('/api/admin/clientes/{id}', {}, id),
   comparar: (a?: string, b?: string) => consultar('/api/comparar', { a, b }),
 };

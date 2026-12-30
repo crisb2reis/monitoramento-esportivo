@@ -17,4 +17,7 @@ export type LeituraDaPlanilha = E['Leitura'];
 export type Importados = E['Importados'];
 export type Recordes = E['Recordes'];
 export type TipoDeTreino = NonNullable<Detalhe['tipo']>;
+export type Cliente = E['Cliente'];
+export type Clientes = E['Clientes'];
+export type AcaoDaAdministracao = E['Acao'];
 export type NomeFase = E['Fase']['fase'];

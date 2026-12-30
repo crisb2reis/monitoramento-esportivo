@@ -28,7 +28,7 @@ createServer(async (pedido, resposta) => {
     codigos.delete(p.code);
     const certo = ida && p.client_id === process.env.CLIENTE && p.client_secret === process.env.SEGREDO && p.redirect_uri === ida.redirect_uri
       && createHash('sha256').update(p.code_verifier).digest('base64url') === ida.code_challenge;
-    const dados = ida && { iss: 'https://accounts.google.com', aud: ida.client_id, exp: Math.floor(Date.now() / 1000) + 3600, nonce: ida.nonce, sub: ida.sub };
+    const dados = ida && { iss: 'https://accounts.google.com', aud: ida.client_id, exp: Math.floor(Date.now() / 1000) + 3600, nonce: ida.nonce, sub: ida.sub, email: `${ida.sub}@exemplo.invalid`, email_verified: true };
     resposta.writeHead(certo ? 200 : 400, { 'Content-Type': 'application/json' });
     resposta.end(JSON.stringify(certo ? { id_token: `${b64('{}')}.${b64(JSON.stringify(dados))}.x` } : { error: 'invalid_grant' }));
     return;
