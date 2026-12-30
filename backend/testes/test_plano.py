@@ -248,8 +248,9 @@ def test_treino_escondido_e_exportado_e_nao_pode_ser_excluido(api, sessao):
     assert all(tabelas[t]["linhas"] for t in ("atividades", "voltas", "melhores_marcas"))
 
 
-def test_a_sincronizacao_guarda_tambem_o_outro_esporte(conta, sessao):  # noqa: F811
+@pytest.mark.parametrize("ate", [HOJE, ONTEM])
+def test_a_sincronizacao_guarda_o_outro_esporte_e_continua_com_o_plano_vencido(conta, sessao, ate):  # noqa: F811
     # O Garmin de mentira só tem corridas.
-    assinar(sessao, "um_esporte", "pedal")
+    assinar(sessao, "um_esporte", "pedal", valida_ate=ate)
     rodar(sessao)
     assert set(sessao.scalars(select(Atividade.modalidade))) == {"corrida"}

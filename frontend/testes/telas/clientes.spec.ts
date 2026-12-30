@@ -75,6 +75,11 @@ test('o administrador acompanha, muda o plano, suspende e reativa um cliente', a
   await cliente.goto('/treino');
   await expect(cliente.getByText('fale com o administrador do painel')).toBeVisible();
   await expect(cliente.getByRole('button', { name: 'Ir para o pagamento' })).toHaveCount(0);
+  // Sem a resposta da assinatura, a saída com os próprios dados continua aberta.
+  await desviar(cliente, { '/api/assinatura': { codigo: 500 } });
+  await cliente.goto('/garmin');
+  await expect(cliente).toHaveURL('/garmin');
+  await expect(cliente.getByRole('link', { name: 'Baixar meus dados' })).toBeVisible();
   await desviar(cliente, {});
 
   await page.getByLabel('Motivo (opcional)').fill('Pediu uma pausa');

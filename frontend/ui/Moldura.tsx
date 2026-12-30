@@ -22,10 +22,8 @@ interface Props {
 
 export async function Moldura({ titulo, sub, faixa, administracao, children }: Props) {
   // Cada parte do topo aparece sozinha: se uma consulta falhar, as outras e a tela continuam.
-  const [eu, assinatura] = await Promise.all([tentar(api.eu()), tentar(api.assinatura())]);
-  // Com o plano vencido, a situação dos dados não é entregue, e pedi-la levaria de volta à assinatura.
-  const semDados = administracao || assinatura?.bloqueada;
-  const [s, garmin, sincronizacao] = semDados ? [] : await Promise.all([tentar(api.situacao()), tentar(api.garmin()), tentar(api.sincronizacao())]);
+  const [eu, assinatura, ...dados] = await Promise.all([tentar(api.eu()), tentar(api.assinatura()), ...(administracao ? [] : [tentar(api.situacaoSeAberta()), tentar(api.garmin()), tentar(api.sincronizacao())] as const)]);
+  const [s, garmin, sincronizacao] = dados;
   const tema = await lerTema();
   const aviso = garmin && avisoDoGarmin(garmin);
   return (
@@ -43,7 +41,7 @@ export async function Moldura({ titulo, sub, faixa, administracao, children }: P
           <div className="barra">
             <Navegacao />
             <div className="conta">
-              {!semDados && !s && <span className="aviso">Origem dos dados não confirmada</span>}
+              {!administracao && !s && !assinatura?.bloqueada && <span className="aviso">Origem dos dados não confirmada</span>}
               {s?.ultimo_dia && <span className="aviso">{s.origem === 'ficticio' ? 'Dados fictícios' : `Dados até ${diaMes(s.ultimo_dia)}`}</span>}
               <EscolhaDoTema salvo={tema} acao={mudarTema} />
               {eu?.admin && <Ir className="botao" href="/clientes">Clientes</Ir>}
@@ -64,7 +62,7 @@ export async function Moldura({ titulo, sub, faixa, administracao, children }: P
             </p>
           )}
           <h1 id="titulo" tabIndex={-1}>{titulo}</h1>
-          {!semDados && <Fonte />}
+          {!administracao && <Fonte />}
           <p className="sub">{sub}</p>
           {s?.esporte && <p className="aviso">{s.esporte === 'corrida' ? 'O seu plano mostra só a corrida. Os treinos de pedal continuam guardados.' : 'O seu plano mostra só o pedal. Os treinos de corrida continuam guardados.'}</p>}
           {faixa}
