@@ -36,6 +36,7 @@ flowchart LR
 | Conteúdo | Onde fica |
 | --- | --- |
 | Contas e sessões do painel | `usuario`, `sessoes` |
+| Plano de cada conta e o que o administrador mudou | `assinaturas`, `acoes_da_administracao` (`backend/app/clientes.py`) |
 | Conexão com o Garmin, com a chave só cifrada | `conexao_garmin` (`backend/app/chave.py`) |
 | Execuções de sincronização | `sincronizacoes`, e em `progresso_da_sincronizacao` os dias já buscados de cada tipo |
 | Um registro por dia | `noites`, `hrv`, `resumos_diarios` |
@@ -52,17 +53,17 @@ flowchart LR
 
 ## Separação das contas
 
-O banco já separa os dados de várias contas, mas o painel ainda só deixa criar a primeira. O restante do caminho está na [issue #58](https://github.com/crisb2reis/monitoramento-esportivo/issues/58).
+Cada conta Google nova cria a própria conta. A primeira é a do administrador, e as outras começam com 7 dias de teste. O que falta para atender o público está na [issue #58](https://github.com/crisb2reis/monitoramento-esportivo/issues/58).
 
 Depois de conferir a sessão, `identificar` (`backend/app/banco.py`) diz ao banco de quem é o pedido. A partir daí valem duas barreiras. Os testes desligam uma de cada vez e conferem que a outra segura as telas:
 
-1. **Filtro automático.** Toda consulta do SQLAlchemy a uma tabela `PorConta` recebe o filtro da conta. Ninguém precisa lembrar de escrevê-lo. Não cobre SQL escrito à mão, consultas a `Tabela.__table__`, inserções, nem as tabelas `usuario` e `sessoes`.
+1. **Filtro automático.** Toda consulta do SQLAlchemy a uma tabela `PorConta` recebe o filtro da conta. Ninguém precisa lembrar de escrevê-lo. Não cobre SQL escrito à mão, consultas a `Tabela.__table__`, inserções, nem as tabelas `usuario`, `sessoes`, `assinaturas` e `acoes_da_administracao`.
 2. **Regra no PostgreSQL (RLS).** Cada transação troca para o papel `painel_conta`, que só enxerga e grava as linhas da conta. Vale também para SQL escrito à mão. O papel é criado pela migração e não tem senha nem entrada própria.
 
-A API e a sincronização entram no banco como `painel_api`, que não é administrador. Antes de identificar a conta, ele só alcança as tabelas da entrada: `usuario`, `sessoes` e `tentativas_de_entrada`. Para ver qualquer outra, precisa trocar para o papel.
+A API e a sincronização entram no banco como `painel_api`, que não é administrador. Antes de identificar a conta, ele só alcança as tabelas da entrada (`usuario`, `sessoes` e `tentativas_de_entrada`) e as da administração (`assinaturas` e `acoes_da_administracao`). Para ver qualquer outra, precisa trocar para o papel.
 
 - **Sem conta identificada**, o banco recusa qualquer consulta aos dados das pessoas, inclusive em SQL escrito à mão. Chame `identificar` antes de tudo.
-- **Quem trabalha sem conta identificada:** a criação da conta, a entrada, a conferência da sessão, as migrações, o backup, a lista de contas a sincronizar e os comandos de terminal `redefinir_senha`, `ficticios.carregar` e os do Garmin, até escolherem a conta.
+- **Quem trabalha sem conta identificada:** a criação da conta, a entrada, o painel administrativo, a conferência da sessão, as migrações, o backup, a lista de contas a sincronizar e os comandos de terminal `redefinir_senha`, `ficticios.carregar` e os do Garmin, até escolherem a conta.
 - **Quem entra como administrador (`painel`):** só o serviço `migracao`, que cria as tabelas e define a senha do `painel_api` (`backend/app/acesso.py`), e o backup, que precisa ler e recriar tudo. As migrações `0013` e `0014` criam o papel e o usuário, então quem as roda, e também o `app.acesso`, precisa ser superusuário. O PostgreSQL precisa ser o 16 ou mais novo.
 - **Fora do Docker:** a `DATABASE_URL` padrão usa o administrador para tudo. A separação das contas continua valendo depois de identificar a conta, mas a proteção de antes disso só existe com o `painel_api`. Os testes usam os dois, como no Docker.
 - **Tabela nova com dados da pessoa:** herde de `PorConta` e, na migração, ligue a RLS e dê acesso ao papel, como na `0013`. Um teste falha se faltar algo.

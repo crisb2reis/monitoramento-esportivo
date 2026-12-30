@@ -65,8 +65,6 @@ test('uma conta com senha é ligada ao Google e perde a senha', async ({ page, b
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL('/entrar');
   await expect(page.getByLabel('Senha')).toHaveCount(0);
-  await entrar(page);
-  await expect(page.getByText('Este painel é de outra conta Google.')).toBeVisible();
   await entrar(page, 'Outra pessoa');
   await expect(page).toHaveURL('/');
 });

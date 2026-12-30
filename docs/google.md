@@ -34,8 +34,8 @@ Fora do seu computador, troque `ENDERECO_DO_PAINEL` pelo endereço com HTTPS, se
 
 ## Primeira entrada
 
-- **Painel novo:** a primeira conta Google que entrar cria a conta do painel. Entre logo depois de instalar. As outras contas são recusadas.
-- **Painel que já tinha usuário e senha:** entre com eles uma última vez e escolha a conta Google. Seus dados continuam. O usuário, a senha e as sessões antigas são apagados. Enquanto o cliente não estiver no `.env`, a senha continua abrindo o painel.
+- **Painel novo:** a primeira conta Google que entrar é a do administrador. Entre logo depois de instalar. As próximas criam contas de cliente, com 7 dias grátis.
+- **Painel que já tinha usuário e senha:** entre com eles uma última vez e escolha a conta Google. Seus dados continuam, e ela é a do administrador. Até lá, contas novas são recusadas. O usuário, a senha e as sessões antigas são apagados. Enquanto o cliente não estiver no `.env`, a senha continua abrindo o painel.
 
 ## Perdi o acesso à conta Google ou quero trocar
 
@@ -49,7 +49,7 @@ O comando desliga a conta Google, encerra as sessões, pede uma senha provisóri
 
 ## O que o painel recebe e guarda
 
-O painel pede `openid email`, o mínimo que o Google aceita. Ele guarda só o `sub`, o número que identifica a sua conta Google, e descarta o e-mail e os tokens. O Google fica sabendo que você entrou neste app, mas não recebe nenhum dado de treino ou de saúde.
+O painel pede `openid email`, o mínimo que o Google aceita. Ele guarda o `sub`, o número que identifica a sua conta Google, e o e-mail confirmado, que serve só para o administrador reconhecer a conta. Os tokens são descartados. O Google fica sabendo que você entrou neste app, mas não recebe nenhum dado de treino ou de saúde.
 
 ## O que diz o Google
 

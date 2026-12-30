@@ -391,7 +391,8 @@ def test_cartao_recusado_e_depois_aceito_aparece_sem_o_aviso(api, mercado):
 
 def test_uma_ordem_com_problema_nao_esconde_a_paga(api, sessao, mercado):
     paga, estragada, sumida = [
-        api.post("/api/pagamentos", json=p).json()["endereco"].rsplit("/", 1)[1] for p in (DOIS, ANUAL, CORRIDA)
+        api.post("/api/pagamentos", json=p).json()["endereco"].rsplit("/", 1)[1]
+        for p in (DOIS, ANUAL, CORRIDA)
     ]
     for minutos, ordem in enumerate((sumida, estragada, paga)):
         quando = datetime.now(UTC) - timedelta(minutes=minutos)

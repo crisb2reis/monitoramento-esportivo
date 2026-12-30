@@ -34,7 +34,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('os planos mostram o teste grátis e os preços, e dizem como assinar', async ({ page }) => {
+test('os planos mostram os preços e como assinar, e o teste grátis leva à entrada', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/entrar');
   await page.getByRole('link', { name: 'Planos', exact: true }).click();
@@ -44,9 +44,10 @@ test('os planos mostram o teste grátis e os preços, e dizem como assinar', asy
   await expect(planos.locator('.preco')).toHaveText(['Grátis por 7 dias', 'R$ 19,90 por mês', 'R$ 24,90 por mês', 'R$ 199,90 por ano']);
   // Os testes rodam com a cobrança ligada.
   await expect(planos.getByText('pague por Pix ou cartão de crédito')).toBeVisible();
-  await expect(planos.getByText('As assinaturas ainda não abriram.')).toHaveCount(0);
   await expect(planos.getByRole('button')).toHaveCount(0);
-  await expect(planos.getByRole('link')).toHaveAttribute('href', '#entrar');
+  await planos.getByRole('link').click();
+  await expect(page.locator('#entrar')).toBeInViewport();
+  await expect(page.getByText('A conta é criada na hora, com 7 dias grátis.')).toBeVisible();
 });
 
 test('sem mouse, o primeiro Tab leva direto ao formulário', async ({ page, browserName }) => {
@@ -76,5 +77,5 @@ test('a apresentação não busca nada fora do painel e avisa que os números s�
   const exemplos = page.getByRole('img', { name: /^Exemplo: / });
   await expect(exemplos).toHaveCount(5);
   await expect(page.getByText('Exemplo com dados inventados')).toHaveCount(5);
-  await expect(page.getByRole('link', { name: 'Ver como instalar' })).toHaveAttribute('href', /#como-rodar$/);
+  await expect(page.getByRole('link', { name: 'Ver como instalar no seu computador' })).toHaveAttribute('href', /#como-rodar$/);
 });

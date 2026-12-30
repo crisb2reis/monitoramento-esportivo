@@ -15,12 +15,15 @@ interface Props {
   titulo: string;
   sub: string;
   faixa?: ReactNode;
+  /** Uma tela do administrador, sem os avisos sobre os dados do Garmin. */
+  administracao?: boolean;
   children: ReactNode;
 }
 
-export async function Moldura({ titulo, sub, faixa, children }: Props) {
+export async function Moldura({ titulo, sub, faixa, administracao, children }: Props) {
   // Cada parte do topo aparece sozinha: se uma consulta falhar, as outras e a tela continuam.
-  const [s, garmin, sincronizacao, assinatura] = await Promise.all([tentar(api.situacao()), tentar(api.garmin()), tentar(api.sincronizacao()), tentar(api.assinatura())]);
+  const [eu, assinatura, ...dados] = await Promise.all([tentar(api.eu()), tentar(api.assinatura()), ...(administracao ? [] : [tentar(api.situacao()), tentar(api.garmin()), tentar(api.sincronizacao())] as const)]);
+  const [s, garmin, sincronizacao] = dados;
   const tema = await lerTema();
   const aviso = garmin && avisoDoGarmin(garmin);
   return (
@@ -38,9 +41,10 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
           <div className="barra">
             <Navegacao />
             <div className="conta">
-              {!s && <span className="aviso">Origem dos dados não confirmada</span>}
+              {!administracao && !s && <span className="aviso">Origem dos dados não confirmada</span>}
               {s?.ultimo_dia && <span className="aviso">{s.origem === 'ficticio' ? 'Dados fictícios' : `Dados até ${diaMes(s.ultimo_dia)}`}</span>}
               <EscolhaDoTema salvo={tema} acao={mudarTema} />
+              {eu?.admin && <Ir className="botao" href="/clientes">Clientes</Ir>}
               {assinatura?.cobranca && <Ir className="botao" href="/assinatura">Assinatura</Ir>}
               <Ir className="botao" href="/garmin">Garmin</Ir>
               <form action={sair}>
@@ -58,7 +62,7 @@ export async function Moldura({ titulo, sub, faixa, children }: Props) {
             </p>
           )}
           <h1 id="titulo" tabIndex={-1}>{titulo}</h1>
-          <Fonte />
+          {!administracao && <Fonte />}
           <p className="sub">{sub}</p>
           {faixa}
         </div>

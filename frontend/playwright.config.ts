@@ -23,6 +23,8 @@ const DO_ENV = existsSync('../.env') ? parseEnv(readFileSync('../.env', 'utf8'))
 const SENHA_DA_API = process.env.POSTGRES_PASSWORD_API || DO_ENV || decodeURIComponent(new URL(BANCO).password);
 const BANCO_DA_API = BANCO.replace(/\/\/[^@]*@/, `//painel_api:${encodeURIComponent(SENHA_DA_API)}@`);
 const AMBIENTE = { DATABASE_URL: BANCO_DA_API, CHAVE_DE_CIFRAGEM: CIFRAGEM, GARMIN_PERSONAL_API_BASE_URL: `http://localhost:${GARMIN}` };
+// Desfazer as migrações só funciona com até uma conta, e uma execução interrompida pode deixar duas.
+const LIMPAR = "from sqlalchemy import inspect, text; from app.banco import motor; c = motor.connect(); inspect(c).has_table('usuario') and c.execute(text('DELETE FROM usuario')); c.commit()";
 // Um cliente inventado, para o do seu .env não ser usado.
 const CLIENTE = 'cliente-de-teste';
 const SEGREDO = 'segredo-de-teste';
@@ -50,7 +52,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${FRONTEND}`, locale: 'pt-BR', trace: 'retain-on-failure' },
   projects: [
     { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts', use: navegador },
-    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'assinatura.spec.ts', 'envio.spec.ts', 'ligar.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
+    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'assinatura.spec.ts', 'envio.spec.ts', 'ligar.spec.ts', 'clientes.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
     // Fusos distantes no celular e no servidor: as datas das telas não podem mudar.
     { name: 'celular', testMatch: ['telas.spec.ts', 'acessibilidade.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
     // Depois das telas, que esperam Metas e Planilha ainda sem cadastro.
@@ -59,17 +61,19 @@ export default defineConfig({
     { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['metas'], use: { ...navegador, storageState: sessao } },
     // Começa do painel vazio que o anterior deixa.
     { name: 'envio', testMatch: 'envio.spec.ts', dependencies: ['garmin'], use: navegador },
-    // Por último: volta a conta para a senha e muda a conta Google dela.
+    // Volta a conta para a senha e muda a conta Google dela.
     { name: 'ligar', testMatch: 'ligar.spec.ts', dependencies: ['envio'], use: navegador },
+    // Por último: cria uma segunda conta. A administradora é a que o anterior deixa, "Outra pessoa".
+    { name: 'clientes', testMatch: 'clientes.spec.ts', dependencies: ['ligar'], use: navegador },
   ],
   webServer: [
     { command: 'node testes/telas/garmin-falso.mjs', env: { PORT: String(GARMIN) }, port: GARMIN },
     { command: 'node testes/telas/google-falso.mjs', env: { PORT: String(GOOGLE), CLIENTE, SEGREDO }, port: GOOGLE },
     { command: 'node testes/telas/mercado-pago-falso.mjs', env: { PORT: String(MERCADO), TOKEN, PAINEL: `http://localhost:${FRONTEND}` }, port: MERCADO },
     {
-      command: `DATABASE_URL=$BANCO uv run sh -c "alembic downgrade base && alembic upgrade head && python -m app.acesso" && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
+      command: `DATABASE_URL=$BANCO uv run sh -c "python -c \\"$LIMPAR\\" && alembic downgrade base && alembic upgrade head && python -m app.acesso" && uv run python -m app.ficticios.carregar && uv run uvicorn app.main:app --port ${BACKEND}`,
       cwd: '../backend',
-      env: { ...AMBIENTE, ...DO_GOOGLE, ...DO_MERCADO, BANCO, POSTGRES_PASSWORD_API: SENHA_DA_API },
+      env: { ...AMBIENTE, ...DO_GOOGLE, ...DO_MERCADO, BANCO, LIMPAR, POSTGRES_PASSWORD_API: SENHA_DA_API },
       url: `http://localhost:${BACKEND}/saude`,
     },
     { command: 'node testes/telas/desvio.mjs', env: { PORT: String(DESVIO), BACKEND_URL: `http://localhost:${BACKEND}` }, port: DESVIO },

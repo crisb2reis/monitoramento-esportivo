@@ -1,6 +1,6 @@
 # Monitoramento esportivo
 
-Painel pessoal para acompanhar sono, recuperação e treinos de corrida e pedal registrados em um relógio Garmin.
+Painel para acompanhar sono, recuperação e treinos de corrida e pedal registrados em um relógio Garmin.
 
 **Stack:** FastAPI no backend, Next.js no frontend e PostgreSQL no banco. As decisões e as variáveis de ambiente estão em [docs/arquitetura.md](docs/arquitetura.md).
 
@@ -16,9 +16,15 @@ Quem abre o painel sem entrar vê uma página de apresentação com a entrada pe
 
 O painel segue o tema claro ou escuro do seu aparelho. Para fixar um deles, use a escolha de tema no topo das telas.
 
-## Uso pessoal
+## Clientes e administração
 
-Este projeto é de uso pessoal e não comercial, com os dados de uma única pessoa. Ele não é um produto da Garmin nem tem o apoio dela. O que é guardado, como exportar e como apagar está em [docs/privacidade.md](docs/privacidade.md).
+Quem instala o painel é o administrador e tem o botão **Clientes** no topo. Ali ele busca as contas, vê o plano e a última entrada de cada uma, muda o plano e o prazo e suspende ou reativa o acesso. Os treinos e os dados de saúde dos clientes não aparecem.
+
+Qualquer conta Google nova cria a própria conta e começa 7 dias grátis. Um plano vencido aparece como vencido, mas ainda não bloqueia o acesso.
+
+## Uso dos dados do Garmin
+
+O painel aceita várias contas, cada uma só com os próprios dados. A chave Personal do Garmin, porém, é só para uso da própria pessoa: o que falta para atender o público está na [#58](https://github.com/crisb2reis/monitoramento-esportivo/issues/58). O projeto não é um produto da Garmin nem tem o apoio dela. O que é guardado, como exportar e como apagar está em [docs/privacidade.md](docs/privacidade.md).
 
 ## Como rodar
 
@@ -40,7 +46,7 @@ Abra http://localhost:3003. O comando cria o banco e sobe o backend e o frontend
 
 ### Primeiro acesso
 
-Na primeira vez, clique em **Entrar com o Google**. O painel aceita uma única conta, a da primeira pessoa que entrar, então entre logo depois de instalar. A entrada vale por 30 dias.
+Na primeira vez, clique em **Entrar com o Google**. A primeira pessoa que entrar é a administradora, então entre logo depois de instalar. A entrada vale por 30 dias.
 
 Se você já usava o painel com usuário e senha, entre com eles uma última vez para ligar a sua conta Google. Seus dados continuam, e a senha é apagada.
 
@@ -75,7 +81,8 @@ O painel abre em http://localhost:3003, a mesma porta do Docker, porque é para 
 | --- | --- |
 | `backend/app/calculos.py` | Fórmulas usadas por todas as telas, explicadas em [docs/calculos.md](docs/calculos.md) |
 | `backend/app/rotas.py` | API do painel |
-| `backend/app/google.py` | Entrada com a conta Google e criação da conta única |
+| `backend/app/google.py` | Entrada com a conta Google e criação das contas |
+| `backend/app/clientes.py` | Painel administrativo: planos, suspensão e histórico |
 | `backend/app/conta.py` | Sessões, saída e a senha das contas ainda não ligadas ao Google |
 | `backend/app/modelos.py` e `backend/migracoes/` | Tabelas e migrações do banco |
 | `backend/app/gravacao.py` | Gravação de dados importados, sem duplicar |
@@ -229,7 +236,7 @@ Medições e testes com as telas prontas. Siga esses requisitos desde a primeira
 
 ### Fase 6. Várias contas
 
-O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-esportivo/issues/58). O cadastro continua aceitando uma única conta até as etapas dele terminarem.
+O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-esportivo/issues/58). O cadastro está aberto desde a [#71](https://github.com/crisb2reis/monitoramento-esportivo/issues/71).
 
 | Ordem | Tarefa | Depende de |
 | --- | --- | --- |
@@ -237,6 +244,7 @@ O plano completo está na [#58](https://github.com/crisb2reis/monitoramento-espo
 | 31 | [#64 RNF11: Limite de senhas erradas por conta](https://github.com/crisb2reis/monitoramento-esportivo/issues/64) | [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), [#62](https://github.com/crisb2reis/monitoramento-esportivo/issues/62) |
 | 32 | [#66 RF21: Entrar com a conta Google](https://github.com/crisb2reis/monitoramento-esportivo/issues/66) | [#2](https://github.com/crisb2reis/monitoramento-esportivo/issues/2), [#17](https://github.com/crisb2reis/monitoramento-esportivo/issues/17), [#64](https://github.com/crisb2reis/monitoramento-esportivo/issues/64) |
 | 33 | [#69 RF22: Tela de entrada: planos de assinatura](https://github.com/crisb2reis/monitoramento-esportivo/issues/69) | [#50](https://github.com/crisb2reis/monitoramento-esportivo/issues/50) |
+| 34 | [#71 RF23: Painel administrativo de clientes](https://github.com/crisb2reis/monitoramento-esportivo/issues/71) | [#62](https://github.com/crisb2reis/monitoramento-esportivo/issues/62), [#66](https://github.com/crisb2reis/monitoramento-esportivo/issues/66) |
 
 ## Como trabalhar em cada tarefa
 
