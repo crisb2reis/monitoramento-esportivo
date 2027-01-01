@@ -2,10 +2,10 @@ import { duracao, SEM_DADO } from '../lib/formato.ts';
 import type { Noite, NomeFase } from '../lib/tipos.ts';
 
 const FASES: { fase: NomeFase; nome: string; cor: string }[] = [
-  { fase: 'acordado', nome: 'Acordado', cor: '#ffc9a8' },
-  { fase: 'rem', nome: 'REM', cor: '#9dc8f7' },
-  { fase: 'leve', nome: 'Leve', cor: '#519ced' },
-  { fase: 'profundo', nome: 'Profundo', cor: '#ffffff' },
+  { fase: 'acordado', nome: 'Acordado', cor: 'var(--acordado)' },
+  { fase: 'rem', nome: 'REM', cor: 'var(--rem)' },
+  { fase: 'leve', nome: 'Leve', cor: 'var(--leve)' },
+  { fase: 'profundo', nome: 'Profundo', cor: 'var(--profundo)' },
 ];
 
 /** As fases da noite, na ordem em que aconteceram quando ela é conhecida. */

@@ -58,6 +58,22 @@ export async function mudarTema(tema: string) {
   await guardarTema(lerOpcao(tema));
 }
 
+/** As cores mudam junto, porque o layout é refeito. */
+export async function salvarPerfil(dados: FormData): Promise<RetornoDoCadastro> {
+  const v = digitado(dados, ['sexo']);
+  const falhou = (geral: string) => ({ erros: { geral }, valores: v, certo: false });
+  let r: Response;
+  try {
+    r = await enviar('PUT', '/api/eu', { sexo: v.sexo || null });
+  } catch {
+    return falhou(SEM_RESPOSTA);
+  }
+  conferirAcesso(r);
+  if (!r.ok) return falhou('Não deu para salvar. Tente de novo.');
+  revalidatePath('/', 'layout');
+  return { erros: {}, valores: {}, certo: true };
+}
+
 export interface Retorno {
   erro: string;
   certo: string;

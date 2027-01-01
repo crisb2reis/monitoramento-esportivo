@@ -33,7 +33,8 @@ export interface paths {
         };
         /** Minha Conta */
         get: operations["minha_conta_api_eu_get"];
-        put?: never;
+        /** Mudar Perfil */
+        put: operations["mudar_perfil_api_eu_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1399,6 +1400,8 @@ export interface components {
         };
         /** MinhaConta */
         MinhaConta: {
+            /** Sexo */
+            sexo: ("feminino" | "masculino" | "outro") | null;
             /** Admin */
             admin: boolean;
             /** Com Senha */
@@ -1514,6 +1517,11 @@ export interface components {
             plano: "um_esporte" | "dois_esportes" | "dois_esportes_anual";
             /** Modalidade */
             modalidade?: ("corrida" | "pedal") | null;
+        };
+        /** Perfil */
+        Perfil: {
+            /** Sexo */
+            sexo: ("feminino" | "masculino" | "outro") | null;
         };
         /** Planilha */
         Planilha: {
@@ -1887,6 +1895,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MinhaConta"];
+                };
+            };
+        };
+    };
+    mudar_perfil_api_eu_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Perfil"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

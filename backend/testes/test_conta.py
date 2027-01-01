@@ -142,3 +142,26 @@ def test_redefinir_senha_desfaz_o_bloqueio(api, sessao):
         api.post("/api/sessoes", json={"usuario": "atleta", "senha": "senha-errada-1"})
     redefinir(sessao, "outra-senha-456")
     assert api.post("/api/sessoes", json={"usuario": "atleta", "senha": "outra-senha-456"}).status_code == 201
+
+
+def test_a_pessoa_informa_muda_e_retira_o_sexo(api):
+    assert api.get("/api/eu").json()["sexo"] is None
+    assert api.get("/api/dados").json()["tabelas"]["perfil"]["linhas"] == []
+    for sexo in ("feminino", "masculino", "outro"):
+        assert api.put("/api/eu", json={"sexo": sexo}).status_code == 204
+        assert api.get("/api/eu").json()["sexo"] == sexo
+        assert api.get("/api/dados").json()["tabelas"]["perfil"]["linhas"] == [{"sexo": sexo}]
+    assert api.put("/api/eu", json={"sexo": None}).status_code == 204
+    assert api.get("/api/eu").json()["sexo"] is None
+
+
+@pytest.mark.parametrize("corpo", [{}, {"sexo": ""}, {"sexo": "Feminino"}, {"sexo": 1}])
+def test_um_sexo_fora_da_lista_e_recusado(api, corpo):
+    api.put("/api/eu", json={"sexo": "outro"})
+    assert api.put("/api/eu", json=corpo).status_code == 422
+    assert api.get("/api/eu").json()["sexo"] == "outro"
+
+
+def test_o_perfil_exige_sessao(api):
+    del api.headers["Authorization"]
+    assert api.put("/api/eu", json={"sexo": "feminino"}).status_code == 401

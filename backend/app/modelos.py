@@ -351,6 +351,7 @@ class Usuario(Base):
             "num_nonnulls(nome, senha_hash) = CASE WHEN google_sub IS NULL THEN 2 ELSE 0 END",
             name="ck_usuario_google_ou_senha",
         ),
+        CheckConstraint("sexo IN ('feminino', 'masculino', 'outro')", name="ck_usuario_sexo"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -360,6 +361,8 @@ class Usuario(Base):
     senha_hash: Mapped[str | None]
     # O da última entrada com o Google. Serve para o administrador reconhecer a conta, nunca para entrar.
     email: Mapped[str | None]
+    # Informado pela própria pessoa, para as cores do painel. Vazio: não informou, ou prefere não dizer.
+    sexo: Mapped[str | None]
     # Quem instalou o painel. Só a criação da conta preenche, e o banco recusa mudar depois pela API.
     admin: Mapped[bool] = mapped_column(server_default=false())
     # O administrador suspendeu o acesso. Os dados continuam guardados.

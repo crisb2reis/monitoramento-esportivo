@@ -4,7 +4,7 @@ import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 from math import ceil
-from typing import Annotated
+from typing import Annotated, Literal
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -116,7 +116,12 @@ class SituacaoDaConta(BaseModel):
     cobranca: bool
 
 
-class MinhaConta(BaseModel):
+class Perfil(BaseModel):
+    # Vazio: a pessoa não informou, ou prefere não dizer
+    sexo: Literal["feminino", "masculino", "outro"] | None
+
+
+class MinhaConta(Perfil):
     admin: bool
     # Ainda entra com senha e precisa ser ligada ao Google
     com_senha: bool
@@ -196,11 +201,17 @@ def situacao_da_conta(s: Sessao) -> SituacaoDaConta:
 @rotas.get("/eu", dependencies=[Depends(exigir_token)])
 def minha_conta(s: Sessao) -> MinhaConta:
     usuario = s.execute(
-        select(Usuario.admin, Usuario.google_sub).where(Usuario.id == conta_atual(s))
+        select(Usuario.admin, Usuario.google_sub, Usuario.sexo).where(Usuario.id == conta_atual(s))
     ).one_or_none()
     if usuario is None:  # Apagada agora, em outra janela
         raise SEM_SESSAO
-    return MinhaConta(admin=usuario.admin, com_senha=usuario.google_sub is None)
+    return MinhaConta(admin=usuario.admin, com_senha=usuario.google_sub is None, sexo=usuario.sexo)
+
+
+@rotas.put("/eu", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(exigir_token)])
+def mudar_perfil(s: Sessao, perfil: Perfil) -> None:
+    s.execute(update(Usuario).where(Usuario.id == conta_atual(s)).values(sexo=perfil.sexo))
+    s.commit()
 
 
 @rotas.post("/sessoes", status_code=status.HTTP_201_CREATED)

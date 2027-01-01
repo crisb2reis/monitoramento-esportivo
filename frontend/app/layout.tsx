@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import localFont from 'next/font/local';
-import { COR_DO_TOPO } from '../lib/tema.ts';
+import { corDaBarra } from '../lib/tema.ts';
 import { lerTema } from '../lib/temaSalvo.ts';
 import { Anuncio } from '../ui/Anuncio.tsx';
 import './estilo.css';
@@ -31,14 +31,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export async function generateViewport(): Promise<Viewport> {
-  const tema = await lerTema();
-  if (tema !== 'automatico') return { themeColor: COR_DO_TOPO[tema] };
-  return {
-    themeColor: [
-      { media: '(prefers-color-scheme: light)', color: COR_DO_TOPO.claro },
-      { media: '(prefers-color-scheme: dark)', color: COR_DO_TOPO.escuro },
-    ],
-  };
+  return { themeColor: corDaBarra(await lerTema(), 'azul') };
 }
 
 export default async function Raiz({ children }: { children: ReactNode }) {

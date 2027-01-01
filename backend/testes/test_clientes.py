@@ -74,8 +74,8 @@ def test_o_primeiro_e_o_administrador_e_os_outros_comecam_o_teste(admin, ana):
         "ultima_entrada_em": f"{hoje}",
         "suspensa_em": None,
     }
-    assert admin.get("/api/eu").json() == {"admin": True, "com_senha": False}
-    assert admin.get("/api/eu", headers=ana).json() == {"admin": False, "com_senha": False}
+    assert admin.get("/api/eu").json() == {"admin": True, "com_senha": False, "sexo": None}
+    assert admin.get("/api/eu", headers=ana).json() == {"admin": False, "com_senha": False, "sexo": None}
 
 
 def test_plano_vencido_fecha_as_telas_do_cliente_e_nunca_as_do_administrador(admin, ana):
@@ -413,7 +413,7 @@ def test_recuperar_a_conta_do_administrador_com_clientes(admin, ana, google, sem
     apagar = {"confirmacao": "APAGAR TUDO"}
     assert admin.request("DELETE", "/api/dados", json=apagar, headers=engano).status_code == 204
     admin.headers.update(token(entrar_com_google(admin, google, "novo")))
-    assert admin.get("/api/eu").json() == {"admin": True, "com_senha": False}
+    assert admin.get("/api/eu").json() == {"admin": True, "com_senha": False, "sexo": None}
 
 
 def achar_id(s, sub: str) -> int:

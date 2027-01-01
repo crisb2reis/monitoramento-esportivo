@@ -486,3 +486,10 @@ def test_sem_senha_a_api_nao_e_liberada(migrado, monkeypatch, capsys):
     monkeypatch.setattr(config, "postgres_password_api", SecretStr(""))
     assert acesso.principal() == 1
     assert "POSTGRES_PASSWORD_API" in capsys.readouterr().err
+
+
+def test_cada_conta_so_ve_e_muda_o_proprio_sexo(como_a_api, ana, bia):
+    assert ana.put("/api/eu", json={"sexo": "feminino"}).status_code == 204
+    assert bia.get("/api/eu").json()["sexo"] is None
+    assert bia.put("/api/eu", json={"sexo": "outro"}).status_code == 204
+    assert ana.get("/api/eu").json()["sexo"] == "feminino"
