@@ -22,7 +22,7 @@ for (const { rota, nome, titulo: texto } of TELAS) {
 }
 
 test('as telas cabem do celular ao computador, com controles fáceis de tocar', async ({ page }) => {
-  for (const { rota, titulo: texto } of [...TELAS, { rota: '/garmin', titulo: /^Conexão com o Garmin$/ }]) {
+  for (const { rota, titulo: texto } of [...TELAS, { rota: '/garmin', titulo: /^Conexão com o Garmin$/ }, { rota: '/perfil', titulo: /^Seu perfil$/ }]) {
     await page.goto(rota);
     await expect(page.getByRole('heading', titulo)).toHaveText(texto);
     for (const width of [360, 390, 768, 1280, 1440]) {

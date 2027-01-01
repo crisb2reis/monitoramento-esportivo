@@ -12,7 +12,7 @@ const foco = (page: Page) => page.evaluate(() => {
   return { nome: (e.getAttribute('aria-label') ?? e.innerText).slice(0, 40), onde: `${e.tagName} em ${Math.round(r.left)}, ${Math.round(r.top)}, contorno ${outlineStyle} ${outlineWidth}`, certo: visivel && (data || outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2) };
 });
 
-for (const { rota, nome } of [...TELAS, { rota: '/garmin', nome: 'Garmin' }]) {
+for (const { rota, nome } of [...TELAS, { rota: '/garmin', nome: 'Garmin' }, { rota: '/perfil', nome: 'Perfil' }]) {
   test(`${nome} passa na verificação automática, com as tabelas abertas também`, async ({ page }) => {
     await page.goto(rota);
     await semFalhasDeAcesso(page);

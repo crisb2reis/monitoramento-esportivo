@@ -24,7 +24,7 @@ O Edge usa o mesmo motor do Chrome, então não tem uma execução própria. No 
 - **Mapa:** tem uma descrição com o nome e a distância do treino. O começo é um círculo vazado e o fim, um círculo cheio.
 - **Cores:** nunca são a única pista. A corrida é um quadrado e o pedal, um círculo. Entre duas linhas, uma é tracejada. A carga do calendário tem de um a três pontos, e as zonas têm nome.
 - **Tema:** segue o do aparelho. No topo das telas dá para escolher automático, claro ou escuro, e a escolha fica guardada por um ano naquele navegador. As cores dos dois temas ficam juntas no começo de `frontend/app/estilo.css`.
-- **Paleta:** quem informa o sexo feminino em **Garmin**, na seção **Seu perfil**, vê tons de rosa nos dois temas. Só as cores mudam: formas, nomes e traços são os mesmos. As cores dos avisos de erro e de sucesso não mudam.
+- **Paleta:** quem informa o sexo feminino em **Perfil**, no topo das telas, vê tons de rosa nos dois temas. Só as cores mudam: formas, nomes e traços são os mesmos. As cores dos avisos de erro e de sucesso não mudam.
 - **Avisos:** mudar um filtro, salvar e errar um campo são anunciados ao leitor de tela.
 - **Menu:** o primeiro Tab oferece "Pular o menu".
 - **Movimento:** o painel não tem animações.

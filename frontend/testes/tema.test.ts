@@ -42,9 +42,9 @@ test('os textos têm contraste de 4,5:1 nos dois temas e nas duas paletas', () =
       fundo: ['texto', 'suave', 'marinho', 'erro', 'certo', 'referencia'],
       painel: ['texto', 'suave', 'marinho', 'erro', 'certo'],
       marinho: ['sobre-marinho'],
-      topo: ['claro'],
-      noite: ['claro', 'pedal-escuro'],
-      'pedal-escuro': ['noite'],
+      topo: ['claro', 'sobre-topo'],
+      // Só a página de entrada usa a noite, e ela é sempre azul.
+      ...(paleta === 'azul' && { noite: ['claro', 'pedal-escuro'], 'pedal-escuro': ['noite'] }),
       alerta: ['sobre-alerta'],
       dica: ['sobre-dica'],
       'nivel-0': ['texto'], 'nivel-1': ['texto'], 'nivel-2': ['texto'], 'nivel-3': ['texto'],
@@ -52,7 +52,7 @@ test('os textos têm contraste de 4,5:1 nos dois temas e nas duas paletas', () =
   }
 });
 
-const DO_TOPO = ['corrida-escuro', 'pedal-escuro', 'contorno', 'acordado', 'rem', 'leve', 'profundo'];
+const DO_TOPO = ['corrida-escuro', 'pedal-escuro', 'contorno', 'acordado', 'rem', 'leve', 'profundo', 'comparar-a', 'comparar-b'];
 
 test('no tema escuro, os gráficos têm contraste de 3:1', () => {
   const graficos = ['corrida', 'pedal', 'noites', 'carga', 'referencia', 'borda', 'z1', 'z2', 'z3', 'z4', 'z5'];
@@ -63,6 +63,8 @@ test('no tema claro da paleta rosa, os gráficos também têm contraste de 3:1',
   // As zonas 1 e 2 são claras de propósito, como no azul, e têm nome e valor ao lado.
   const graficos = ['corrida', 'pedal', 'noites', 'carga', 'referencia', 'borda', 'z3', 'z4', 'z5'];
   conferir('rosa', 0, 3, { fundo: graficos, painel: graficos, topo: DO_TOPO });
+  // O topo azul é escuro também no tema claro.
+  conferir('azul', 0, 3, { topo: DO_TOPO });
 });
 
 const azulada = (cor: string) => parseInt(cor.slice(5), 16) > parseInt(cor.slice(1, 3), 16);
@@ -84,16 +86,11 @@ test('só quem informou o sexo feminino vê o rosa', () => {
 });
 
 test('as telas não têm cores fixas, que não mudariam com o tema', () => {
-  // Estas ficam sobre o topo, que é escuro nos dois temas.
-  const doTopo = ['#ffffff', '#f7b955'];
   for (const pasta of ['../app/', '../ui/']) {
     const raiz = new URL(pasta, import.meta.url);
     for (const nome of readdirSync(raiz, { recursive: true, encoding: 'utf8' }).filter((n) => /\.tsx?$/.test(n))) {
-      for (const [cor] of readFileSync(new URL(nome, raiz), 'utf8').matchAll(/#[0-9a-f]{3,8}\b/gi)) assert.ok(doTopo.includes(cor), `${cor} em ${nome}`);
+      for (const [cor] of readFileSync(new URL(nome, raiz), 'utf8').matchAll(/#[0-9a-f]{3,8}\b/gi)) assert.fail(`${cor} em ${nome}`);
     }
-  }
-  for (const { topo } of Object.values(PALETAS)) {
-    for (const cor of doTopo) for (const fundo of topo) assert.ok(contraste(cor, fundo) >= 3, `${cor} sobre ${fundo}`);
   }
 });
 

@@ -80,6 +80,9 @@ test('o administrador acompanha, muda o plano, suspende e reativa um cliente', a
   await cliente.goto('/garmin');
   await expect(cliente).toHaveURL('/garmin');
   await expect(cliente.getByRole('link', { name: 'Baixar meus dados' })).toBeVisible();
+  await cliente.getByRole('link', { name: 'Perfil', exact: true }).click();
+  await expect(cliente).toHaveURL('/perfil');
+  await expect(cliente.getByLabel('Sexo')).toBeVisible();
   await desviar(cliente, {});
 
   await page.getByLabel('Motivo (opcional)').fill('Pediu uma pausa');

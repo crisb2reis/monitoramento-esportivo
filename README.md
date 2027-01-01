@@ -14,7 +14,7 @@ Para ver um treino sem conectar o Garmin, abra **Atividades** e envie o arquivo 
 
 Quem abre o painel sem entrar vê uma página de apresentação com a entrada pelo Google. Os números dela são inventados: nenhum dado da conta aparece ali.
 
-O painel segue o tema claro ou escuro do seu aparelho. Para fixar um deles, use a escolha de tema no topo das telas. Quem informa o sexo feminino em **Garmin**, na seção **Seu perfil**, vê o painel em tons de rosa.
+O painel segue o tema claro ou escuro do seu aparelho. Para fixar um deles, use a escolha de tema no topo das telas. Quem informa o sexo feminino em **Perfil**, no topo das telas, vê o painel em tons de rosa.
 
 ## Clientes e administração
 
