@@ -118,6 +118,19 @@ def registrar_resposta(s: Session, chave: str, recusada: bool) -> None:
     s.commit()
 
 
+def como_resolver(s: Session) -> str:
+    """Só quem instalou o painel tem o arquivo .env. Para os clientes, o comando não serviria."""
+    if not s.scalar(select(Usuario.admin).where(Usuario.id == conta_atual(s))):
+        return "Quem resolve é o administrador do painel. Fale com ele"
+    return (
+        "Se você já teve uma, coloque a mesma de volta, porque só ela abre os backups antigos. Se não, rode "
+        f"na pasta do projeto, onde fica o docker-compose.yml, o comando {cofre.COMANDO} e copie a linha "
+        "que aparecer para o arquivo .env dessa pasta, no lugar da linha CHAVE_DE_CIFRAGEM. Se não houver "
+        ".env, crie um como cópia do .env.example. Depois rode docker compose up -d e cadastre a chave do "
+        "Garmin de novo"
+    )
+
+
 rotas = APIRouter(prefix="/api/garmin", tags=["garmin"])
 
 
@@ -137,7 +150,7 @@ def cadastrar_chave(s: Sessao, dados: NovaChave) -> SituacaoDoGarmin:
     try:
         cifrada = cofre.cifrar(chave)
     except cofre.CofreFechado as erro:
-        raise HTTPException(503, f"{erro}. Veja como criar uma em docs/seguranca.md") from None
+        raise HTTPException(503, f"{erro}. {como_resolver(s)}") from None
     try:
         testar(chave)
     except ChaveRecusada:

@@ -7,6 +7,8 @@ from cryptography.fernet import Fernet, InvalidToken
 
 from .config import config
 
+COMANDO = "docker compose run --rm --no-deps backend python -m app.cofre"
+
 
 class CofreFechado(Exception):
     """Falta a chave de cifragem, ou ela não é a que cifrou o valor. A mensagem não repete nenhum dos dois."""

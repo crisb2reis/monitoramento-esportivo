@@ -17,6 +17,21 @@
 | Registros | Não trazem senha, token, chave, código do Google nem os valores gravados no banco |
 | Backend | Só o Next.js fala com ele. Nenhum outro site recebe permissão de leitura |
 
+## Criar a CHAVE_DE_CIFRAGEM
+
+Ela é necessária para conectar o Garmin e para o backup. Não é a chave do Garmin: é criada no seu computador. Os passos são os mesmos no Windows, no Mac e no Linux.
+
+1. Abra o terminal na pasta do projeto, onde fica o `docker-compose.yml`, e rode:
+
+   ```bash
+   docker compose run --rm --no-deps backend python -m app.cofre
+   ```
+
+2. Copie a linha inteira que aparecer, `CHAVE_DE_CIFRAGEM=...`, para o arquivo `.env` dessa pasta, no lugar da linha `CHAVE_DE_CIFRAGEM=` vazia. Se o `.env` não existir, crie-o como uma cópia do `.env.example`.
+3. Rode `docker compose up -d`. O `docker compose restart` não lê o `.env` de novo.
+
+Se você já teve uma chave de cifragem, coloque a mesma de volta em vez de criar outra. Sem ela, nenhum backup antigo abre, e a chave do Garmin precisa ser cadastrada de novo. Guarde uma cópia fora do computador e longe do backup do banco: quem tiver os dois consegue ler a chave do Garmin.
+
 ## Entrada com o Google
 
 - O painel usa OpenID Connect com código de autorização. O segredo do cliente e os tokens ficam no backend e nunca chegam ao navegador.
@@ -40,14 +55,6 @@
 São as criadas antes da entrada com o Google e as que passaram pelo `app.redefinir_senha`. A senha é apagada quando a conta é ligada. Até lá, 10 senhas erradas bloqueiam o usuário digitado por até 15 minutos, exista ele ou não, sem atrapalhar os outros. Há também um limite de 100 tentativas erradas no painel todo, no mesmo período. Alguém de fora pode provocar os dois, mas quem já entrou continua usando. O limite do painel todo não tem comando para desfazer: espere até 15 minutos sem novas tentativas. Para desfazer o de uma conta na hora, rode `docker compose exec backend python -m app.redefinir_senha`, com o nome dela no fim se houver mais de uma.
 
 Um backup feito antes de ligar a conta ainda tem o resumo da senha antiga. Se ele for restaurado, a senha volta a valer até você ligar a conta de novo.
-
-## Chave de cifragem
-
-```bash
-docker compose run --rm --no-deps backend python -m app.cofre
-```
-
-Copie a linha que aparecer para o `.env`. Guarde uma cópia em um lugar separado do backup do banco: quem tiver os dois consegue ler a chave do Garmin. Se você perder a chave de cifragem, nenhum backup pode ser aberto, e a chave do Garmin precisa ser cadastrada de novo.
 
 ## Publicar fora do seu computador
 

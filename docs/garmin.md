@@ -51,6 +51,22 @@ Campo ausente é gravado como sem dado, nunca como zero. Números negativos tamb
 
 Nenhuma mensagem de erro traz a resposta do Garmin nem a chave.
 
+### Quando o painel não alcança o Garmin
+
+Ao cadastrar a chave, a tela diz o motivo provável. Para testar só a conexão, sem usar nenhuma chave, rode na pasta do projeto, com o painel aberto:
+
+```bash
+docker compose exec backend python -c "import requests; print(requests.get('https://personal.connectapi.garmin.com', timeout=15).status_code)"
+```
+
+| Última linha | O que quer dizer |
+| --- | --- |
+| 404 ou 401 | O painel alcança o Garmin |
+| 403 | Algo respondeu, mas pode ser um bloqueio da rede. Compare com outra rede |
+| `NameResolutionError` | O Docker não achou o endereço. Confira a internet, desligue a VPN e reinicie o Docker |
+| `SSLError` | Um antivírus, uma VPN ou a rede da empresa pode estar inspecionando as conexões. Libere o endereço neles |
+| `Timeout` ou outro `ConnectionError` | Firewall, VPN ou Garmin fora do ar. Tente em outra rede |
+
 ## Sincronização
 
 1. Consulta de novo os últimos 7 dias de cada tipo de dado, para pegar envios atrasados e correções. Se o painel ficou parado, volta até onde tinha chegado.
