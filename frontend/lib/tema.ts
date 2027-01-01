@@ -10,7 +10,7 @@ export type Paleta = 'azul' | 'rosa';
 export const paletaDe = (sexo?: string | null): Paleta => (sexo === 'feminino' ? 'rosa' : 'azul');
 
 /** As mesmas cores de --topo em estilo.css. */
-export const COR_DO_TOPO = { azul: { claro: '#0f4a96', escuro: '#10294a' }, rosa: { claro: '#b5176a', escuro: '#4a1233' } };
+export const COR_DO_TOPO = { azul: { claro: '#0f4a96', escuro: '#10294a' }, rosa: { claro: '#fadce7', escuro: '#3f2532' } };
 
 /** A cor da barra do navegador no celular. */
 export function corDaBarra(tema: Tema, paleta: Paleta) {

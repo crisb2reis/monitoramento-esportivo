@@ -15,7 +15,7 @@ import type { Detalhe } from '../../../lib/tipos.ts';
 
 export const metadata: Metadata = { title: 'Comparar' };
 
-const CORES = { a: '#ffffff', b: '#f7b955' };
+const CORES = { a: 'var(--comparar-a)', b: 'var(--comparar-b)' };
 
 function resumo(a: Detalhe, b: Detalhe): string {
   if (a.id === b.id) return 'Escolha dois treinos diferentes';

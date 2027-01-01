@@ -4,7 +4,7 @@ import { desviar, semFalhasDeAcesso, TELAS } from './comum.ts';
 // Estes mudam a conta que os arquivos usam, então rodam depois das telas e em ordem.
 test.describe.configure({ mode: 'serial' });
 
-const TOPO = { azul: 'rgb(15, 74, 150)', rosa: 'rgb(181, 23, 106)', rosaEscuro: 'rgb(74, 18, 51)' };
+const TOPO = { azul: 'rgb(15, 74, 150)', rosa: 'rgb(250, 220, 231)', rosaEscuro: 'rgb(63, 37, 50)' };
 const topo = (page: Page) => expect(page.locator('header.topo'));
 const barra = (page: Page) => page.locator('meta[name=theme-color]').evaluateAll((m) => m.map((x) => x.getAttribute('content')));
 
@@ -34,13 +34,13 @@ test('sem resposta o painel é azul, e informar "Feminino" muda as cores na hora
 test('a página já chega rosa do servidor, com a barra do navegador na mesma cor', async ({ page }) => {
   expect(await (await page.request.get('/')).text()).toContain('data-paleta="rosa"');
   await page.goto('/');
-  expect(await barra(page)).toEqual(['#b5176a', '#4a1233']);
+  expect(await barra(page)).toEqual(['#fadce7', '#3f2532']);
 });
 
 test('o endereço que não existe também fica rosa', async ({ page }) => {
   await page.goto('/nao-existe');
   await expect(page.getByRole('link', { name: 'Ir para Hoje' })).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(page.getByRole('link', { name: 'Ir para Hoje' })).toHaveCSS('background-color', 'rgb(160, 20, 97)');
+  await expect(page.getByRole('link', { name: 'Ir para Hoje' })).toHaveCSS('background-color', 'rgb(160, 68, 108)');
 });
 
 test('ao trocar de tela, valem as cores da conta de agora', async ({ page, context }) => {

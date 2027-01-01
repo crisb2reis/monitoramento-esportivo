@@ -12,8 +12,9 @@
   /* Links, botões e contorno do foco. */
   --marinho: light-dark(#0f4a96, #8fc1fa);
   --sobre-marinho: light-dark(#ffffff, #0e141b);
-  /* O topo é escuro nos dois modos. */
+  /* No azul, o topo é escuro nos dois modos. */
   --topo: light-dark(#0f4a96, #10294a);
+  --sobre-topo: #ffffff;
   --claro: #dcebfd;
   --linha-topo: light-dark(#3c6fb3, #3a5478);
   /* Borda de botões e campos sobre o topo. */
@@ -23,6 +24,9 @@
   --rem: #9dc8f7;
   --leve: #519ced;
   --profundo: #ffffff;
+  /* Os dois treinos da tela Comparar, sobre o topo. */
+  --comparar-a: #ffffff;
+  --comparar-b: #f7b955;
   /* A paisagem da entrada é um amanhecer nos dois modos. */
   --noite: #0b1a30;
   --aurora: #3a4a7c;
@@ -68,41 +72,46 @@
 }
 /* A paleta rosa, de quem informou o sexo feminino no perfil. Só troca as cores abaixo: as dos avisos não mudam. */
 :root:has([data-paleta=rosa]) {
-  --fundo: light-dark(#ffffff, #170e14);
-  --texto: light-dark(#2a1420, #f5e8ef);
-  --suave: light-dark(#6b5562, #c2adb8);
-  --painel: light-dark(#fdf0f6, #251821);
-  --linha: light-dark(#eedfe7, #43303b);
-  --linha-forte: light-dark(#d0b6c4, #65505c);
-  --borda: #8f7a86;
-  --trilha: light-dark(#f3e4ec, #43303b);
-  --marinho: light-dark(#a01461, #f9a3c9);
-  --sobre-marinho: light-dark(#ffffff, #170e14);
-  --topo: light-dark(#b5176a, #4a1233);
-  --claro: #fde3ef;
-  --linha-topo: light-dark(#d56a9f, #75385a);
-  --contorno: #f9b4d3;
-  --acordado: #ffd08a;
-  --rem: #fcc9df;
-  --leve: #f79cc6;
-  --corrida: light-dark(#c2187a, #ee5f9f);
-  --pedal: light-dark(#df5a14, #d98a1a);
-  --corrida-escuro: #fbcfe2;
-  --pedal-escuro: #ffab5e;
-  --noites: light-dark(#d9609a, #b8507f);
-  --referencia: light-dark(#7c6874, #a995a0);
-  --faixa-pessoal: light-dark(#fbe3ee, #46203a);
-  --z1: light-dark(#f7b3d2, #b0477c);
-  --z2: light-dark(#ee82b4, #d9629a);
-  --z3: light-dark(#dd4f94, #ee8bb6);
-  --z4: light-dark(#b3246f, #f7b3d2);
-  --z5: light-dark(#6f0f42, #fde3ef);
-  --nivel-0: light-dark(#faf4f7, #251821);
-  --nivel-1: light-dark(#fcdbe9, #4a1c36);
-  --nivel-2: light-dark(#f7b3d2, #6f2650);
-  --nivel-3: light-dark(#ef8abb, #93306a);
-  --dica: light-dark(#2a1420, #f5e8ef);
-  --sobre-dica: light-dark(#ffffff, #2a1420);
+  --fundo: light-dark(#ffffff, #171114);
+  --texto: light-dark(#33202a, #f3e9ee);
+  --suave: light-dark(#6f5b65, #c2b1b9);
+  --painel: light-dark(#fdf3f7, #241b20);
+  --linha: light-dark(#eee2e7, #41333a);
+  --linha-forte: light-dark(#d3bec8, #63525a);
+  --borda: #8f7d86;
+  --trilha: light-dark(#f4e8ed, #41333a);
+  --marinho: light-dark(#a0446c, #f0b4cb);
+  --sobre-marinho: light-dark(#ffffff, #171114);
+  /* No claro, o topo é um rosa bem suave com o texto escuro. */
+  --topo: light-dark(#fadce7, #3f2532);
+  --sobre-topo: light-dark(#4a1a33, #ffffff);
+  --claro: light-dark(#7a4560, #f3dbe5);
+  --linha-topo: light-dark(#e3b3c7, #6b4a5a);
+  --contorno: light-dark(#b0658a, #dba3ba);
+  --acordado: light-dark(#bf5f14, #f5c48a);
+  --rem: light-dark(#c45a8a, #f3cbd9);
+  --leve: light-dark(#a3466f, #dc94b0);
+  --profundo: light-dark(#5a2340, #ffffff);
+  --comparar-a: light-dark(#4a1a33, #ffffff);
+  --comparar-b: light-dark(#b85c0e, #f7b955);
+  --corrida: light-dark(#b8457a, #d9719b);
+  --pedal: light-dark(#d0691a, #d48a26);
+  --corrida-escuro: light-dark(#a8446f, #f3c6d7);
+  --pedal-escuro: light-dark(#c4641a, #f09a48);
+  --noites: light-dark(#c9698f, #a85f7e);
+  --referencia: light-dark(#7c6c74, #a99aa1);
+  --faixa-pessoal: light-dark(#fae8ee, #432938);
+  --z1: light-dark(#f3c9d8, #9a5273);
+  --z2: light-dark(#e39bb6, #bf7595);
+  --z3: light-dark(#c9658d, #dc9db5);
+  --z4: light-dark(#a04468, #efc4d3);
+  --z5: light-dark(#642740, #fae6ed);
+  --nivel-0: light-dark(#faf5f7, #241b20);
+  --nivel-1: light-dark(#fae3eb, #452b38);
+  --nivel-2: light-dark(#f3c9d8, #643b4e);
+  --nivel-3: light-dark(#e6a5bd, #834d66);
+  --dica: light-dark(#33202a, #f3e9ee);
+  --sobre-dica: light-dark(#ffffff, #33202a);
 }
 /* A escolha da pessoa vale mais que o tema do aparelho. */
 :root[data-tema=claro] { color-scheme: light; }
@@ -122,18 +131,19 @@ button { cursor: pointer; }
 .aviso-pagina h1 { margin: 0; }
 main.aviso-pagina { padding-block: 64px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 :focus-visible { outline: 3px solid var(--marinho); outline-offset: 2px; }
-.topo :focus-visible, .urgente :focus-visible { outline-color: #fff; }
+.topo :focus-visible { outline-color: var(--sobre-topo); }
+.urgente :focus-visible { outline-color: #fff; }
 .pular { position: absolute; z-index: 20; left: 16px; top: -80px; padding: 12px 18px; border-radius: 8px; background: var(--fundo); font-weight: 600; }
 .pular:focus { top: 8px; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .faixa { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
-.topo { background: var(--topo); color: #fff; padding: 16px 0 36px; --suave: var(--claro); --linha: var(--linha-topo); }
+.topo { background: var(--topo); color: var(--sobre-topo); padding: 16px 0 36px; --suave: var(--claro); --linha: var(--linha-topo); }
 .barra { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; }
 .barra nav { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -14px; }
 .barra nav a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; color: var(--claro); text-decoration: none; font-weight: 600; }
-.barra nav a:hover { color: #fff; }
-.barra nav a[aria-current] { background: #fff; color: var(--topo); }
+.barra nav a:hover { color: var(--sobre-topo); }
+.barra nav a[aria-current] { background: var(--sobre-topo); color: var(--topo); }
 .aviso { font-size: 14px; color: var(--claro); }
 h1 { overflow-wrap: break-word; margin-top: 32px; font: 700 clamp(34px, 5vw, 52px)/1.05 var(--titulo); max-width: 22em; text-wrap: balance; }
 h1:focus { outline: none; }
@@ -230,7 +240,7 @@ h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
 /* As ruas são claras nos dois temas, então o que fica sobre elas usa sempre as cores do modo claro.
    Trocar só o color-scheme não basta: o Next.js converte light-dark() em variáveis resolvidas no :root. */
 .com-ruas { color-scheme: light; --fundo: #ffffff; --texto: #14202e; --marinho: #0f4a96; --corrida: #257de0; --pedal: #df5a14; }
-:root:has([data-paleta=rosa]) .com-ruas { --texto: #2a1420; --marinho: #a01461; --corrida: #c2187a; }
+:root:has([data-paleta=rosa]) .com-ruas { --texto: #33202a; --marinho: #a0446c; --corrida: #b8457a; --pedal: #d0691a; }
 .mapa img { position: absolute; }
 .mapa svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mapa path { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
@@ -254,8 +264,8 @@ h3 { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
 .filtro { display: flex; flex-wrap: wrap; gap: 8px; }
 .botao { min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--marinho); background: transparent; color: var(--marinho); }
 .botao[aria-current], .botao.cheio { background: var(--marinho); color: var(--sobre-marinho); }
-.topo .botao { border-color: var(--contorno); color: #fff; }
-.topo .botao[aria-current] { background: #fff; color: var(--topo); }
+.topo .botao { border-color: var(--contorno); color: var(--sobre-topo); }
+.topo .botao[aria-current] { background: var(--sobre-topo); color: var(--topo); }
 .botao { display: inline-flex; align-items: center; text-decoration: none; font-weight: 600; }
 .botao.google { gap: 10px; background: var(--google-fundo); border-color: var(--google-linha); color: var(--google-texto); }
 .g-azul { fill: var(--google-azul); }
@@ -307,7 +317,7 @@ tr.escolhida { background: var(--painel); }
 
 /* Entrada */
 .conta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.tema { min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--contorno); background: var(--topo); color: #fff; }
+.tema { min-height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--contorno); background: var(--topo); color: var(--sobre-topo); }
 .pagina-acesso { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--topo); }
 .pagina-acesso .painel { width: min(420px, 100%); background: var(--fundo); }
 .pagina-acesso h1 { margin: 0; font-size: 36px; }
