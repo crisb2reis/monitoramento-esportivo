@@ -111,4 +111,8 @@ export const api = {
 };
 
 /** Se a consulta falhar, fica o azul. Quem avisa do erro, ou pede para entrar de novo, é a tela. */
-export const lerPaleta = (): Promise<Paleta> => api.eu().then((eu) => paletaDe(eu.sexo), () => 'azul');
+export async function lerPaleta(): Promise<Paleta> {
+  // O Next executa a página "não encontrado" também na de entrada, em que ninguém se identificou ainda.
+  if (!(await lerToken())) return 'azul';
+  return api.eu().then((eu) => paletaDe(eu.sexo), () => 'azul');
+}
