@@ -50,6 +50,7 @@ export async function Moldura({ titulo, sub, faixa, administracao, children }: P
               {eu?.admin && <Ir className="botao" href="/clientes">Clientes</Ir>}
               {(assinatura?.cobranca || assinatura?.bloqueada) && <Ir className="botao" href="/assinatura">Assinatura</Ir>}
               <Ir className="botao" href="/garmin">Garmin</Ir>
+              <Ir className="botao" href="/perfil">Perfil</Ir>
               <form action={sair}>
                 <button type="submit" className="botao">Sair</button>
               </form>

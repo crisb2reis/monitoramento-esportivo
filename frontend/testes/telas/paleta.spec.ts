@@ -9,7 +9,7 @@ const topo = (page: Page) => expect(page.locator('header.topo'));
 const barra = (page: Page) => page.locator('meta[name=theme-color]').evaluateAll((m) => m.map((x) => x.getAttribute('content')));
 
 async function informar(page: Page, sexo: string) {
-  await page.goto('/garmin');
+  await page.goto('/perfil');
   await page.getByLabel('Sexo').selectOption(sexo);
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByText('Salvo.')).toBeVisible();
@@ -19,7 +19,9 @@ async function informar(page: Page, sexo: string) {
 test.beforeEach(({ page }) => page.emulateMedia({ colorScheme: 'light' }));
 
 test('sem resposta o painel é azul, e informar "Feminino" muda as cores na hora', async ({ page }) => {
-  await page.goto('/garmin');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Perfil', exact: true }).click();
+  await expect(page).toHaveURL('/perfil');
   await expect(page.getByLabel('Sexo').locator('option:checked')).toHaveText('Prefiro não informar');
   await topo(page).toHaveCSS('background-color', TOPO.azul);
   await informar(page, 'Feminino');
@@ -69,7 +71,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`no tema ${colorScheme === 'dark' ? 'escuro' : 'claro'}, as telas em rosa passam na verificação automática`, async ({ page }) => {
     test.slow();
     await page.emulateMedia({ colorScheme });
-    for (const { rota } of [...TELAS, { rota: '/garmin' }]) {
+    for (const { rota } of [...TELAS, { rota: '/garmin' }, { rota: '/perfil' }]) {
       await page.goto(rota);
       await topo(page).toHaveCSS('background-color', colorScheme === 'dark' ? TOPO.rosaEscuro : TOPO.rosa);
       for (const s of await page.locator('summary').all()) await s.click();
@@ -77,6 +79,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test('no celular, o Perfil está no topo e cabe na tela', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Perfil', exact: true }).click();
+  await expect(page).toHaveURL('/perfil');
+  await expect(page.getByLabel('Sexo')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
 
 test('as outras respostas voltam ao azul', async ({ page }) => {
   for (const sexo of ['Masculino', 'Outro', 'Prefiro não informar']) {
@@ -87,7 +98,7 @@ test('as outras respostas voltam ao azul', async ({ page }) => {
 });
 
 test('se não der para salvar, as cores ficam como estavam, com um aviso', async ({ page }) => {
-  await page.goto('/garmin');
+  await page.goto('/perfil');
   await desviar(page, { '/api/eu': { codigo: 500 } });
   await page.getByLabel('Sexo').selectOption('Feminino');
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();

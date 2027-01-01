@@ -1,18 +1,16 @@
 import type { Metadata } from 'next';
-import { apagarTudo, desconectarGarmin, salvarChave, salvarPerfil } from '../../../lib/acoes.ts';
+import { apagarTudo, desconectarGarmin, salvarChave } from '../../../lib/acoes.ts';
 import { api } from '../../../lib/api.ts';
 import { diaMesAno, SEM_DADO } from '../../../lib/formato.ts';
-import { tentar } from '../../../lib/tentar.ts';
 import { Minis, Secao } from '../../../ui/Basicos.tsx';
 import { NOME_DO_ESTADO } from '../../../ui/estadoDoGarmin.ts';
 import { ApagarTudo, DesconectarGarmin, FormularioDaChave } from '../../../ui/FormulariosDoGarmin.tsx';
-import { FormularioDoPerfil } from '../../../ui/FormularioDoPerfil.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 
 export const metadata: Metadata = { title: 'Garmin' };
 
 export default async function Garmin() {
-  const [g, eu] = await Promise.all([api.garmin(), tentar(api.eu())]);
+  const g = await api.garmin();
   const conectado = g.estado !== 'desconectado';
   const dia = (d: string | null) => (d ? diaMesAno(d) : SEM_DADO);
   return (
@@ -52,11 +50,6 @@ export default async function Garmin() {
           <Secao titulo={conectado ? 'Desconectar' : 'Dados importados'}>
             {/* A chave refaz o formulário quando o estado muda. */}
             <DesconectarGarmin key={String(conectado)} acao={desconectarGarmin} conectado={conectado} />
-          </Secao>
-        )}
-        {eu && (
-          <Secao titulo="Seu perfil" nota="Opcional. Com “Feminino”, o painel usa tons de rosa.">
-            <FormularioDoPerfil salvar={salvarPerfil} sexo={eu.sexo ?? ''} />
           </Secao>
         )}
         <Secao titulo="Seus dados" nota="Ficam só neste painel. Nada é enviado a outros serviços.">

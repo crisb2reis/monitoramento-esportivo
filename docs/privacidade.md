@@ -8,7 +8,7 @@ Cada pessoa tem a própria conta e só vê os próprios dados. Quem instalou o p
 
 Só o que as telas usam: sono, HRV, frequência cardíaca de repouso, Body Battery ao acordar, VO2 máximo, atividades com voltas, melhores marcas, percurso, medidas do relógio e curvas do treino, como a de frequência cardíaca, planilha de treino, provas e metas. Do arquivo importado para a planilha ficam só os treinos, não o arquivo.
 
-Da sua conta Google ficam o `sub`, o número que a identifica, e o e-mail. Os tokens são descartados. O painel guarda também as datas de criação da conta e da última entrada, o plano e o histórico do que o administrador mudou nela. O sexo é opcional: fica vazio até você escolher em **Seu perfil**, na tela **Garmin**. Serve só para as cores do painel, nunca é deduzido de outros dados e não aparece para o administrador na lista de clientes. O Google sabe quando você entra, mas não recebe dados de treino nem de saúde. Veja [google.md](google.md).
+Da sua conta Google ficam o `sub`, o número que a identifica, e o e-mail. Os tokens são descartados. O painel guarda também as datas de criação da conta e da última entrada, o plano e o histórico do que o administrador mudou nela. O sexo é opcional: fica vazio até você escolher em **Perfil**, no topo das telas. Serve só para as cores do painel, nunca é deduzido de outros dados e não aparece para o administrador na lista de clientes. O Google sabe quando você entra, mas não recebe dados de treino nem de saúde. Veja [google.md](google.md).
 
 Os treinos chegam pelo Garmin ou por um arquivo .FIT que você envia em **Atividades**. O arquivo é lido na memória e descartado: ficam só esses dados. Ele tem localização e saúde, então não o publique nem o coloque no repositório.
 
