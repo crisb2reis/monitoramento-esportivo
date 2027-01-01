@@ -6,7 +6,7 @@ import { cancelarNoGoogle, entrar, TELAS } from './comum.ts';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test('sem sessão, qualquer tela leva à entrada', async ({ page }) => {
-  for (const { rota } of [...TELAS, { rota: '/configurar' }, { rota: '/garmin' }]) {
+  for (const { rota } of [...TELAS, { rota: '/configurar' }, { rota: '/garmin' }, { rota: '/perfil' }]) {
     await page.goto(rota);
     await expect(page).toHaveURL('/entrar');
   }

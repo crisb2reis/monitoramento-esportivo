@@ -95,7 +95,7 @@ test('no papel, o painel sai sempre claro', async ({ page }) => {
 test.describe('no tema escuro', () => {
   test.use({ colorScheme: 'dark' });
 
-  for (const { rota, nome } of [...TELAS, { rota: '/garmin', nome: 'Garmin' }]) {
+  for (const { rota, nome } of [...TELAS, { rota: '/garmin', nome: 'Garmin' }, { rota: '/perfil', nome: 'Perfil' }]) {
     test(`${nome} passa na verificação automática`, async ({ page }) => {
       await page.goto(rota);
       await fundo(page).toHaveCSS('background-color', FUNDO.escuro);

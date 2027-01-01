@@ -33,7 +33,7 @@
 - Cada rota de `/api/admin` confere o papel no backend. Para os outros, a tela Clientes responde que não existe.
 - Essas rotas trabalham sem identificar a conta do cliente, então o banco não as deixa ler treinos, sono nem a chave do Garmin.
 - Uma conta suspensa perde as sessões na hora, não entra de novo e deixa de sincronizar. A do administrador não pode ser suspensa.
-- Com o plano vencido, cancelado ou pendente, o backend recusa as rotas de dados com o código 402, e a pessoa só alcança a assinatura, a conexão com o Garmin e a exportação e exclusão dos próprios dados. A sincronização dela continua. Uma conta sem plano não é bloqueada: para isso, use a suspensão.
+- Com o plano vencido, cancelado ou pendente, o backend recusa as rotas de dados com o código 402, e a pessoa só alcança a assinatura, a conexão com o Garmin, o perfil e a exportação e exclusão dos próprios dados. A sincronização dela continua. Uma conta sem plano não é bloqueada: para isso, use a suspensão.
 
 ## Contas que ainda usam senha
 
