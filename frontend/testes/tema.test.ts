@@ -63,6 +63,8 @@ test('no tema claro da paleta rosa, os gráficos também têm contraste de 3:1',
   // As zonas 1 e 2 são claras de propósito, como no azul, e têm nome e valor ao lado.
   const graficos = ['corrida', 'pedal', 'noites', 'carga', 'referencia', 'borda', 'z3', 'z4', 'z5'];
   conferir('rosa', 0, 3, { fundo: graficos, painel: graficos, topo: DO_TOPO });
+  // O topo azul é escuro também no tema claro.
+  conferir('azul', 0, 3, { topo: DO_TOPO });
 });
 
 const azulada = (cor: string) => parseInt(cor.slice(5), 16) > parseInt(cor.slice(1, 3), 16);
