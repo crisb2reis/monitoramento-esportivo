@@ -2,7 +2,8 @@ from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
-from garmin_personal_api import HttpError
+import requests
+from garmin_personal_api import GarminPersonalApiError, HttpError
 from pydantic import SecretStr
 
 from app import cofre
@@ -10,6 +11,7 @@ from app.chave import registrar_resposta, situacao
 from app.config import config
 from app.datas import hoje
 from app.garmin import baixar, conexao
+from app.garmin.erros import GarminIndisponivel
 from app.modelos import ConexaoGarmin
 
 
@@ -120,3 +122,32 @@ def test_recusa_depois_do_token_tambem_marca_a_chave(no_banco_de_teste, cofre_ab
     monkeypatch.setattr(baixar, "conectar", lambda _: nullcontext(SemAcesso()))
     assert baixar.principal() == 1
     assert situacao(no_banco_de_teste).estado == "recusada"
+
+
+@pytest.mark.parametrize(
+    ("erro", "esperado"),
+    [
+        (requests.exceptions.SSLError("x"), "antivírus"),
+        (requests.ConnectTimeout("x"), "não respondeu em"),
+        (requests.ReadTimeout("x"), "não respondeu em"),
+        (requests.ConnectionError("NameResolutionError: x"), "não encontrou o endereço"),
+        (requests.exceptions.ProxyError("x"), "não conseguiu se conectar"),
+        (requests.exceptions.JSONDecodeError("x", "", 0), "ao ler o perfil, .*não entende"),
+        (GarminPersonalApiError("x"), "ao trocar a chave, .*não entende"),
+    ],
+)
+def test_sem_resposta_diz_o_motivo_provavel(monkeypatch, erro, esperado):
+    def falhar(_):
+        raise erro
+
+    monkeypatch.setattr(conexao, "conectar", falhar)
+    with pytest.raises(GarminIndisponivel, match=esperado):
+        conexao.testar("chave")
+
+
+def test_endereco_que_nao_existe_e_reconhecido(monkeypatch):
+    monkeypatch.setenv("GARMIN_PERSONAL_API_BASE_URL", "http://nao-existe.invalid")
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setenv("no_proxy", "*")
+    with pytest.raises(GarminIndisponivel, match="não encontrou o endereço"):
+        conexao.testar("chave")

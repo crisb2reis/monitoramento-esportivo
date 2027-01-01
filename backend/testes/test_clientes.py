@@ -10,12 +10,14 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from garmin_falso import CHAVE
 from google_falso import entrar_com_google
+from pydantic import SecretStr
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app import banco, cofre, datas
 from app.banco import identificar, motor
+from app.config import config
 from app.conta import abrir_acesso, resumir
 from app.garmin import sincronizar
 from app.main import app
@@ -418,3 +420,16 @@ def test_recuperar_a_conta_do_administrador_com_clientes(admin, ana, google, sem
 
 def achar_id(s, sub: str) -> int:
     return s.scalars(select(Usuario.id).where(Usuario.google_sub == sub)).one()
+
+
+@pytest.mark.parametrize("atual", ["", "cortada"])
+def test_sem_chave_de_cifragem_so_o_administrador_ve_o_comando(admin, ana, monkeypatch, atual):
+    monkeypatch.setattr(config, "chave_de_cifragem", SecretStr(atual))
+    nova = {"chave": "chave-de-teste", "vence_em": str(datas.hoje() + timedelta(days=90))}
+    do_admin = admin.post("/api/garmin", json=nova)
+    dela = admin.post("/api/garmin", json=nova, headers=ana)
+    assert do_admin.status_code == dela.status_code == 503
+    for parte in ("coloque a mesma de volta", ".env", "python -m app.cofre", "docker compose up -d"):
+        assert parte in do_admin.json()["detail"]
+    assert "Fale com ele" in dela.json()["detail"]
+    assert "docker" not in dela.json()["detail"]
