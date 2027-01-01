@@ -35,6 +35,29 @@ test('a página já chega rosa do servidor, com a barra do navegador na mesma co
   expect(await barra(page)).toEqual(['#b5176a', '#4a1233']);
 });
 
+test('o endereço que não existe também fica rosa', async ({ page }) => {
+  await page.goto('/nao-existe');
+  await expect(page.getByRole('link', { name: 'Ir para Hoje' })).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(page.getByRole('link', { name: 'Ir para Hoje' })).toHaveCSS('background-color', 'rgb(160, 20, 97)');
+});
+
+test('ao trocar de tela, valem as cores da conta de agora', async ({ page, context }) => {
+  // A primeira consulta falha, e a página abre em azul. A próxima tela já acerta.
+  await desviar(page, { '/api/eu': { codigo: 500 } });
+  await page.goto('/');
+  await topo(page).toHaveCSS('background-color', TOPO.azul);
+  await desviar(page, {});
+  await page.getByRole('link', { name: 'Treino', exact: true }).click();
+  await topo(page).toHaveCSS('background-color', TOPO.rosa);
+  // O perfil muda em outra aba.
+  const outra = await context.newPage();
+  await informar(outra, 'Outro');
+  await page.getByRole('link', { name: 'Metas', exact: true }).click();
+  await topo(page).toHaveCSS('background-color', TOPO.azul);
+  await informar(outra, 'Feminino');
+  await topo(outra).toHaveCSS('background-color', TOPO.rosa);
+});
+
 test('uma tela com erro também fica rosa', async ({ page }) => {
   await desviar(page, { '/api/treino': { codigo: 500 } });
   await page.goto('/treino');

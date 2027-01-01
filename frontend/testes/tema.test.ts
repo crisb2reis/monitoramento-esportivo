@@ -65,12 +65,17 @@ test('no tema claro da paleta rosa, os gráficos também têm contraste de 3:1',
   conferir('rosa', 0, 3, { fundo: graficos, painel: graficos, topo: DO_TOPO });
 });
 
+const azulada = (cor: string) => parseInt(cor.slice(5), 16) > parseInt(cor.slice(1, 3), 16);
+
 test('a paleta rosa só troca cores que existem, e o azul do painel não sobra nela', () => {
   for (const [nome, pares] of Object.entries(trocadas)) {
     assert.ok(azul[nome], nome);
-    // O azul é a cor em que o canal azul passa bem do vermelho.
-    for (const cor of pares) assert.ok(parseInt(cor.slice(5), 16) <= parseInt(cor.slice(1, 3), 16), `--${nome}: ${cor}`);
+    for (const cor of pares) assert.ok(!azulada(cor), `--${nome}: ${cor}`);
   }
+  // Ficam de propósito: a carga é roxa, o aviso de sucesso é verde, a entrada e o botão do Google não mudam.
+  const ficam = ['carga', 'certo', 'noite', 'aurora', 'morro'];
+  const esquecidas = Object.keys(azul).filter((n) => azul[n].some(azulada) && !trocadas[n] && !ficam.includes(n) && !n.startsWith('google-'));
+  assert.deepEqual(esquecidas, []);
 });
 
 test('só quem informou o sexo feminino vê o rosa', () => {
