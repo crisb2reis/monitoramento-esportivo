@@ -52,13 +52,15 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${FRONTEND}`, locale: 'pt-BR', trace: 'retain-on-failure' },
   projects: [
     { name: 'primeiro acesso', testMatch: 'primeiro-acesso.ts', use: navegador },
-    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'assinatura.spec.ts', 'envio.spec.ts', 'ligar.spec.ts', 'clientes.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
+    { name: 'computador', testMatch: '*.spec.ts', testIgnore: ['garmin.spec.ts', 'metas.spec.ts', 'planilha.spec.ts', 'assinatura.spec.ts', 'paleta.spec.ts', 'envio.spec.ts', 'ligar.spec.ts', 'clientes.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, storageState: sessao } },
     // Fusos distantes no celular e no servidor: as datas das telas não podem mudar.
     { name: 'celular', testMatch: ['telas.spec.ts', 'acessibilidade.spec.ts'], dependencies: ['primeiro acesso'], use: { ...navegador, timezoneId: 'Pacific/Kiritimati', viewport: { width: 360, height: 800 }, hasTouch: true, storageState: sessao } },
     // Depois das telas, que esperam Metas e Planilha ainda sem cadastro.
     { name: 'metas', testMatch: ['metas.spec.ts', 'planilha.spec.ts', 'assinatura.spec.ts'], dependencies: ['computador', 'celular'], use: { ...navegador, storageState: sessao } },
+    // Muda as cores de toda a conta, então não roda junto com as outras telas.
+    { name: 'paleta', testMatch: 'paleta.spec.ts', dependencies: ['metas'], use: { ...navegador, storageState: sessao } },
     // Este sincroniza e muda o banco que os outros leem. No fim, apaga a conta.
-    { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['metas'], use: { ...navegador, storageState: sessao } },
+    { name: 'garmin', testMatch: 'garmin.spec.ts', dependencies: ['paleta'], use: { ...navegador, storageState: sessao } },
     // Começa do painel vazio que o anterior deixa.
     { name: 'envio', testMatch: 'envio.spec.ts', dependencies: ['garmin'], use: navegador },
     // Volta a conta para a senha e muda a conta Google dela.

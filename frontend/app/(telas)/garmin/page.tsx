@@ -1,16 +1,18 @@
 import type { Metadata } from 'next';
-import { apagarTudo, desconectarGarmin, salvarChave } from '../../../lib/acoes.ts';
+import { apagarTudo, desconectarGarmin, salvarChave, salvarPerfil } from '../../../lib/acoes.ts';
 import { api } from '../../../lib/api.ts';
 import { diaMesAno, SEM_DADO } from '../../../lib/formato.ts';
+import { tentar } from '../../../lib/tentar.ts';
 import { Minis, Secao } from '../../../ui/Basicos.tsx';
 import { NOME_DO_ESTADO } from '../../../ui/estadoDoGarmin.ts';
 import { ApagarTudo, DesconectarGarmin, FormularioDaChave } from '../../../ui/FormulariosDoGarmin.tsx';
+import { FormularioDoPerfil } from '../../../ui/FormularioDoPerfil.tsx';
 import { Moldura } from '../../../ui/Moldura.tsx';
 
 export const metadata: Metadata = { title: 'Garmin' };
 
 export default async function Garmin() {
-  const g = await api.garmin();
+  const [g, eu] = await Promise.all([api.garmin(), tentar(api.eu())]);
   const conectado = g.estado !== 'desconectado';
   const dia = (d: string | null) => (d ? diaMesAno(d) : SEM_DADO);
   return (
@@ -52,8 +54,13 @@ export default async function Garmin() {
             <DesconectarGarmin key={String(conectado)} acao={desconectarGarmin} conectado={conectado} />
           </Secao>
         )}
+        {eu && (
+          <Secao titulo="Seu perfil" nota="Opcional. Com “Feminino”, o painel usa tons de rosa.">
+            <FormularioDoPerfil salvar={salvarPerfil} sexo={eu.sexo ?? ''} />
+          </Secao>
+        )}
         <Secao titulo="Seus dados" nota="Ficam só neste painel. Nada é enviado a outros serviços.">
-          <p>O arquivo está em JSON, um formato aberto, e traz sono, HRV, treinos, inclusive os enviados por arquivo, planilha, provas e metas. A chave do Garmin e a ligação com o Google não entram.</p>
+          <p>O arquivo está em JSON, um formato aberto, e traz sono, HRV, treinos, inclusive os enviados por arquivo, planilha, provas, metas e o seu perfil. A chave do Garmin e a ligação com o Google não entram.</p>
           <p><a className="botao" href="/exportar" download>Baixar meus dados</a></p>
           <ApagarTudo acao={apagarTudo} />
         </Secao>

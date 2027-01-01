@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import type { paths } from './contrato';
 import { lerToken } from './sessao.ts';
+import { paletaDe, type Paleta } from './tema.ts';
 
 const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:8000';
 const TEMPO_LIMITE_MS = 10_000;
@@ -108,3 +109,10 @@ export const api = {
   cliente: (id: number) => consultar('/api/admin/clientes/{id}', {}, id),
   comparar: (a?: string, b?: string) => consultar('/api/comparar', { a, b }),
 };
+
+/** Se a consulta falhar, fica o azul. Quem avisa do erro, ou pede para entrar de novo, é a tela. */
+export async function lerPaleta(): Promise<Paleta> {
+  // O Next executa a página "não encontrado" também na de entrada, em que ninguém se identificou ainda.
+  if (!(await lerToken())) return 'azul';
+  return api.eu().then((eu) => paletaDe(eu.sexo), () => 'azul');
+}

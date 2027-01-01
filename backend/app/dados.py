@@ -33,7 +33,8 @@ CALCULADO = "Calculado pelo painel com dados do Garmin ou do arquivo enviado"
 VOCE = "Cadastrado por você"
 PAGAMENTO = "Registrado pelo painel quando você pagou pelo Mercado Pago"
 
-# Nome no arquivo, tabela e de onde vem. A chave do Garmin, a conta e as sessões ficam de fora.
+# Nome no arquivo, tabela e de onde vem. A chave do Garmin e as sessões ficam de fora.
+# Da conta, só vai o perfil.
 EXPORTADAS = {
     "noites": (Noite, GARMIN),
     "hrv": (Hrv, GARMIN),
@@ -83,10 +84,13 @@ def linhas(s: Session, tabela: type) -> list[dict]:
 def exportar(s: Instante, da_entrada: Sessao) -> DadosExportados:
     """Tudo o que é da pessoa, sem os dados fictícios."""
     # A conta foi conferida na outra sessão do banco, a que leu o token.
-    identificar(s, conta_atual(da_entrada))
+    eu = conta_atual(da_entrada)
+    identificar(s, eu)
+    sexo = s.scalar(select(Usuario.sexo).where(Usuario.id == eu))
     return DadosExportados(
         exportado_em=datetime.now(UTC),
-        tabelas={
+        tabelas={"perfil": {"fonte": VOCE, "linhas": [{"sexo": sexo}] if sexo else []}}
+        | {
             nome: {"fonte": fonte, "linhas": linhas(s, tabela)}
             for nome, (tabela, fonte) in EXPORTADAS.items()
         },

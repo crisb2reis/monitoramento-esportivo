@@ -51,6 +51,43 @@
             "HTTPBearer": []
           }
         ]
+      },
+      "put": {
+        "tags": [
+          "conta"
+        ],
+        "summary": "Mudar Perfil",
+        "operationId": "mudar_perfil_api_eu_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Perfil"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/sessoes": {
@@ -4183,6 +4220,22 @@
       },
       "MinhaConta": {
         "properties": {
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "feminino",
+                  "masculino",
+                  "outro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo"
+          },
           "admin": {
             "type": "boolean",
             "title": "Admin"
@@ -4194,6 +4247,7 @@
         },
         "type": "object",
         "required": [
+          "sexo",
           "admin",
           "com_senha"
         ],
@@ -4567,6 +4621,31 @@
           "plano"
         ],
         "title": "Pedido"
+      },
+      "Perfil": {
+        "properties": {
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "feminino",
+                  "masculino",
+                  "outro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sexo"
+        ],
+        "title": "Perfil"
       },
       "Planilha": {
         "properties": {

@@ -2,12 +2,14 @@ import type { ReactNode } from 'react';
 import { api } from '../lib/api.ts';
 import { mudarTema, sair, sincronizarAgora } from '../lib/acoes.ts';
 import { diaMes } from '../lib/formato.ts';
+import { paletaDe } from '../lib/tema.ts';
 import { lerTema } from '../lib/temaSalvo.ts';
 import { tentar } from '../lib/tentar.ts';
 import { avisoDoGarmin } from './estadoDoGarmin.ts';
 import { Fonte } from './Fonte.tsx';
 import { Navegacao } from './Navegacao.tsx';
 import { EscolhaDoTema } from './EscolhaDoTema.tsx';
+import { PaletaEmDia } from './PaletaEmDia.tsx';
 import { Sincronizacao } from './Sincronizacao.tsx';
 import { Ir } from './Ir.tsx';
 
@@ -28,6 +30,7 @@ export async function Moldura({ titulo, sub, faixa, administracao, children }: P
   const aviso = garmin && avisoDoGarmin(garmin);
   return (
     <>
+      {eu && <PaletaEmDia paleta={paletaDe(eu.sexo)} />}
       <a className="pular" href="#titulo">Pular o menu</a>
       {aviso && (
         <aside className={aviso.urgente ? 'aviso-garmin urgente' : 'aviso-garmin'} aria-label="Aviso sobre a chave do Garmin">
